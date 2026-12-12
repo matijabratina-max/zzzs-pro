@@ -57,5 +57,44 @@ const t=(name,ok)=>{console.log((ok?'✓ ':'✗ ')+name);if(!ok)fails++;};
   t('Vprašljiva prognoza sproži opombo',x.issues.some(s=>s.includes('vprašljivo prognozo')));
 }
 
+// Isti primer skozi funkcije zaslona Načrt in Rezultat, brez zunanjih odvisnosti.
+{
+  const elements=new Map();
+  const get=id=>{
+    if(!elements.has(id))elements.set(id,{classList:{toggle(){},add(){},remove(){}},querySelector(){return null},focus(){},scrollIntoView(){}});
+    return elements.get(id);
+  };
+  const doc={getElementById:get,querySelectorAll:()=>[]};
+  const win={addEventListener(){},scrollTo(){}};
+  const app=new Function('document','window',html.split('<script>')[1].split('</script>')[0]+
+    ';return {bulk4,go,current573,coveredPlan575,refreshAll,getSummary:()=>summary,'+
+    'casePrice:(p,g=true)=>{bridgeBio573[0]={8:"yes",11:"yes"};clinicalOK5[0]=true;general53=g;cost[0]=p;render();}};')(doc,win);
+  const six=[14,15,21,24,25,26];
+  const title='Prvi predlog za celovito oskrbo: delna snemna proteza';
+  app.bulk4(six,true);
+  app.go(1);
+  const plan=get('plan4').innerHTML;
+  t('Načrt: snemna rešitev je prva, nadomesti vseh šest zob in ohrani fiksni načrt',
+    plan.includes(title)&&plan.indexOf('id="plan575-0-1"')<plan.indexOf('id="plan575-0-0"')&&app.coveredPlan575(0));
+  app.go(3);
+  const result=()=>get('rightsHeadline576').innerHTML;
+  t('Rezultat: celovita proteza prva, brez samodejne potrditve pravice',
+    result().indexOf(title)!==-1&&result().indexOf(title)<result().indexOf('Mostiček:')&&app.current573(0).decision==='review'&&
+    result().includes('Predvideni zobje: 14, 15, 21, 24, 25, 26.')&&app.getSummary().includes(title));
+  for(const price of ['yes','equal']){
+    app.casePrice(price);
+    t('29/2 – '+price+': potrjena proteza za vse vrzeli',app.current573(0).decision==='rem-all'&&
+      result().includes('Delna snemna proteza za vse vrzeli (29/2).')&&six.every(n=>app.current573(0).rows.some(r=>r.n===n&&r.status==='yes')));
+  }
+  app.casePrice('yes',false);
+  t('Brez splošnih pogojev rezultat ne potrdi pravice',result().includes('splošni pogoji še niso potrjeni')&&
+    app.current573(0).rows.every(r=>r.status!=='yes'));
+  app.casePrice('no');
+  t('Dražja proteza: predlog ostane, 29/2 ne pripiše pravice za vse vrzeli',
+    result().includes(title)&&result().includes('ker je fiksna oskrba cenejša')&&!app.current573(0).allGaps);
+  app.bulk4(six,false);app.bulk4([14,15,21,24,25],true);
+  t('Samo pet zob brez niza treh: predlog 3 + 2 se ne prikaže',!result().includes(title));
+}
+
 console.log(fails?`\n${fails} test(ov) ni uspelo.`:'\nVsi testi uspešni.');
 process.exit(fails?1:0);
