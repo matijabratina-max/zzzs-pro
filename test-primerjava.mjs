@@ -17,7 +17,7 @@ function app(){
   };
   const doc={getElementById:get,querySelectorAll:()=>[],addEventListener(){}};
   return new Function('document','window',js+
-    ';return {assess573,compared580,bulk4,tab,get:$,current573,proposed575,priceQuantities580,priceSet4,fixedScopeMatches580,getSummary:()=>summary,'+
+    ';return {assess573,compared580,bulk4,tab,get:$,current573,proposed575,priceQuantities580,priceSet4,fixedScopeMatches580,editPlan575,setMode575,undoPlan575,resetPlan575,otherElements575,dentureSet4,resetRemPrice4,resetQuantities4,priceState:i=>({denture:denture4[i],milling:priceQuantities580(i)[5],clinical:clinicalOK5[i],confirmed:confirmed4[i],cost:cost[i]}),getSummary:()=>summary,'+
     'confirm:()=>{bridgeBio573[0]=Object.fromEntries(arches[0].map((_,i)=>[i,"yes"]));clinicalOK5[0]=true;general53=true;confirmed4[0]=true;priceTotals4();},'+
     'setPrices:(f,m)=>{rates4[0]=f;rates4[1]=f;denture4[0]=m;rates4[6]=10;},'+
     'setPont:(n,on)=>{plan[n]=on?"pont":"";price4();}};')(doc,{addEventListener(){},scrollTo(){}});
@@ -79,4 +79,82 @@ test('količine iz sheme, skupni nosilec enkrat; napačen fiksni načrt ali nepo
   a.setPont(16,false);a.confirm();
   assert.equal(a.get('priceApply0').disabled,true);
   assert.match(a.get('priceWhy0').textContent,/ne ujemajo s potrjenim obsegom/);
+});
+
+const remScenario=[17,16,15,24,25,21];
+test('namenska prevleka ohrani ročne točke in rezkanje, ne pa potrditve',()=>{
+  const a=app();
+  a.bulk4(remScenario,true);
+  a.tab(1);
+  a.tab(3);
+  assert.match(a.get('price4').innerHTML,/oninput="dentureSet4\(0,this.value\)"/);
+  assert.match(a.get('price4').innerHTML,/onclick="resetRemPrice4\(0\)"/);
+  const oldCrowns=a.priceQuantities580(0)[6];
+  a.dentureSet4(0,'123.10');
+  a.priceSet4(0,5,'2');
+  a.confirm();
+  assert.equal(a.priceState(0).clinical,true);
+  assert.equal(a.priceState(0).confirmed,true);
+  a.setMode575(0,1,'crown');
+  a.editPlan575(0,1,23);
+  a.tab(3);
+  const draft={denture:'123.10',milling:'2',clinical:false,confirmed:false,cost:'?'};
+  assert.deepEqual(a.priceState(0),draft);
+  assert.equal(a.priceQuantities580(0)[6],oldCrowns+1);
+  assert.equal(a.get('priceApply0').disabled,true);
+  assert.match(a.get('priceWhy0').textContent,/Preveri ohranjene ročne vnose/);
+  assert.equal(a.priceState(1).denture,192.22);
+  a.undoPlan575(0,1);
+  assert.deepEqual(a.priceState(0),draft);
+  assert.equal(a.priceQuantities580(0)[6],oldCrowns);
+  a.priceSet4(0,5,'0');
+  a.resetPlan575(0,1);
+  assert.equal(a.priceState(0).milling,'0');
+  a.priceSet4(0,5,'');
+  a.otherElements575(0,2);
+  assert.equal(a.priceState(0).milling,'');
+  a.priceSet4(0,5,'2');
+  a.setMode575(0,0,'erase');
+  a.editPlan575(0,0,14);
+  assert.equal(a.priceState(0).milling,'2');
+  assert.equal(a.priceState(0).denture,'123.10');
+  a.priceSet4(0,7,'1');
+  a.resetRemPrice4(0);
+  assert.equal(a.priceState(0).denture,257.62);
+  assert.equal(a.priceState(0).milling,'');
+  assert.equal(a.priceQuantities580(0)[7],'1');
+});
+test('samodejni predlogi sledijo načrtu; ročna izbira vrste proteze velja do ponastavitve',()=>{
+  const a=app();
+  a.bulk4([32,31,41,42],true);
+  a.tab(1);
+  assert.equal(a.priceState(1).denture,192.22);
+  a.otherElements575(1,10);
+  assert.equal(a.priceState(1).denture,257.62);
+  a.undoPlan575(1,1);
+  assert.equal(a.priceState(1).denture,192.22);
+  a.setMode575(1,1,'crown');
+  a.editPlan575(1,1,33);
+  a.editPlan575(1,1,43);
+  assert.equal(a.priceState(1).milling,0);
+  a.undoPlan575(1,1);
+  assert.equal(a.priceState(1).milling,'');
+  a.dentureSet4(1,192.22,true);
+  a.otherElements575(1,10);
+  assert.equal(a.priceState(1).denture,192.22);
+  a.priceSet4(1,5,'4');
+  a.resetQuantities4(1);
+  assert.equal(a.priceState(1).denture,192.22);
+  assert.equal(a.priceState(1).milling,'');
+  a.resetRemPrice4(1);
+  assert.equal(a.priceState(1).denture,257.62);
+  a.bulk4([44],true);
+  assert.equal(a.priceState(1).denture,192.22);
+});
+test('štiri rezkanja spremenijo cenejši načrt v preizkusnem obračunu',()=>{
+  const a=app(), rates=[94.92,67.74,'','',192.22,6,94.92,''];
+  const q=[4,3,0,0,1,0,4,0];
+  assert.deepEqual(a.compared580(q,rates),{fixed:58290,rem:57190,ready:true});
+  q[5]=4;
+  assert.deepEqual(a.compared580(q,rates),{fixed:58290,rem:59590,ready:true});
 });
