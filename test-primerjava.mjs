@@ -17,7 +17,7 @@ function app(){
   };
   const doc={getElementById:get,querySelectorAll:()=>[],addEventListener(){}};
   return new Function('document','window',js+
-    ';return {assess573,compared580,bulk4,tab,get:$,current573,proposed575,priceQuantities580,priceSet4,fixedScopeMatches580,quickRight5,openRights5,openPlan5,setBridgeBio573,editPlan575,setMode575,undoPlan575,resetPlan575,otherElements575,dentureSet4,resetRemPrice4,resetQuantities4,priceState:i=>({denture:denture4[i],milling:priceQuantities580(i)[5],clinical:clinicalOK5[i],confirmed:confirmed4[i],cost:cost[i]}),getSummary:()=>summary,'+
+    ';return {assess573,compared580,bulk4,tab,get:$,current573,proposed575,priceQuantities580,priceSet4,fixedScopeMatches580,planBio5,quickRight5,openRights5,openPlan5,setBridgeBio573,editPlan575,setMode575,undoPlan575,resetPlan575,otherElements575,dentureSet4,resetRemPrice4,resetQuantities4,priceState:i=>({denture:denture4[i],milling:priceQuantities580(i)[5],clinical:clinicalOK5[i],confirmed:confirmed4[i],cost:cost[i]}),getSummary:()=>summary,'+
     'confirm:()=>{bridgeBio573[0]=Object.fromEntries(arches[0].map((_,i)=>[i,"yes"]));clinicalOK5[0]=true;general53=true;confirmed4[0]=true;priceTotals4();},'+
     'setPrices:(f,m)=>{rates4[0]=f;rates4[1]=f;denture4[0]=m;rates4[6]=10;},'+
     'setPont:(n,on)=>{plan[n]=on?"pont":"";price4();}};')(doc,{addEventListener(){},scrollTo(){}});
@@ -197,4 +197,30 @@ test('primerjava je vidna le za čeljust s podlago; izid ne potrdi spornega ali 
   assert.equal(a.get('pricePage').hidden,false);
   const x=a.assess573(A,new Set(longer),{...opts,price:'yes'});
   assert.equal(a.quickRight5(x,true).kind,'review');
+});
+
+test('izvedljivost v načrtu je predpostavka; pravica in primerjava je ne uporabita',()=>{
+  const a=app();
+  a.bulk4([32,31,41,42],true);
+  a.openPlan5(1,0);
+  let x=a.current573(1), gap=x.unresolved[0];
+  assert.equal(gap.bio,'?');
+  assert.equal(a.planBio5(1,gap),'assumed');
+  assert.match(a.get('plan4').innerHTML,/predvidoma izvedljiv \(ni klinično potrjeno\)/);
+  assert.match(a.get('clinical5').innerHTML,/Predvidoma izvedljiv \(nepotrjeno\)/);
+  a.openRights5();
+  assert.equal(a.current573(1).feasible.length,0);
+  assert.equal(a.get('pricePage').hidden,true);
+  assert.match(a.get('rightsHeadline576').innerHTML,/Potrebna presoja/);
+  a.openPlan5(1,0);
+  a.setBridgeBio573(1,gap.start,'no','bioPlan');
+  gap=a.current573(1).gaps[0];
+  assert.equal(a.planBio5(1,gap),'no');
+  assert.match(a.get('plan4').innerHTML,/klinično označen kot neizvedljiv/);
+  a.setBridgeBio573(1,gap.start,'yes','bioPlan');
+  assert.equal(a.current573(1).feasible.length,1);
+  a.setBridgeBio573(1,gap.start,'?','bioPlan');
+  a.setMode575(1,0,'erase');
+  a.editPlan575(1,0,42);
+  assert.equal(a.planBio5(1,a.current573(1).unresolved[0]),'?');
 });
