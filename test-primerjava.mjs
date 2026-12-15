@@ -17,7 +17,7 @@ function app(){
   };
   const doc={getElementById:get,querySelectorAll:()=>[],addEventListener(){}};
   return new Function('document','window',js+
-    ';return {assess573,compared580,bulk4,tab,get:$,current573,proposed575,priceQuantities580,priceSet4,fixedScopeMatches580,planBio5,quickRight5,openRights5,openPlan5,setBridgeBio573,editPlan575,setMode575,undoPlan575,resetPlan575,otherElements575,dentureSet4,resetRemPrice4,resetQuantities4,priceState:i=>({denture:denture4[i],milling:priceQuantities580(i)[5],clinical:clinicalOK5[i],confirmed:confirmed4[i],cost:cost[i]}),getSummary:()=>summary,'+
+    ';return {assess573,compared580,bulk4,tab,get:$,current573,proposed575,priceQuantities580,priceSet4,fixedScopeMatches580,bridgeSupport5,setBridgeSupport5,planBio5,quickRight5,openRights5,openPlan5,setBridgeBio573,editPlan575,setMode575,undoPlan575,resetPlan575,otherElements575,dentureSet4,resetRemPrice4,resetQuantities4,priceState:i=>({denture:denture4[i],milling:priceQuantities580(i)[5],clinical:clinicalOK5[i],confirmed:confirmed4[i],cost:cost[i]}),getSummary:()=>summary,'+
     'confirm:()=>{bridgeBio573[0]=Object.fromEntries(arches[0].map((_,i)=>[i,"yes"]));clinicalOK5[0]=true;general53=true;confirmed4[0]=true;priceTotals4();},'+
     'setPrices:(f,m)=>{rates4[0]=f;rates4[1]=f;denture4[0]=m;rates4[6]=10;},'+
     'setPont:(n,on)=>{plan[n]=on?"pont":"";price4();}};')(doc,{addEventListener(){},scrollTo(){}});
@@ -223,4 +223,51 @@ test('izvedljivost v načrtu je predpostavka; pravica in primerjava je ne uporab
   a.setMode575(1,0,'erase');
   a.editPlan575(1,0,42);
   assert.equal(a.planBio5(1,a.current573(1).unresolved[0]),'?');
+});
+
+test('manjkajoči nosilci ene vrzeli blokirajo prenos, čeprav drugi mostiček ostane popoln',()=>{
+  const a=app();
+  a.bulk4([16,15,14,21],true);a.tab(1);a.setPrices(20,100);a.priceSet4(0,5,'0');a.confirm();
+  assert.equal(a.get('priceApply0').disabled,false);
+  assert.match(a.get('fixedSum0').textContent,/160\.00/);
+  assert.match(a.get('remSum0').textContent,/140\.00/);
+  a.get('priceApply0').onclick();
+  assert.equal(a.current573(0).decision,'rem-all');
+  a.setMode575(0,0,'erase');a.editPlan575(0,0,17);a.tab(1);a.confirm();
+  assert.equal(a.get('priceApply0').disabled,true);
+  assert.match(a.get('priceWhy0').textContent,/Vrzel 16, 15, 14: manjkajo označeni nosilci 17/);
+  a.editPlan575(0,0,13);a.tab(1);a.confirm();
+  assert.equal(a.get('priceApply0').disabled,true);
+  assert.match(a.get('fixedSum0').textContent,/120\.00/);
+  assert.match(a.get('priceTotal0').textContent,/seštevek ni primerljiv/);
+  assert.match(a.get('priceWhy0').textContent,/Vrzel 16, 15, 14: ni vrisanih dodeljenih nosilcev/);
+  a.get('priceApply0').onclick();
+  assert.equal(a.current573(0).confirmedPrice,'?');
+  a.undoPlan575(0,0);a.undoPlan575(0,0);a.tab(1);
+  assert.equal(a.get('priceApply0').disabled,true);
+  a.confirm();
+  assert.equal(a.get('priceApply0').disabled,false);
+  a.get('priceApply0').onclick();
+  assert.equal(a.current573(0).decision,'rem-all');
+});
+test('drugačen nosilec zahteva ročno dodelitev; skupni nosilec se šteje enkrat',()=>{
+  const a=app();
+  a.bulk4([16,15,14,21],true);a.tab(1);a.setPrices(20,100);a.priceSet4(0,5,'0');
+  const start=a.current573(0).gaps[0].start;
+  a.setMode575(0,0,'erase');a.editPlan575(0,0,17);
+  a.setMode575(0,0,'abut');a.editPlan575(0,0,18);a.tab(1);a.confirm();
+  assert.match(a.get('priceWhy0').textContent,/brez dodelitve mostičku: 18/);
+  assert.equal(a.get('priceApply0').disabled,true);
+  a.setBridgeSupport5(0,start,18,true);a.tab(1);
+  assert.equal(a.priceState(0).milling,'0');
+  assert.equal(a.get('priceApply0').disabled,true);
+  a.confirm();
+  assert.equal(a.get('priceApply0').disabled,false);
+  a.setBridgeSupport5(0,start,11,true);a.tab(1);a.confirm();
+  assert.equal(a.get('priceApply0').disabled,false);
+  assert.equal(a.priceQuantities580(0)[0],4);
+  a.setMode575(0,0,'erase');a.editPlan575(0,0,18);a.tab(1);a.confirm();
+  assert.match(a.get('priceWhy0').textContent,/manjkajo označeni nosilci 18/);
+  a.resetPlan575(0,0);a.tab(1);a.confirm();
+  assert.equal(a.get('priceApply0').disabled,false);
 });
