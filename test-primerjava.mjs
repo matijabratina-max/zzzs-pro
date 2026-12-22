@@ -17,7 +17,7 @@ function app(){
   };
   const doc={getElementById:get,querySelectorAll:()=>[],addEventListener(){}};
   return new Function('document','window',js+
-    ';return {changeClinical59,assess573,compared580,bulk4,tab,get:$,current573,proposed575,priceQuantities580,priceSet4,fixedScopeMatches580,bridgeSupport5,setBridgeSupport5,planBio5,quickRight5,openRights5,openPlan5,setBridgeBio573,editPlan575,setMode575,undoPlan575,resetPlan575,otherElements575,dentureSet4,resetRemPrice4,resetQuantities4,priceState:i=>({denture:denture4[i],milling:priceQuantities580(i)[5],clinical:clinicalOK5[i],confirmed:confirmed4[i],cost:cost[i]}),getSummary:()=>summary,'+
+    ';return {undo4,reset4,setFuture4,setMode4,changeClinical59,assess573,compared580,bulk4,tab,get:$,current573,proposed575,priceQuantities580,priceSet4,fixedScopeMatches580,bridgeSupport5,setBridgeSupport5,planBio5,quickRight5,openRights5,openPlan5,setBridgeBio573,editPlan575,setMode575,undoPlan575,resetPlan575,otherElements575,dentureSet4,resetRemPrice4,resetQuantities4,priceState:i=>({denture:denture4[i],milling:priceQuantities580(i)[5],clinical:clinicalOK5[i],confirmed:confirmed4[i],cost:cost[i]}),getSummary:()=>summary,'+
     'confirm:()=>{bridgeBio573[0]=Object.fromEntries(arches[0].map((_,i)=>[i,"yes"]));clinicalOK5[0]=true;general53=true;confirmed4[0]=true;priceTotals4();},'+
     'setPrices:(f,m)=>{rates4[0]=f;rates4[1]=f;denture4[0]=m;rates4[6]=10;},'+
     'setPont:(n,on)=>{plan[n]=on?"pont":"";price4();}};')(doc,{addEventListener(){},scrollTo(){}});
@@ -313,4 +313,32 @@ test('pet razpršenih zob samo po sebi ne zadošča, brezzobost ima prednost',()
   const a=app();
   assert.equal(a.assess573(A,new Set([17,15,14,24,26]),{...opts,foe:'yes'}).decision,'none');
   assert.equal(a.assess573(A,new Set(A),opts).decision,'total');
+});
+
+test('vnos statusa odloži izris skritih zavihkov do prvega odpiranja',()=>{
+  const a=app();
+  a.bulk4([16,15,14],true);
+  assert.match(a.get('odont').innerHTML,/id="t16" data-status="missing"/);
+  assert.ok(!a.get('plan4').innerHTML);
+  assert.ok(!a.get('rightsHeadline576').innerHTML);
+  a.openRights5();
+  assert.match(a.get('rightsHeadline576').innerHTML,/16, 15, 14/);
+  assert.ok(!a.get('plan4').innerHTML);
+  a.openPlan5(0,0);
+  assert.match(a.get('plan4').innerHTML,/Členi mostička: 16, 15, 14/);
+});
+
+test('vrnitev na status in razveljavitev ne uporabita prejšnje klinične potrditve',()=>{
+  const a=app();
+  a.bulk4([16,15,14],true);
+  a.openRights5();a.confirm();
+  assert.equal(a.current573(0).decision,'fixed');
+  a.tab(0);a.bulk4([14],false);a.openRights5();
+  assert.equal(a.current573(0).decision,'none');
+  a.tab(0);a.undo4();a.openRights5();
+  assert.equal(a.current573(0).decision,'review');
+  assert.match(a.get('rightsHeadline576').innerHTML,/Potrdi, ali je mostiček/);
+  a.tab(0);a.reset4();a.openRights5();
+  assert.equal(a.current573(0).c.missing.length,0);
+  assert.doesNotMatch(a.getSummary(),/16, 15, 14/);
 });

@@ -14,7 +14,33 @@
 .plan-badge575{position:absolute;inset:auto 0 0 auto;background:#e6f4f0;border-radius:4px;padding:0 2px;color:#226954;font-size:9px;font-weight:700}.plan-option575 input[type=number]{width:5rem}.care-result575{border:1px solid var(--line);background:var(--tile);padding:.75rem;border-radius:10px}.care-result575 h2{margin:.25rem 0}.care-result575 p{margin:.3rem 0 0}
 @media(max-width:670px){.plan-arch575{grid-template-columns:minmax(0,1fr)}.plan-option575{padding:9px}.plan-half575{gap:1px}}
 .rights-top576{background:var(--tile);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}.rights-top576>h2{margin:0 0 .4rem}.rights-top576 article{background:white;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:.6rem 0}.whole-jaw58{padding:.5rem .7rem;border-left:4px solid #23734c;background:#f1f8f4;margin:.5rem 0}.rights-top576 h3{margin:.15rem 0 .4rem}.rights-top576 p{margin:.35rem 0}.rights-top576 ul{margin:.4rem 0;padding-inline-start:1.2rem}.quick-result5{border-left:4px solid var(--line);padding-left:12px}.quick-result5[data-kind="yes"]{border-left-color:#23734c}.quick-result5[data-kind="review"]{border-left-color:#ad7418}.quick-actions5{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.quick-actions5 button,#tools4 button{min-height:44px}.quick-status5{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.quick-status5 details[open]{flex-basis:100%}#quickFix5{margin:8px 0}.quick-actions5 [hidden],#pricePage[hidden],.pricejaw5[hidden],#plan4 [hidden]{display:none!important}@media print{.quick-actions5,#pricePage,#statusPage,#planPage,#confirmPage{display:none!important}}</style><main><div class="row"><h1>ZZZS PRO 5.9.0-rc.1</h1><small>Klinični pripomoček · 32 zob</small></div><div id="progress5"></div><nav class="tabs wizardtabs"><button onclick="tab(0)">1 Status</button><button onclick="tab(1)">2 Pravica</button><button onclick="tab(2)">3 Načrt</button></nav><section id="statusPage"><p class="muted">Tapni manjkajoče zobe, nato odpri presojo pravice.</p><div id="tools4"></div><details id="moreStatus5"><summary>Več statusov in možnosti</summary><div id="extraStatus5"></div></details><div id="quickFix5"><button class="primary" onclick="openRights5()">Poglej pravico</button></div><div class="legend55"><span style="--swatch:#c74b4b">Manjka</span><span style="--swatch:#e6a46a">Ekstrakcija</span><span style="--swatch:#dbb85d">Prevleka</span><span style="--swatch:#87a8c6">Implantat</span></div><div id="odont"></div><div class="row"><button onclick="bulk4([18,28,38,48],true)">Odstrani osmice</button><button onclick="reset4()">↻ Reset</button></div></section><section id="rightsPage" hidden><div id="rightsHeadline576"></div><hr><label><input type="checkbox" id="special" onchange="render()"> Izpolnjeni posebni pogoji po 29/3</label><h2>Analiza pravic ZZZS</h2><label><input type="checkbox" id="general53" onchange="general53=this.checked;render()"> Potrjene biomehanske, anatomske in funkcionalne zahteve ter celovita rehabilitacija obeh čeljusti (29/4)</label><details id="criteriaDetails5"><summary>Podrobnosti in presoja vrzeli</summary><div id="gap541"></div></details><details><summary>Podrobni izpis po čeljustih</summary><div id="final561"></div></details><details><summary>Pravni kontrolni seznam</summary><div id="legal53"></div></details><details><summary>Kako brati rezultat</summary><div id="results"></div></details><button class="primary" onclick="copyResult()">▢ Kopiraj analizo</button><p id="notice" role="status" class="muted"></p><button onclick="print()">Natisni / PDF</button></section><section id="planPage" hidden><h2 id="planTitle5" tabindex="-1">Načrt rehabilitacije</h2><button id="allPlans5" onclick="tab(2)" hidden>Prikaži oba načrta</button><div id="plan4"></div></section><section id="confirmPage" hidden><h2>Klinična potrditev načrta</h2><div id="clinical5"></div></section><section id="pricePage" hidden><h2 id="priceTitle5" tabindex="-1">Primerjava cen ZZZS</h2><div id="price4"></div></section><div class="wizardnav"><button id="back5" onclick="move5(-1)">← Nazaj</button><button id="next5" class="primary" onclick="move5(1)">Naprej →</button></div><hr><small>Predhodna presoja, ne dokončna potrditev pravice. Algoritem ni klinično ali pravno validiran. Pri vsadkih, posebnih pogojih in trajnostnih dobah je potrebna dodatna presoja. <a href="https://pisrs.si/pregledPredpisa?id=PRAV3562">29. člen Pravil OZZ</a>.</small></main><script>
-const arches=[[18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28],[48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38]];let general53=false,bridgeBio573=[{},{}];let missing=new Set(),cost=['?','?'],summary='';const $=id=>document.getElementById(id);let foe59='?',implantOK59=[false,false];function clearAssess(){foe59='?';implantOK59=[false,false];general53=false;clinicalOK5=[false,false];design5=[null,null];remPlan575={};planUndo575=[[[],[]],[[],[]]];quantities4=[null,null];confirmed4=[false,false];plan={};bridgeBio573=[{},{}];cost=['?','?'];denture4=[192.22,192.22];manualRem4=[{denture:false,milling:false},{denture:false,milling:false}]}function toggle(n){missing.has(n)?missing.delete(n):missing.add(n);clearAssess();render();document.getElementById('t'+n)?.focus()}function bulk(a,on){a.forEach(n=>on?missing.add(n):missing.delete(n));clearAssess();render()}function reset(){missing.clear();clearAssess();$('special').checked=false;render()}function tooth(n,i){let absent=missing.has(n);let st=states[n]||'present';return `<button id="t${n}" data-status="${st}" class="tooth ${absent?'absent':''}" aria-label="Zob ${n}, ${absent?'manjka':'prisoten'}" aria-pressed="${absent}" onclick="mark4(${n})">${n}<svg viewBox="0 0 32 42"><g transform="${i?'translate(0 42) scale(1 -1)':''}" opacity="${absent ? 0.22 : 1}"><path d="${n%10>=6?'M5 23 L5 7 Q7 0 10 7 L16 18 L22 5 Q26 0 27 9 L27 23Z':'M9 23 L13 4 Q16 -1 19 5 L23 23Z'}" fill="#e1daca" stroke="#96938c"/><path d="${n%10>=4?'M5 21 Q10 18 16 22 Q22 18 27 21 L29 30 Q27 39 16 38 Q5 39 3 30Z':'M8 21 Q16 18 24 21 L25 34 Q16 40 7 34Z'}" fill="#fffdf3" stroke="#96938c"/></g>${absent?'<path d="M5 8 L27 34 M27 8 L5 34" stroke="#c43b3b" stroke-width="2.5"/>':''}</svg>${st!=='present'&&st!=='missing'?`<em>${short4[st]}</em>`:''} </button>`}function render(){ sync4(); $('odont').innerHTML=arches.map((a,i)=>`<div class="jaw55"><div class="row"><h3>${i?'Spodnja':'Zgornja'} čeljust</h3><small>${a.filter(n=>!missing.has(n)).length}/16</small></div><div class="row"><small>Desno</small><small>Levo</small></div><div class="arch55">${a.map((n,j)=>tooth(n,i).replace('<button ',`<button style="--curve:${Math.round(20*Math.pow(Math.abs(j-7.5)/7.5,1.7))}px" `)).join('')}</div><div class="row jaw-actions"><button onclick="bulk4(arches[${i}],true)">Brezzoba čeljust</button><button onclick="bulk4(arches[${i}],false)">Vsi prisotni</button></div></div>`).join('');summary='ZZZS PRO 5.9.0-rc.1 – predhodna presoja\n'+(future4?'Simulacija po ekstrakcijah\n':'Trenutno stanje\n')+Object.entries(states).filter(([n,v])=>v!=='present').map(([n,v])=>n+': '+labels4[v]).join(', ')+'\n';render573()}
+const arches=[[18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28],[48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38]];let general53=false,bridgeBio573=[{},{}];let missing=new Set(),cost=['?','?'],summary='';const $=id=>document.getElementById(id);let foe59='?',implantOK59=[false,false];
+function clearAssess(){
+  foe59='?';
+  implantOK59=[false,false];
+  general53=false;
+  clinicalOK5=[false,false];
+  design5=[null,null];
+  remPlan575={};
+  planUndo575=[[[],[]],[[],[]]];
+  quantities4=[null,null];
+  confirmed4=[false,false];
+  plan={};
+  bridgeBio573=[{},{}];
+  cost=['?','?'];
+  denture4=[192.22,192.22];
+  manualRem4=[{denture:false,milling:false},{denture:false,milling:false}];
+}
+function tooth(n,i){let absent=missing.has(n);let st=states[n]||'present';return `<button id="t${n}" data-status="${st}" class="tooth ${absent?'absent':''}" aria-label="Zob ${n}, ${absent?'manjka':'prisoten'}" aria-pressed="${absent}" onclick="mark4(${n})">${n}<svg viewBox="0 0 32 42"><g transform="${i?'translate(0 42) scale(1 -1)':''}" opacity="${absent ? 0.22 : 1}"><path d="${n%10>=6?'M5 23 L5 7 Q7 0 10 7 L16 18 L22 5 Q26 0 27 9 L27 23Z':'M9 23 L13 4 Q16 -1 19 5 L23 23Z'}" fill="#e1daca" stroke="#96938c"/><path d="${n%10>=4?'M5 21 Q10 18 16 22 Q22 18 27 21 L29 30 Q27 39 16 38 Q5 39 3 30Z':'M8 21 Q16 18 24 21 L25 34 Q16 40 7 34Z'}" fill="#fffdf3" stroke="#96938c"/></g>${absent?'<path d="M5 8 L27 34 M27 8 L5 34" stroke="#c43b3b" stroke-width="2.5"/>':''}</svg>${st!=='present'&&st!=='missing'?`<em>${short4[st]}</em>`:''} </button>`}
+function renderStatus(){
+  sync4();
+  $('odont').innerHTML=arches.map((a,i)=>`<div class="jaw55"><div class="row"><h3>${i?'Spodnja':'Zgornja'} čeljust</h3><small>${a.filter(n=>!missing.has(n)).length}/16</small></div><div class="row"><small>Desno</small><small>Levo</small></div><div class="arch55">${a.map((n,j)=>tooth(n,i).replace('<button ',`<button style="--curve:${Math.round(20*Math.pow(Math.abs(j-7.5)/7.5,1.7))}px" `)).join('')}</div><div class="row jaw-actions"><button onclick="bulk4(arches[${i}],true)">Brezzoba čeljust</button><button onclick="bulk4(arches[${i}],false)">Vsi prisotni</button></div></div>`).join('');
+  tools4();
+}
+function render(findings=assessBoth()){
+  summary='ZZZS PRO 5.9.0-rc.1 – predhodna presoja\n'+(future4?'Simulacija po ekstrakcijah\n':'Trenutno stanje\n')+Object.entries(states).filter(([n,v])=>v!=='present').map(([n,v])=>n+': '+labels4[v]).join(', ')+'\n';
+  render573(findings);
+}
 function gaps541(a, abs) {
   const runs=[];
   a.forEach((n,j)=>{
@@ -63,7 +89,7 @@ function criteria53(a,abs){
     posterior:side.length>=5&&new Set(side.map(n=>Math.floor(n/10))).size===2};
 }
 function assess573(a,abs,{choices={},price='?',special=false,implants=[],implantOK=false,foe='?',general=false,comparable=false}={}){
-  const c=criteria53(a,new Set([...abs].filter(n=>!implants.includes(n))));
+  const c=criteria53(a,implants.length?new Set([...abs].filter(n=>!implants.includes(n))):abs);
   const screen=c.posterior&&!c.total;
   const lateralReview=screen&&foe==='?';
   const lateral=screen&&foe==='no';
@@ -146,7 +172,7 @@ const bioNames573={'?':'Ni presojeno',yes:'Izvedljiv',no:'Ni izvedljiv'};
 function setBridgeBio573(i,start,value,prefix){
   bridgeBio573[i][start]=value;
   confirmed4[i]=false; cost[i]='?'; clinicalOK5[i]=false;
-  if(page4===2){plan4();clinical5();}
+  if(page4===2){renderPlanPage();}
   priceTotals4();
   $(prefix+i+'-'+start)?.focus();
 }
@@ -300,14 +326,15 @@ function changeClinical59(value,jaw){
     bridgeBio573[i]={};
     // Refresh untouched proposals only. Preserve manual work and enforce scope checks.
     if(jaw===undefined&&design5[i]){
+      const proposal=proposed575(i);
       for(const side of [0,1]){
         if(planUndo575[i][side].length||(!side&&Object.keys(design5[i].supports).length))continue;
-        resetSide575(i,side);
-        changedPlan575(i,side);
+        resetSide575(i,side,proposal);
+        syncPlanTotals(i,side);
       }
     }
   }
-  plan4();price4();
+  price4();
 }
 function renderRights576(findings){
   const btn=(code,label)=>'<button type="button" onclick="'+code+'">'+label+'</button>';
@@ -338,11 +365,11 @@ function renderRights576(findings){
     (future4?'<p><strong>Simulacija po ekstrakcijah</strong></p>':'')+boxes.join('')+
     '<p class="muted">Predhodna presoja na podlagi vnesenih podatkov, ne odločba ZZZS.</p></section>';
 }
-function render573(){
+function assessBoth(){return arches.map((_,i)=>current573(i))}
+function render573(findings){
   $('general53').checked=general53;
-  const findings=arches.map((_,i)=>current573(i));
   renderRights576(findings);
-  showPrices5();
+  showPrices5(findings);
   const openAlternatives=new Set(Array.from($('gap541').querySelectorAll('details[data-alt-jaw][open]'),d=>d.dataset.altJaw));
   $('gap541').innerHTML=findings.map((x,i)=>{
     const jaw=(i?'Spodnja':'Zgornja')+' čeljust';
@@ -401,13 +428,20 @@ async function copyResult(){render();try{await navigator.clipboard.writeText(sum
 let states={},history4=[],mode4='missing',future4=false,plan={},page4=0;
 const labels4={present:'Prisoten',missing:'Manjka',extract:'Ekstrakcija',implant:'Implantat',crown:'Prevleka',pontic:'Člen mostička',risk:'Vprašljiva prognoza'},short4={extract:'EXT',implant:'IMP',crown:'PRE',pontic:'ČLEN',risk:'?'};
 function sync4(){missing=new Set(arches.flat().filter(n=>['missing','pontic'].includes(states[n])||(future4&&states[n]==='extract')))}
-function snap4(){history4.push({states:{...states},plan:{...plan},future4});if(history4.length>100)history4.shift()}
-function mark4(n){snap4();let old=states[n]||'present';states[n]=old===mode4?'present':mode4;clearAssess();render();tools4();plan4()}
-function bulk4(a,on){snap4();a.forEach(n=>states[n]=on?'missing':'present');clearAssess();render();tools4();plan4()}
-function reset4(){snap4();states={};plan={};future4=false;mode4='missing';$('moreStatus5').open=false;clearAssess();$('special').checked=false;render();tools4();plan4()}
-function undo4(){let h=history4.pop();if(!h)return;states=h.states;plan=h.plan;future4=h.future4;clearAssess();render();tools4();plan4()}
+function snap4(){history4.push({states:{...states},future4});if(history4.length>100)history4.shift()}
+// Status edits invalidate both plans. Build hidden pages only when opened.
+function statusChanged(){
+  clearAssess();
+  renderStatus();
+  if(page4!==0)render();
+  if(page4===2)renderPlanPage();
+}
+function mark4(n){snap4();let old=states[n]||'present';states[n]=old===mode4?'present':mode4;statusChanged()}
+function bulk4(a,on){snap4();a.forEach(n=>states[n]=on?'missing':'present');statusChanged()}
+function reset4(){snap4();states={};plan={};future4=false;mode4='missing';$('moreStatus5').open=false;$('special').checked=false;statusChanged()}
+function undo4(){let h=history4.pop();if(!h)return;states=h.states;future4=h.future4;statusChanged()}
 function setMode4(m){mode4=m;tools4();$('statusMode5-'+m)?.focus()}
-function setFuture4(v){snap4();future4=v;clearAssess();render();tools4();plan4()}
+function setFuture4(v){snap4();future4=v;statusChanged()}
 const order5=[0,1,2],names5=['Zobni status','Pravica','Načrt in klinična potrditev'];let clinicalOK5=[false,false],planFilter5=null;
 function tab(i,filter=null){
   if(i===4)i=2;if(i===3)i=1;
@@ -422,7 +456,7 @@ function tab(i,filter=null){
   $('next5').hidden=step===2;
   $('next5').textContent=step===0?'Odpri presojo →':'Uredi načrt →';
   if(i===2||i===1){for(let k=0;k<2;k++)if(!design5[k]&&arches[k].some(n=>missing.has(n)))generate5(k)}
-  if(i===2){$('allPlans5').hidden=!filter;plan4();clinical5()}
+  if(i===2){$('allPlans5').hidden=!filter;renderPlanPage()}
   if(i===1)price4();
 }
 function move5(d){const j=order5.indexOf(page4)+d;if(j>=0&&j<order5.length){if(order5[j]===1)openRights5();else tab(order5[j]);}}
@@ -440,17 +474,17 @@ function openClinical5(i){
   if(details)details.open=true;
   field?.focus();
 }
-function showPrices5(){
-  const show=arches.map((_,i)=>current573(i).pricePossible);
+function showPrices5(findings){
+  const show=findings.map(x=>x.pricePossible);
   $('pricePage').hidden=page4!==1||!show.some(Boolean);
   show.forEach((v,i)=>{const el=$('priceJaw5-'+i);if(el)el.hidden=!v;});
 }
-function clinical5(){
+function clinical5(findings){
   const panel=$('clinical5');
   const opened=new Set(Array.from(panel.querySelectorAll('details[data-alt-clin][open]'),d=>d.dataset.altClin));
   panel.innerHTML='<p class="muted">Predlagani mostiček v omejeni vrzeli je za načrt privzeto izvedljiv. To ni klinična potrditev. Potrdi le klinično izvedljivost in primerljiv obseg rehabilitacije. Če alternativa ni izvedljiva, nadaljuj brez potrditve; cenovni rezultat ostane informativen.</p>'+
     arches.map((a,i)=>{
-      const p=remDetails575(i),x=current573(i),c=jawCare578(x);
+      const p=remDetails575(i),x=findings[i],c=jawCare578(x);
       const fixed='<p>Nosilci: '+(a.filter(n=>plan[n]==='abut').join(', ')||'—')+'</p><p>Členi: '+(a.filter(n=>plan[n]==='pont').join(', ')||'—')+'</p>';
       const rem='<p>Zobje v trenutnem snemnem načrtu: '+textTeeth575(p.art)+'</p>';
       const bridge=bridgeRows573(i,x,'bioPlan');
@@ -474,7 +508,7 @@ const removableModes575={art:'Zob v protezi',crown:'Namenska prevleka',ret:'Rete
 const textTeeth575=a=>a.join(', ')||'—';
 function proposed575(i){
   const a=arches[i];
-  const all=current573(i).gaps,overlap=overlapping580(all);
+  const {gaps:all,overlap}=current573(i);
   const gaps=all.filter(g=>g.eligible&&g.bounded);
   const fixed=new Set(), supports=new Set();
   for(const g of gaps){
@@ -485,8 +519,7 @@ function proposed575(i){
   }
   return {fixed:[...fixed],supports:[...supports],art:a.filter(n=>missing.has(n)&&n%10!==8)};
 }
-function resetSide575(i,side){
-  const p=proposed575(i);
+function resetSide575(i,side,p=proposed575(i)){
   if(side===0){
     arches[i].forEach(n=>delete plan[n]);
     p.supports.forEach(n=>plan[n]='abut');
@@ -502,7 +535,9 @@ function resetSide575(i,side){
 function generate5(i){
   if(design5[i]) return;
   design5[i]={other:0,supports:{}};
-  resetSide575(i,0);resetSide575(i,1);
+  const proposal=proposed575(i);
+  resetSide575(i,0,proposal);
+  resetSide575(i,1,proposal);
   denture4[i]=suggestedDenture4(i);
   quantities4[i]=suggested4(i);
 }
@@ -521,14 +556,18 @@ function snapshotPlan575(i,side){
   stack.push({teeth:arches[i].map(n=>target[n]),other:design5[i]?.other||0,supports:side===0?{...design5[i].supports}:null});
   if(stack.length>50) stack.shift();
 }
-function changedPlan575(i,side,focus){
+function syncPlanTotals(i,side){
   const calculated=suggested4(i),q=quantities4[i]||calculated;
   const linked=side===0?[0,1]:manualRem4[i].milling?[4,6]:[4,5,6];
   quantities4[i]=q.map((v,j)=>linked.includes(j)?calculated[j]:v);
   if(side===0) bridgeBio573[i]={};
   else if(!manualRem4[i].denture) denture4[i]=suggestedDenture4(i);
   clinicalOK5[i]=false;confirmed4[i]=false;cost[i]='?';
-  plan4();if(page4===2)clinical5();if(focus)$(focus)?.focus();
+}
+function changedPlan575(i,side,focus){
+  syncPlanTotals(i,side);
+  if(page4===2)renderPlanPage();
+  if(focus)$(focus)?.focus();
 }
 function editPlan575(i,side,n){
   if(!arches[i].includes(n))return;
@@ -637,7 +676,7 @@ function supportControls5(i,x,opened){
     '<details data-support-jaw="'+i+'"'+(opened?' open':'')+'><summary>Dodeli nosilce mostičkom</summary>'+
     '<p class="muted">Najprej vriši nosilne prevleke, nato jih označi pri ustrezni vrzeli. Dodelitev ni klinična potrditev.</p>'+controls+'</details>';
 }
-function planCard575(i,side,opened){
+function planCard575(i,side,x,opened){
   const jaw=arches[i],modes=side===0?fixedModes575:removableModes575,active=(side===0?fixMode575:remMode575)[i],r=remDetails575(i);
   const fixed=jaw.filter(n=>plan[n]==='pont'),crowns=jaw.filter(n=>plan[n]==='abut');
   const gapsLeft=jaw.filter(n=>missing.has(n)&&n%10!==8&&!(side===0?fixed:r.art).includes(n));
@@ -647,23 +686,29 @@ function planCard575(i,side,opened){
     [jaw.slice(0,8),jaw.slice(8)].map((half,j)=>'<div aria-label="'+(j?'Levo':'Desno')+'"><small>'+(j?'Levo':'Desno')+'</small><div class="plan-half575">'+half.map(n=>toothPlan575(i,side,n)).join('')+'</div></div>').join('')+
     '</div><p>'+(side===0?'Prevleke: '+textTeeth575(crowns)+' · Členi mostička: '+textTeeth575(fixed):
       'Zobje v protezi: '+textTeeth575(r.art)+' · Namenske prevleke: '+textTeeth575(r.crowns)+' · Retencije: '+textTeeth575(r.ret)+' · Naslonke: '+textTeeth575(r.rests))+'</p>'+
-    (side===0?planBioText5(i,current573(i))+supportControls5(i,current573(i),opened):'')+
+    (side===0?planBioText5(i,x)+supportControls5(i,x,opened):'')+
     (gapsLeft.length?'<p class="muted">Na tem načrtu niso nadomeščeni: '+gapsLeft.join(', ')+'</p>':'')+
     (side===1?'<label>Drugi elementi <input id="other575-'+i+'" type="number" min="0" max="999" step="1" value="'+r.other+'" onchange="otherElements575('+i+',this.value)"></label>'+
       '<p class="muted">'+r.elements+' elementov'+(r.art.length?' · predlog: '+(r.elements>10?'zahtevna':'enostavna')+' proteza':'')+'. Pred obračunom preveri štetje.</p>':'')+
     '<div class="plan-toolbar575"><button type="button" id="reset575-'+i+'-'+side+'" onclick="resetPlan575('+i+','+side+')">Obnovi predlog</button>'+
     '<button type="button" id="undo575-'+i+'-'+side+'" onclick="undoPlan575('+i+','+side+')" '+(planUndo575[i][side].length?'':'disabled')+'>Razveljavi</button></div></section>';
 }
-function plan4(){
+// Share a snapshot within one render, never across user actions.
+function renderPlanPage(){
+  const findings=assessBoth();
+  plan4(findings);
+  clinical5(findings);
+}
+function plan4(findings=assessBoth()){
   const opened=new Set(Array.from($('plan4').querySelectorAll('details[data-support-jaw][open]'),el=>el.dataset.supportJaw));
   $('plan4').innerHTML='<p class="muted">Izberi oznako in tapni zob. Spremembe enega načrta ne spreminjajo drugega. Načrt je predlog, ne potrditev pravice.</p>'+
     '<div class="plan-legend575"><span>'+drawMark575('12','crown')+' Prevleka</span><span>'+drawMark575('12','pont')+' Člen mostička</span><span>'+
     drawMark575('12','denture')+' Zob v protezi</span><span>R · retencija</span><span>N · naslonka</span></div>'+
     arches.map((_,i)=>{
-      const x=current573(i),proposal=wholeJaw58(x),group=groupCare579(x);
+      const x=findings[i],proposal=wholeJaw58(x),group=groupCare579(x);
       return '<section class="panel jaw-plan575"'+(planFilter5&&planFilter5.jaw!==i?' hidden':'')+'><h3>'+(i?'Spodnja':'Zgornja')+' čeljust</h3>'+(!proposal&&group?groupCard579(group):'')+
         (proposal?'<div class="whole-jaw58"><p><strong>'+proposal.title+'</strong></p><p>'+proposal.scope+' Obseg kritja preveri v Rezultatu.</p></div>'+
-          planCard575(i,1)+planCard575(i,0,opened.has(String(i))):planCard575(i,0,opened.has(String(i)))+planCard575(i,1))+'</section>';
+          planCard575(i,1,x)+planCard575(i,0,x,opened.has(String(i))):planCard575(i,0,x,opened.has(String(i)))+planCard575(i,1,x))+'</section>';
     }).join('');
 }
 const tariff4=[['Prevleka 52337 + E0888','fixed'],['Člen 52389 + E0888','fixed'],['Drugi dodatki fiksno','fixed'],['Začasna oskrba','fixed'],['Delna proteza','rem'],['Rezkanje 93015','rem'],['Namenske prevleke (z materialom)','rem'],['Drugo – snemno','rem']];
@@ -718,11 +763,12 @@ function fixedScopeMatches580(i,x){
   return expected.size>0&&drawn.length===expected.size&&drawn.every(n=>expected.has(n));
 }
 function priceTotals4(){
+  const findings=assessBoth();
   for(let i=0;i<2;i++){
     const el=$('priceTotal'+i);if(!el)continue;
     const q=priceQuantities580(i),r=rates4.map((v,j)=>j===4?denture4[i]:v);
     const {fixed:f,rem:m,ready}=compared580(q,r);
-    const x=current573(i),reasons=[];
+    const x=findings[i],reasons=[];
     const supportIssues=x.pricePossible?bridgeSupportIssues5(i,x.feasible):[];
     const fmt=v=>v===null?'—':(v/100).toFixed(2);
     $('fixedSum'+i).textContent='Skupaj: '+fmt(f)+' točk';
@@ -743,12 +789,15 @@ function priceTotals4(){
     if(!confirmed4[i])reasons.push((manualRem4[i].denture||manualRem4[i].milling?'Preveri ohranjene ročne vnose za protezo ali rezkanje. ':'')+'Potrdi popoln obračun po istem veljavnem ceniku ZZZS.');
     const b=$('priceApply'+i),can=!reasons.length;
     b.disabled=!can;b.onclick=()=>{if(!can)return;cost[i]=m<f?'yes':m===f?'equal':'no';priceTotals4();};
-    if(!can)cost[i]='?';
+    if(!can&&cost[i]!=='?'){
+      cost[i]='?';
+      findings[i]=current573(i);
+    }
     $('priceWhy'+i).textContent=cost[i]!=='?'?'Primerjava je prenesena v presojo pravic.':
       (can?'Obračun pripravljen za prenos.':reasons.join(' '));
     $('priceConfirm'+i).checked=!!confirmed4[i];
   }
-  render();
+  render(findings);
 }
 function price4(){ $('price4').innerHTML='<p class="muted">Najprej potrdi obseg pravice, nato primerjaj načrta. Nosilne prevleke, členi in namenske prevleke se preštejejo iz sheme (vsak zob enkrat). Rezkanje vnesi posebej; ne obračuna se samodejno na vsaki namenski prevleki. Predizpolnjene točke so informativne. Uporabi isti veljavni cenik ZZZS za obe rešitvi.</p>'+arches.map((a,i)=>{let q=priceQuantities580(i);function item(j){let name=tariff4[j][0];return '<div class="priceitem"><label>'+name+'</label><div class="priceinputs"><div><small>Količina</small><input aria-label="'+name+' količina" id="qty'+i+'-'+j+'" type="number" min="0" step="1" value="'+q[j]+'" '+(planQuantity580.has(j)?'readonly ':'')+'oninput="priceSet4('+i+','+j+',this.value)"></div><div><small>Točk/enoto</small><input aria-label="'+name+' točke" data-rate="'+j+'" type="number" min="0" step="0.01" value="'+(j===4?denture4[i]:rates4[j])+'" oninput="'+(j===4?'dentureSet4('+i+',this.value)':'rateSet4('+j+',this.value)')+'"></div></div></div>'}return '<section class="panel pricejaw5" id="priceJaw5-'+i+'"><h3>'+(i?'Spodnja':'Zgornja')+' čeljust</h3>'+(clinicalOK5[i]?'':'<p><button onclick="openClinical5('+i+')">Potrdi primerljivost načrtov</button></p>')+'<button onclick="resetQuantities4('+i+')">Ponastavi količine (tudi rezkanje)</button><div class="pricecols"><div class="pricecol fixedcol"><h3>Fiksna oskrba</h3>'+[0,1,2,3].map(item).join('')+'<div class="pricesum" id="fixedSum'+i+'"></div></div><div class="pricecol remcol"><h3>Snemna oskrba</h3><div class="denturechoice"><button onclick="dentureSet4('+i+',192.22,true)">Enostavna 93006</button><button onclick="dentureSet4('+i+',257.62,true)">Zahtevna 93007</button><button onclick="resetRemPrice4('+i+')">Ponastavi točke proteze in količino rezkanja</button></div>'+[6,5,4,7].map(item).join('')+'<div class="pricesum" id="remSum'+i+'"></div></div></div><p class="pricecompare" id="priceTotal'+i+'"></p><label><input id="priceConfirm'+i+'" type="checkbox" onchange="confirmed4['+i+']=this.checked;cost['+i+']=\'?\';priceTotals4()"> Potrjujem popoln obračun upravičenih pripomočkov po istem veljavnem ceniku ZZZS.</label><button id="priceApply'+i+'">Prenesi primerjavo v analizo pravic</button><button id="priceSupports5-'+i+'" onclick="openPlan5('+i+',0)" hidden>Uredi nosilce v fiksnem načrtu</button><p class="muted" id="priceWhy'+i+'" role="status"></p></section>'}).join('');priceTotals4()}
-render();tools4();plan4();tab(0);</script></html>
+renderStatus();tab(0);</script></html>
