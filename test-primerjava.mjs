@@ -17,7 +17,7 @@ function app(){
   };
   const doc={getElementById:get,querySelectorAll:()=>[],addEventListener(){}};
   return new Function('document','window',js+
-    ';return {assess573,compared580,bulk4,tab,get:$,current573,proposed575,priceQuantities580,priceSet4,fixedScopeMatches580,bridgeSupport5,setBridgeSupport5,planBio5,quickRight5,openRights5,openPlan5,setBridgeBio573,editPlan575,setMode575,undoPlan575,resetPlan575,otherElements575,dentureSet4,resetRemPrice4,resetQuantities4,priceState:i=>({denture:denture4[i],milling:priceQuantities580(i)[5],clinical:clinicalOK5[i],confirmed:confirmed4[i],cost:cost[i]}),getSummary:()=>summary,'+
+    ';return {changeClinical59,assess573,compared580,bulk4,tab,get:$,current573,proposed575,priceQuantities580,priceSet4,fixedScopeMatches580,bridgeSupport5,setBridgeSupport5,planBio5,quickRight5,openRights5,openPlan5,setBridgeBio573,editPlan575,setMode575,undoPlan575,resetPlan575,otherElements575,dentureSet4,resetRemPrice4,resetQuantities4,priceState:i=>({denture:denture4[i],milling:priceQuantities580(i)[5],clinical:clinicalOK5[i],confirmed:confirmed4[i],cost:cost[i]}),getSummary:()=>summary,'+
     'confirm:()=>{bridgeBio573[0]=Object.fromEntries(arches[0].map((_,i)=>[i,"yes"]));clinicalOK5[0]=true;general53=true;confirmed4[0]=true;priceTotals4();},'+
     'setPrices:(f,m)=>{rates4[0]=f;rates4[1]=f;denture4[0]=m;rates4[6]=10;},'+
     'setPont:(n,on)=>{plan[n]=on?"pont":"";price4();}};')(doc,{addEventListener(){},scrollTo(){}});
@@ -47,7 +47,7 @@ test('prekrivanje prepreči potrditev pri kateri koli ceni, ne skrije samostojni
 });
 test('ena skupina petih in 3 + 2 ohranita razliko med enako in nižjo ceno',()=>{
   const a=app();
-  const evalCase=(missing,price)=>a.assess573(A,new Set(missing),{...opts,price});
+  const evalCase=(missing,price)=>a.assess573(A,new Set(missing),{...opts,foe:'yes',price});
   assert.equal(evalCase(exact,'yes').decision,'rem-all');
   assert.equal(evalCase(exact,'equal').decision,'fixed');
   const six=[14,15,21,24,25,26];
@@ -186,6 +186,7 @@ test('primerjava je vidna le za čeljust s podlago; izid ne potrdi spornega ali 
   a.bulk4([14,15],true);a.openRights5();
   assert.match(a.get('rightsHeadline576').innerHTML,/Kriterij ni izpolnjen/);
   a.bulk4([21,24,25,26],true);a.openRights5();
+  assert.equal(a.current573(0).lateralReview,true); a.changeClinical59('yes');
   assert.equal(a.get('pricePage').hidden,true);
   for(const g of a.current573(0).unresolved)a.setBridgeBio573(0,g.start,'yes','bioResult');
   assert.equal(a.get('pricePage').hidden,false);
@@ -270,4 +271,46 @@ test('drugačen nosilec zahteva ročno dodelitev; skupni nosilec se šteje enkra
   assert.match(a.get('priceWhy0').textContent,/manjkajo označeni nosilci 18/);
   a.resetPlan575(0,0);a.tab(1);a.confirm();
   assert.equal(a.get('priceApply0').disabled,false);
+});
+
+
+test('ZZZS 14 · cenejši mostiček le 24–26, enaka cena ali neizvedljivost',()=>{
+  const a=app(), abs=new Set([18,17,24,25,26]);
+  const run=price=>a.assess573(A,abs,{...opts,price});
+  assert.equal(run('no').decision,'fixed');
+  assert.deepEqual(run('no').rows.filter(r=>r.status==='yes').map(r=>r.n),[24,25,26]);
+  assert.equal(run('equal').decision,'rem-all');
+  assert.equal(run('yes').decision,'rem-all');
+  assert.equal(a.assess573(A,abs,{...opts,choices:{11:'no'}}).decision,'rem');
+});
+test('ZZZS 13 · 48 ostane nosilec, 36 ne postane samodejno člen',()=>{
+  const a=app();a.bulk4([47,46,45,36,38],true);
+  assert.deepEqual(a.proposed575(1).fixed,[47,46,45]);
+  assert.deepEqual(a.proposed575(1).supports,[48,44]);
+  assert.equal(a.current573(1).partialBase,true);
+});
+test('FOE · ločena podlaga, izključitev osmic in ponastavitev ob spremembi',()=>{
+  const a=app(),abs=[16,15,14,24,26];
+  a.bulk4(abs,true);a.openRights5();a.confirm();
+  assert.equal(a.current573(0).decision,'review');
+  a.changeClinical59('yes');a.confirm();
+  assert.deepEqual(a.proposed575(0).fixed,[16,15,14]);
+  a.changeClinical59('no');
+  assert.equal(a.current573(0).confirmedPrice,'?');
+  assert.deepEqual(a.proposed575(0).fixed,abs);
+  a.bulk4([12],true);assert.equal(a.current573(0).lateralReview,true);
+  const x=a.assess573(A,new Set([18,16,15,24,26]),{...opts,foe:'no'});
+  assert.equal(x.lateral,false);assert.equal(x.partialBase,false);
+});
+test('vsadek je prisoten, izjemo je treba preveriti pred potrditvijo',()=>{
+  const a=app(),args={...opts,implants:[14]};
+  const abs=new Set([14,15,16]);
+  const x=a.assess573(A,abs,args);
+  assert.deepEqual(x.c.missing,[16,15]);assert.equal(x.decision,'review');
+  assert.equal(a.assess573(A,abs,{...args,implantOK:true}).decision,'none');
+});
+test('pet razpršenih zob samo po sebi ne zadošča, brezzobost ima prednost',()=>{
+  const a=app();
+  assert.equal(a.assess573(A,new Set([17,15,14,24,26]),{...opts,foe:'yes'}).decision,'none');
+  assert.equal(a.assess573(A,new Set(A),opts).decision,'total');
 });
