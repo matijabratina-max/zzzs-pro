@@ -225,6 +225,7 @@ function desc(r,i){
 let reportState=''
 function invalidateReport(){
  reportState=JSON.stringify(rows)
+ refreshProse()
  $('report').replaceChildren()
  $('hint').textContent=''
  if(window.invalidatePDF)window.invalidatePDF()
@@ -277,11 +278,11 @@ function render(){
  })
 }
 $('newCase').onclick=()=>{
- if(rows.length&&!confirm('Izbrišem vse vnose in začnem nov pregled?'))return
- rows=[];previousArea=0;$('region').selectedIndex=0;select('');window.scrollTo(0,0)
+ if((rows.length||written)&&!confirm('Izbrišem vse vnose in začnem nov pregled?'))return
+ written=false;useProse(true);sourceVersion='';$('draft').value='';rows=[];previousArea=0;$('region').selectedIndex=0;select('');refreshProse();window.scrollTo(0,0)
 }
-function summary(){return ['RTG · ROČNI PREGLED',new Date().toLocaleDateString('sl-SI'),'',...rows.map(desc)].join('\n')}
-function ready(){if(!rows.length){alert('Dodaj vsaj en zapis.');return false}return true}
+function summary(){return ['RTG · ROČNI PREGLED',new Date().toLocaleDateString('sl-SI'),'',...exportLines()].join('\n')}
+function ready(){if(!rows.length&&!(textMode&&written)){alert('Dodaj vsaj en zapis.');return false}return canExport()}
 $('copy').onclick=async()=>{
  if(!ready())return
  try{await navigator.clipboard.writeText(summary());$('hint').textContent='Izvid kopiran.';setTimeout(()=>$('hint').textContent='',2400)}
@@ -290,6 +291,7 @@ $('copy').onclick=async()=>{
 $('printBtn').onclick=()=>{if(ready())window.print()}
 window.onbeforeprint=()=>{
  const box=$('report')
+ if(textMode&&written&&sourceVersion!==reportState){box.textContent='Pred tiskanjem preveri spremenjene vnose.';return}
  box.textContent=summary()
  printAreas(box)
  printLandmarks(box)
@@ -306,6 +308,7 @@ window.onbeforeprint=()=>{
  key.innerHTML=legend([...used].sort((a,b)=>a-b))
  box.append(chart,key)
 }
+setupProse()
 select('')
 $('compact').onclick=()=>{
  const small=$('scroll').classList.toggle('small')

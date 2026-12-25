@@ -31,7 +31,7 @@ function pdfSnapshot(){
   const i=fields.indexOf(r.key)
   figures.push([r.key,i<2?sinusDrawing(i+1,r.landmarks):jawDrawing(jawSide(i),r.landmarks),i<2?sinusNote:schemeNote])
  }
- return {figures,entries:rows.map(desc),date:new Date()}
+ return {figures,entries:exportLines(),prose:textMode,date:new Date()}
 }
 async function pdfImage(svg){
  const [,w,h]=svg.match(/viewBox="0 0 (\d+) (\d+)"/)
@@ -52,7 +52,7 @@ async function pdfImage(svg){
  canvas.width=canvas.height=1
  return {data,ratio:height/width}
 }
-async function buildReport({entries,figures,date}){
+async function buildReport({entries,figures,date,prose}){
  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true,putOnlyUsedFonts:true})
  doc.addFileToVFS('Report.ttf',reportFont)
  doc.addFont('Report.ttf','Report','normal')
@@ -71,8 +71,12 @@ async function buildReport({entries,figures,date}){
  const ensure=h=>{if(y+h>277)page()}
  function lines(txt,size){doc.setFontSize(size);return doc.splitTextToSize(txt,175)}
  page()
- write('Ugotovitve',16,y,14,'#08645e');y+=9
+ if(!prose){write('Ugotovitve',16,y,14,'#08645e');y+=9}
  for(const entry of entries){
+  if(!entry.trim()){y+=1;continue}
+  if(prose&&['Kakovost posnetka','Splošne ugotovitve','Zgornja čeljust','Spodnja čeljust','Alveolarna kost','Čeljustni kosti','Maksilarna sinusa','Čeljustna sklepa','Zaključek'].includes(entry.trim())){
+   ensure(24);write(entry.trim(),16,y,13,'#08645e');y+=8;continue
+  }
   const text=lines(entry.normalize('NFC').replace(/\r\n?/g,'\n'),10.5)
   ensure(Math.min(220,text.length*5.4+3))
   for(const line of text){ensure(5.4);write(line,16,y,10.5);y+=5.4}
@@ -174,7 +178,7 @@ async function prepareReport(plain=false){
  try{
   await loadPDFTools()
   if(id!==revision)return
-  const snapshot=plain?{entries:rows.map(desc),date:new Date(),figures:[]}:pdfSnapshot()
+  const snapshot=plain?{entries:exportLines(),prose:textMode,date:new Date(),figures:[]}:pdfSnapshot()
   const file=await buildReport(snapshot)
   if(id===revision){
    presentReport(file,snapshot.date,plain)
