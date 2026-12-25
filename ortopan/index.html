@@ -127,8 +127,23 @@ nav button{flex:1}
 #aiWarning{font-size:14px;line-height:1.5}
 @media(max-width:700px){.pair{grid-template-columns:1fr}.pair textarea{height:22vh}}
 @media print{dialog,#aiBox{display:none!important}}
+#chatBox{padding:14px;background:#102633;border:1px solid #397574;border-radius:14px;margin:10px 0}
+#chatBox summary,#chatLink{color:var(--a);font-weight:600;cursor:pointer}
+#chatBox summary span{color:var(--m);font-weight:400}
+#chatBox small{display:block;line-height:1.55;margin:8px 0}
+#chatBox select{flex:1;margin:0;font-size:16px}
+#chatBox textarea{background:#0d1822;line-height:1.5;font-size:16px}
+#chatBox button:disabled{opacity:.5;cursor:default}
+#chatBox details,#chatBox .consent{font-size:14px;line-height:1.5}
+#chatBox label{display:block;margin:12px 0 6px}
+#chatBox .consent{display:flex;align-items:flex-start;gap:6px;margin-bottom:12px}
+#chatSafe{width:18px;height:18px;flex-shrink:0;accent-color:var(--a)}
+#chatCopy,#chatLink{display:block;width:100%;text-align:center;padding:12px}
+#chatLink{border:1px solid #397574;border-radius:9px;text-decoration:none}
+#chatCopied,#chatStatus{color:#ffd185}
+@media print{#chatBox,#aiHistory{display:none!important}}
 </style>
-<header><svg width="32" height="34" viewBox="0 0 32 34" fill="none" stroke="#65e4cc" stroke-width="2.4" stroke-linecap="round"><path d="M5 13Q1 0 16 5Q31 0 27 13M6 20Q11 42 13 25Q16 16 19 25Q22 42 26 20M2 16H30"/></svg><strong>Orto<em>Pan</em></strong><small class="push">Ročni pregled · lokalno</small><div class="row pdfActions"><button id="printBtn">Natisni</button><button class="primary" id="downloadPDF">Prenesi PDF</button></div></header><div id="pdfNotice" role="status" hidden></div>
+<header><svg width="32" height="34" viewBox="0 0 32 34" fill="none" stroke="#65e4cc" stroke-width="2.4" stroke-linecap="round"><path d="M5 13Q1 0 16 5Q31 0 27 13M6 20Q11 42 13 25Q16 16 19 25Q22 42 26 20M2 16H30"/></svg><strong>Orto<em>Pan</em></strong><small class="push">Ročni pregled</small><div class="row pdfActions"><button id="printBtn">Natisni</button><button class="primary" id="downloadPDF">Prenesi PDF</button></div></header><div id="pdfNotice" role="status" hidden></div>
 <main><article>
 <nav><button id="teethTab">Zobje in splošno</button><button id="areaTab">Sinusa in čeljusti</button></nav>
 <section id="anatomy" hidden>
@@ -149,6 +164,29 @@ nav button{flex:1}
 </article><aside><section><div class="row"><h2 style="margin:0">Izvid <em id="count"></em></h2><button id="copy" class="push link">Kopiraj izvid</button></div><small role="status" id="hint"></small><div id="modes" class="row"><button id="professional">Strokovni zapis</button><button id="numbered">Seznam</button></div>
 <div id="editor"><label for="draft">Besedilo za kopiranje, tisk in PDF</label>
 <textarea spellcheck="false" autocomplete="off" id="draft" rows="10" placeholder="Izberi ugotovitve. Tu se bo sestavil izvid, ki ga lahko urediš."></textarea>
+<details id="chatBox">
+<summary>Uredi s ChatGPT <span>· ročni prenos</span></summary>
+<small>Izvid ostane v tem zavihku. V ChatGPT ga prilepiš in pošlješ sam. Ne osvežuj strani, dokler ne končaš.</small>
+<div class="row"><select id="chatStyle" aria-label="Slog za ChatGPT"><option value="formal">Strokoven</option><option value="brief">Jedrnat</option><option value="full">Razširjen</option></select>
+<button id="prepareChat">Pripravi izvid</button></div>
+<small id="chatStatus" role="status"></small>
+<div id="chatSteps" hidden>
+<label for="chatText">1 · Preglej besedilo za prenos</label>
+<small>Odstrani imena, datume rojstva, številke kartotek in vse podatke, po katerih bi bilo mogoče prepoznati pacienta. Preglej tudi proste opombe. Spremembe tukaj ne spremenijo izvirnika.</small>
+<textarea id="chatText" spellcheck="false" autocomplete="off" rows="6"></textarea>
+<details><summary>Navodilo, ki se kopira z besedilom</summary><small id="chatPrompt"></small></details>
+<label class="consent"><input type="checkbox" id="chatSafe"> Preveril sem, da besedilo ne omogoča prepoznave pacienta.</label>
+<button id="chatCopy" class="primary" disabled>Kopiraj z navodilom</button>
+<small role="status" id="chatCopied"></small>
+<textarea id="chatFallback" aria-label="Za ročno kopiranje" readonly hidden rows="5" spellcheck="false"></textarea>
+<a id="chatLink" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Odpri ChatGPT ↗</a>
+<small>Prilepi vsebino odložišča v nov pogovor, pošlji in kopiraj odgovor. Vrni se v ta zavihek.</small>
+<label for="chatResult">2 · Prilepi odgovor iz ChatGPT</label>
+<textarea id="chatResult" spellcheck="false" autocomplete="off" rows="5" placeholder="Samo besedilo izvida"></textarea>
+<div class="row"><button id="chatCompare" disabled>Primerjaj z izvirnikom</button><button class="link" id="chatClear">Počisti prenos</button></div>
+<small>Ob potrditvi se zamenja celotno besedilo izvida. Odstranjeni podatki se ne vrnejo samodejno.</small>
+</div></details>
+<div id="aiHistory" hidden><button class="link" id="aiUndo" hidden>Razveljavi AI</button></div>
 <details id="aiBox">
 <summary>Lokalna AI <span>· urejanje besedila</span></summary>
 <div id="setupAI">
@@ -163,7 +201,7 @@ nav button{flex:1}
 </div>
 <small id="aiStatus" role="status">Povezava je izbirna. Ob povezavi se preverijo le razpoložljivi modeli.</small>
 <div id="toolsAI" hidden><div class="row"><select id="aiStyle" aria-label="Slog"><option value="normal">Strokoven</option><option value="short">Jedrnat</option><option value="long">Razširjen</option></select><select id="aiModel" aria-label="Lokalni model" hidden></select></div>
-<div class="row"><button id="aiStart" disabled>Preoblikuj besedilo</button><button id="aiStop" hidden>Prekini</button><button id="aiUndo" hidden>Razveljavi AI</button></div>
+<div class="row"><button id="aiStart" disabled>Preoblikuj besedilo</button><button id="aiStop" hidden>Prekini</button></div>
 <small>Ollama prejme le zgornje besedilo na tem računalniku. Pred uporabo odstrani osebne podatke.</small>
 <button class="link" id="unpair">Prekini povezavo</button></div></details>
 <dialog id="compare" aria-labelledby="compareTitle"><h2 id="compareTitle">Pregled predloga</h2>
@@ -177,5 +215,5 @@ nav button{flex:1}
 <button class="link" id="resetText">Ponovno sestavi iz vnosov</button>
 <small class="noteText">Popravki besedila ne spremenijo shem. Pred izvozom preveri skladnost.</small>
 <h3>Posamezni vnosi</h3></div><div id="list"></div></section>
-<section><small>Vnosi ostanejo v tem zavihku do osvežitve ali zaprtja. Pred zaključkom kopiraj izvid ali ga shrani kot PDF.</small><br><button class="link" id="newCase">Nov pregled</button></section></aside></main>
-<div id="report"></div><script src="landmarks.js"></script><script src="anatomy.js"></script><script src="details.js?v=13"></script><script src="narrative.js?v=17"></script><script src="app.js?v=14"></script><script src="pdf.js?v=15"></script><script src="local.js?v=17"></script></html>
+<section><small>Osvežitev ali zaprtje zavihka izbriše vnose. Pred zaključkom kopiraj izvid ali ga shrani kot PDF.</small><br><button class="link" id="newCase">Nov pregled</button></section></aside></main>
+<div id="report"></div><script src="landmarks.js"></script><script src="anatomy.js"></script><script src="details.js?v=13"></script><script src="narrative.js?v=17"></script><script src="app.js?v=14"></script><script src="pdf.js?v=15"></script><script src="local.js?v=18"></script></html>
