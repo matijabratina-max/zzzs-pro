@@ -165,15 +165,19 @@ function presentReport(blob,date,plain){
  if(!appleMobile)download.click()
 }
 async function prepareReport(plain=false){
- if(!ready())return
+ if($('downloadPDF').disabled||!ready())return
  if(cachedPDF&&cachedPDF.plain===plain&&cachedPDF.date.toDateString()===new Date().toDateString()){
-  if(appleMobile)$('pdfNotice').scrollIntoView({block:'nearest'})
+  if(appleMobile)$('pdfNotice').scrollIntoView?.({block:'nearest'})
   else $('savePDF').click()
   return
  }
  clearPDF()
- const id=revision,btn=$('downloadPDF'),box=$('pdfNotice')
- btn.disabled=true;btn.textContent='Pripravljam …'
+ const id=revision,btn=$('downloadPDF'),box=$('pdfNotice'),textButton=$('textPDF')
+ const inline=plain&&textMode
+ const trigger=inline?textButton:btn
+ if(inline)textButton.after(box)
+ else document.querySelector('header').after(box)
+ btn.disabled=textButton.disabled=true;trigger.textContent='Pripravljam …'
  box.hidden=false;box.textContent='Pripravljam izvid …'
  try{
   await loadPDFTools()
@@ -193,7 +197,12 @@ async function prepareReport(plain=false){
    box.append(' ',fallback)
   }
   box.hidden=false
- }finally{btn.disabled=false;btn.textContent=pdfLabel}
+ }finally{
+  btn.disabled=textButton.disabled=false
+  btn.textContent=pdfLabel;textButton.textContent='PDF samo z besedilom'
+  if(inline&&revision===id&&!box.hidden)box.scrollIntoView?.({block:'nearest'})
+ }
 }
 $('downloadPDF').onclick=()=>prepareReport()
+$('textPDF').onclick=()=>prepareReport(true)
 window.invalidatePDF=clearPDF
