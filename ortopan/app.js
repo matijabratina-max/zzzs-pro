@@ -6,7 +6,7 @@ const choices=['Brez posebnosti','Manjka','Ni ocenljivo','Sum na karies','Zalivk
 const codes=['✓','×','?','K','Z','P','Č','I','E','PA','IK','F','R','KO','RS','FR','✎','S','MK']
 const names=[...choices,'Opis','Prekrivanje s sinusom','Prekrivanje z mandibularnim kanalom']
 const colors=['#57debd','#ff8186','#c1ccdf','#ff667d','#64bbff','#eeb658','#eeb658','#65d6ea','#ff9671','#ff727c','#e7b554','#f1a652','#bb9cff','#d8a57e','#f192b5','#ff8c8c','#deebff','#b48bfa','#259bcf']
-function symbol(t,ids){
+function symbol(t,ids,d){
  const has=i=>ids.includes(i),type=+t[1],multi=type>=6
  const shape=multi?'M8 48C5 33 4 9 9 9S15 36 22 36S29 9 35 9S39 36 36 48':
  type>=4?'M11 48Q9 33 16 13Q18 7 20 19L22 30L26 13Q29 5 31 25L33 48':
@@ -27,8 +27,9 @@ function symbol(t,ids){
  }
  if(has(5))art+=line(5,'M6 48H38V71H6Z',3.5,'#805d28')
  if(has(6))art+=line(6,'M2 57H42M2 64H42',3)+line(6,crown,3,'#765725')+line(6,'M15 53L29 65M29 53L15 65',3)
- if(has(4))art+=line(4,'M14 68V59H25V68Z',2,colors[4])
- if(has(3))art+=circle(3,31,56,4.7,colors[3])
+ if(has(4)&&!d?.[4]?.sides)art+=line(4,'M14 68V59H25V68Z',2,colors[4])
+ if(has(3)&&!d?.[3]?.sides)art+=circle(3,31,56,4.7,colors[3])
+ art+=surfaceDrawing(t,ids,d)
  if(has(9))art+=circle(9,multi?10:22,10,8)
  if(has(10))art+=line(10,'M2 30H10M34 30H42M4 43V31L1 36M4 31L8 36',2.6)
  if(has(11))art+=line(11,'M16 36L22 26L28 36Z',2.5,'#684721')
@@ -57,11 +58,13 @@ function paintTooth(b,t,r){
  if(r?.n.trim())ids.push(16)
  if(related(t)?.landmarks?.[t[1]]===course[0])ids.push(+t<30?17:18)
  const key=ids.join(',')
- if(b.dataset.marks===key)return
+ const extra=JSON.stringify(r?.details||{})
+ if(b.dataset.marks===key&&b.dataset.detail===extra)return
+ b.dataset.detail=extra
  b.dataset.marks=key
- b.title='Zob '+t+' · '+(ids.map(i=>names[i]).join(', ')||'Brez vnosa')
+ b.title='Zob '+t+' · '+(ids.map(i=>r&&i<16?detailText(r,names[i]):names[i]).join(', ')||'Brez vnosa')
  b.setAttribute('aria-label',b.title)
- b.innerHTML='<span class="marks">'+ids.map(i=>'<i data-code="'+codes[i]+'" style="color:'+colors[i]+'"></i>').join('')+'</span>'+symbol(t,ids)+'<span>'+t+'</span>'
+ b.innerHTML='<span class="marks">'+ids.map(i=>'<i data-code="'+codes[i]+'" style="color:'+colors[i]+'"></i>').join('')+'</span>'+symbol(t,ids,r?.details)+'<span>'+t+'</span>'
 }
 
 const exclusive=new Set(choices.slice(0,3))
@@ -167,7 +170,10 @@ $('next').onclick=()=>part()>=0?activeArea((part()+1)%8):select(teeth[(teeth.ind
 function update(tags,landmarks=record()?.landmarks||{}){
  const n=$('note').value,old=record()
  if(!n.trim()&&!tags.length&&!Object.keys(landmarks).length){if(old)rows.splice(rows.indexOf(old),1)}
- else if(old)Object.assign(old,{tags,n,landmarks})
+ else if(old){
+  if(old.details)for(const id in old.details)if(!tags.includes(choices[id]))delete old.details[id]
+  Object.assign(old,{tags,n,landmarks})
+ }
  else rows.push({key:key(),t:tooth,n,tags,landmarks})
  render()
 }
@@ -199,6 +205,7 @@ function options(){
  if(!checked&&name==='Manjka'&&active.includes('Člen mostička'))tags.push('Člen mostička')
  if(!checked&&name==='Člen mostička'&&active.includes('Manjka'))tags.unshift('Manjka')
  if(!checked&&part()>=0&&part()<2&&['Delna zasenčitev','Popolna zasenčitev'].includes(name))tags=tags.filter(v=>v===name||!['Delna zasenčitev','Popolna zasenčitev'].includes(v))
+ if(tooth&&Object.keys(record()?.details||{}).some(id=>!tags.includes(choices[id]))&&!confirm('Odstranim tudi podrobnosti opuščene ugotovitve?'))return
  if(tooth&&tags.some(v=>['Manjka','Člen mostička','Implantat'].includes(v))&&related(tooth)?.landmarks?.[tooth[1]]){
  if(!confirm('S tem statusom se odstrani zapis o razmerju korenin za zob '+tooth+'. Nadaljujem?'))return
  saveRelation(tooth,'')
@@ -212,7 +219,7 @@ function options(){
 }
 function desc(r,i){
  let name=r.t?'Zob '+r.t:r.key
- let detail=[r.tags?.join(', '),...structures(r),r.n?.trim()].filter(Boolean).join(' — ')
+ let detail=[r.t?r.tags.map(tag=>detailText(r,tag)).join(', '):r.tags?.join(', '),...structures(r),r.n?.trim()].filter(Boolean).join(' — ')
  return (i+1)+'. '+name+' · '+detail
 }
 let reportState=''
@@ -246,7 +253,7 @@ function makeEntry(){
  return el
 }
 function render(){
- badges();areaLabels();options();landmarks();overlapEditor()
+ badges();areaLabels();options();landmarks();overlapEditor();renderDetails()
  if(reportState===JSON.stringify(rows))return
  invalidateReport()
  const list=$('list')

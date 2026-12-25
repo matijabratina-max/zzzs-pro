@@ -88,7 +88,16 @@ nav button{flex:1}
 #relation{border:1px solid var(--l);border-radius:12px;padding:12px;margin:12px 0}#relation small{display:block;margin-top:8px}#relation select{font-size:16px}#relation .row{font-size:14px}#pdfNotice{padding:10px 4%;color:#def4f0;background:#17363c}#pdfNotice a{color:var(--a);font-weight:600} .pdfActions{margin-left:auto}
 @media(max-width:550px){header{gap:5px;padding:12px 3%}header strong{font-size:18px}header button{padding:9px 7px;font-size:13px}.pdfActions{gap:5px}}
 @media print{#pdfNotice{display:none!important}}
-#pdfNotice strong{font-size:16px;letter-spacing:0}#pdfNotice .row{margin:8px 0}#pdfNotice a{display:inline-flex;align-items:center;padding:10px;border:1px solid #49807e;border-radius:8px;font-size:14px}#pdfNotice{font-size:14px;line-height:1.55}#pdfNotice button{min-height:44px}</style>
+#pdfNotice strong{font-size:16px;letter-spacing:0}#pdfNotice .row{margin:8px 0}#pdfNotice a{display:inline-flex;align-items:center;padding:10px;border:1px solid #49807e;border-radius:8px;font-size:14px}#pdfNotice{font-size:14px;line-height:1.55}#pdfNotice button{min-height:44px}#details fieldset{margin:14px 0;padding:14px;border:1px solid #385266;border-radius:12px;min-width:0;background:#111b27;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#details legend{padding:0 6px;font-weight:600;color:var(--a)}
+#details span{display:block;color:var(--m);font-size:14px;margin-bottom:5px}
+#details .multi{grid-column:1/-1}
+#details .row{gap:6px}
+#details button{min-width:42px;min-height:40px}
+#details small{font-size:12px}
+#details select{margin:0;text-overflow:ellipsis}
+@media(max-width:620px){#details fieldset{grid-template-columns:1fr;padding:11px}#details button{min-width:44px;min-height:44px}#details select{font-size:16px}}
+</style>
 <header><svg width="32" height="34" viewBox="0 0 32 34" fill="none" stroke="#65e4cc" stroke-width="2.4" stroke-linecap="round"><path d="M5 13Q1 0 16 5Q31 0 27 13M6 20Q11 42 13 25Q16 16 19 25Q22 42 26 20M2 16H30"/></svg><strong>Orto<em>Pan</em></strong><small class="push">Ročni pregled · lokalno</small><div class="row pdfActions"><button id="printBtn">Natisni</button><button class="primary" id="downloadPDF">Prenesi PDF</button></div></header><div id="pdfNotice" role="status" hidden></div>
 <main><article>
 <nav><button id="teethTab">Zobje in splošno</button><button id="areaTab">Sinusa in čeljusti</button></nav>
@@ -104,9 +113,9 @@ nav button{flex:1}
 <div class="row"><small>Siv zob je brez vnosa.</small><button class="link" id="compact" aria-pressed="false">Celotna shema</button><button class="push" id="general">Splošno</button></div><details><summary>Legenda oznak</summary><div id="legend" class="legend"></div><small>Oznake prikazujejo vrsto ugotovitve. Natančno lego opiši v besedilu.</small></details></section>
 <section id="formBox"><div class="row"><b id="selected"></b><button class="link push" id="prev">Prejšnji</button><button class="link" id="next">Naslednji</button></div>
 <div id="regions"><label for="region">Področje pregleda</label><select id="region"></select></div>
-<div id="options"></div><div id="relation" hidden></div><div id="landmarks" hidden></div>
+<div id="options"></div><div id="details"></div><div id="relation" hidden></div><div id="landmarks" hidden></div>
 <label for="note" id="noteLabel">Opis</label><textarea rows="3" placeholder="Opiši mesto, obseg ali druge posebnosti …" id="note"></textarea>
 <div class="row"><small id="saved" role="status"></small><button id="erase" class="link push">Počisti vnos</button></div></section>
 </article><aside><section><div class="row"><h2 style="margin:0">Izvid <em id="count"></em></h2><button id="copy" class="push link">Kopiraj izvid</button></div><small role="status" id="hint"></small><div id="list"></div></section>
 <section><small>Vnosi ostanejo v tem zavihku do osvežitve ali zaprtja. Pred zaključkom kopiraj izvid ali ga shrani kot PDF.</small><br><button class="link" id="newCase">Nov pregled</button></section></aside></main>
-<div id="report"></div><script src="landmarks.js"></script><script src="anatomy.js"></script><script src="app.js?v=12"></script><script src="pdf.js?v=12"></script></html>
+<div id="report"></div><script src="landmarks.js"></script><script src="anatomy.js"></script><script src="details.js?v=13"></script><script src="app.js?v=13"></script><script src="pdf.js?v=13"></script></html>

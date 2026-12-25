@@ -7,7 +7,7 @@ function pdfSnapshot(){
   const x=12+(i%16)*59,y=i<16?7:145
   const label=i<16?126:164,top=i<16?14:180
   return '<rect x="'+x+'" y="'+y+'" width="56" height="130" rx="6" fill="#203246"/>'+
-   symbol(teeth[i],ids).replace('<svg ','<svg x="'+(x+3)+'" y="'+top+'" width="50" height="90" ')+
+   symbol(teeth[i],ids,rows.find(r=>r.t===teeth[i])?.details).replace('<svg ','<svg x="'+(x+3)+'" y="'+top+'" width="50" height="90" ')+
    '<text x="'+(x+28)+'" y="'+label+'" fill="'+(ids.length?'#65e4cc':'#d3e2ef')+'" font-size="21">'+teeth[i]+'</text>'
  })
  if(rows.some(r=>r.t)||used.size){
