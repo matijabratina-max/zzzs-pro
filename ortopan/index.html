@@ -1,4 +1,4 @@
-<!doctype html><html lang="sl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'"><title>OrtoPan | Obrazec za pregled RTG</title>
+<!doctype html><html lang="sl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src http://127.0.0.1:47831; form-action 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"><title>OrtoPan AI | Obrazec za pregled RTG</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0d141e;color:#eef4fc;font:16px system-ui;--a:#65e4cc;--l:#2a3848;--m:#adbdcc}
 header,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -107,6 +107,26 @@ nav button{flex:1}
 #textPDF:disabled,#downloadPDF:disabled{opacity:.7;cursor:progress}
 #editor #pdfNotice{border-radius:10px;margin-bottom:12px;padding:12px;overflow-wrap:anywhere}
 #editor #pdfNotice .row{gap:6px}
+#aiBox summary{cursor:pointer;color:var(--a);font-weight:600}
+#aiBox summary span{color:var(--m);font-weight:400}
+#aiBox details,#aiBox ol{font-size:14px;line-height:1.55;margin:10px 0}
+#aiBox ol{padding-left:18px}
+#aiBox a{color:var(--a);font-size:14px}
+#pairKey{flex:1;min-width:0;background:#0d1822;color:white;border:1px solid #42616a;padding:10px;border-radius:8px;font-size:16px}
+#aiBox,dialog{padding:15px;background:#11232c;border:1px solid #32615e;border-radius:14px;color:inherit;margin:10px 0}
+#aiBox small{display:block;line-height:1.55;margin:6px 0}
+#aiBox select{flex:1;margin:0;font-size:14px}
+#aiBox button:disabled,dialog button:disabled{opacity:.5;cursor:default}
+#aiBox .row{margin-top:10px}
+#compare{margin:auto;width:min(1040px,96vw);max-height:92vh;color:#eef4fc}
+#compare::backdrop{background:#040b13dc}
+#compare h2{margin:0 0 8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pair textarea{margin-top:8px;height:42vh;line-height:1.55;background:#0d1822}
+#aiReview{display:block;margin:10px 0;font-size:15px}
+#aiWarning{font-size:14px;line-height:1.5}
+@media(max-width:700px){.pair{grid-template-columns:1fr}.pair textarea{height:22vh}}
+@media print{dialog,#aiBox{display:none!important}}
 </style>
 <header><svg width="32" height="34" viewBox="0 0 32 34" fill="none" stroke="#65e4cc" stroke-width="2.4" stroke-linecap="round"><path d="M5 13Q1 0 16 5Q31 0 27 13M6 20Q11 42 13 25Q16 16 19 25Q22 42 26 20M2 16H30"/></svg><strong>Orto<em>Pan</em></strong><small class="push">Ročni pregled · lokalno</small><div class="row pdfActions"><button id="printBtn">Natisni</button><button class="primary" id="downloadPDF">Prenesi PDF</button></div></header><div id="pdfNotice" role="status" hidden></div>
 <main><article>
@@ -124,16 +144,38 @@ nav button{flex:1}
 <section id="formBox"><div class="row"><b id="selected"></b><button class="link push" id="prev">Prejšnji</button><button class="link" id="next">Naslednji</button></div>
 <div id="regions"><label for="region">Področje pregleda</label><select id="region"></select></div>
 <div id="options"></div><div id="details"></div><div id="relation" hidden></div><div id="landmarks" hidden></div>
-<label for="note" id="noteLabel">Opis</label><textarea rows="3" placeholder="Opiši mesto, obseg ali druge posebnosti …" id="note"></textarea>
+<label for="note" id="noteLabel">Opis</label><textarea spellcheck="false" autocomplete="off" rows="3" placeholder="Opiši mesto, obseg ali druge posebnosti …" id="note"></textarea>
 <div class="row"><small id="saved" role="status"></small><button id="erase" class="link push">Počisti vnos</button></div></section>
 </article><aside><section><div class="row"><h2 style="margin:0">Izvid <em id="count"></em></h2><button id="copy" class="push link">Kopiraj izvid</button></div><small role="status" id="hint"></small><div id="modes" class="row"><button id="professional">Strokovni zapis</button><button id="numbered">Seznam</button></div>
 <div id="editor"><label for="draft">Besedilo za kopiranje, tisk in PDF</label>
-<textarea id="draft" rows="10" placeholder="Izberi ugotovitve. Tu se bo sestavil izvid, ki ga lahko urediš."></textarea>
+<textarea spellcheck="false" autocomplete="off" id="draft" rows="10" placeholder="Izberi ugotovitve. Tu se bo sestavil izvid, ki ga lahko urediš."></textarea>
+<details id="aiBox">
+<summary>Lokalna AI <span>· urejanje besedila</span></summary>
+<div id="setupAI">
+<small>Za računalnik z Windows, macOS ali Linuxom. Na iPhonu lahko še naprej ročno urejaš izvid in shraniš PDF.</small>
+<a href="./OrtoPan-AI.zip" download>Prenesi OrtoPan AI (.zip)</a>
+<details><summary>Prva namestitev</summary>
+<ol><li>Razširi ZIP ter namesti <a target="_blank" rel="noopener noreferrer" href="https://www.python.org/downloads/">Python 3</a> in <a target="_blank" rel="noopener noreferrer" href="https://ollama.com/download">Ollamo</a>. Zaženi Ollamo.</li>
+<li>V Windows odpri <b>Prenesi-model.cmd</b> (približno 2,5 GB), nato <b>Zazeni.cmd</b>. Za Mac in Linux glej NAVODILA.txt v paketu.</li>
+<li>Odpre se lokalni OrtoPan. Lahko delaš tam ali ga povežeš s to stranjo.</li></ol></details>
+<small>V lokalnem oknu na istem računalniku izberi <b>Izvid → Poveži javni OrtoPan → Kopiraj kodo</b>.</small>
+<div class="row"><input type="password" id="pairKey" placeholder="Koda za povezavo" aria-label="Koda za povezavo" autocomplete="off" spellcheck="false"><button id="aiCheck">Poveži</button></div>
+</div>
+<small id="aiStatus" role="status">Povezava je izbirna. Ob povezavi se preverijo le razpoložljivi modeli.</small>
+<div id="toolsAI" hidden><div class="row"><select id="aiStyle" aria-label="Slog"><option value="normal">Strokoven</option><option value="short">Jedrnat</option><option value="long">Razširjen</option></select><select id="aiModel" aria-label="Lokalni model" hidden></select></div>
+<div class="row"><button id="aiStart" disabled>Preoblikuj besedilo</button><button id="aiStop" hidden>Prekini</button><button id="aiUndo" hidden>Razveljavi AI</button></div>
+<small>Ollama prejme le zgornje besedilo na tem računalniku. Pred uporabo odstrani osebne podatke.</small>
+<button class="link" id="unpair">Prekini povezavo</button></div></details>
+<dialog id="compare" aria-labelledby="compareTitle"><h2 id="compareTitle">Pregled predloga</h2>
+<div class="pair"><label>Izvirnik<textarea id="beforeAI" readonly spellcheck="false"></textarea></label><label><b>Predlog AI</b> · lahko ga popraviš<textarea id="afterAI" autocomplete="off" spellcheck="false"></textarea></label></div>
+<div id="aiWarning" role="status" class="warn"></div>
+<label id="aiReview"><input id="aiAgree" type="checkbox"> Preveril sem vse ugotovitve, oznake zob, meritve, strani in stopnjo gotovosti.</label>
+<div class="row"><button id="aiReject">Zavrni</button><button class="push primary" id="aiAccept" disabled>Uporabi predlog</button></div></dialog>
 <button type="button" class="primary" id="textPDF">PDF samo z besedilom</button>
 <small id="textState" role="status"></small>
-<div id="changes" hidden><label for="fresh">Nov predlog iz vnosov</label><textarea id="fresh" readonly rows="6"></textarea><button id="keepText">Preveril sem svoj zapis, obdrži ga</button></div>
+<div id="changes" hidden><label for="fresh">Nov predlog iz vnosov</label><textarea spellcheck="false" autocomplete="off" id="fresh" readonly rows="6"></textarea><button id="keepText">Preveril sem svoj zapis, obdrži ga</button></div>
 <button class="link" id="resetText">Ponovno sestavi iz vnosov</button>
 <small class="noteText">Popravki besedila ne spremenijo shem. Pred izvozom preveri skladnost.</small>
 <h3>Posamezni vnosi</h3></div><div id="list"></div></section>
 <section><small>Vnosi ostanejo v tem zavihku do osvežitve ali zaprtja. Pred zaključkom kopiraj izvid ali ga shrani kot PDF.</small><br><button class="link" id="newCase">Nov pregled</button></section></aside></main>
-<div id="report"></div><script src="landmarks.js"></script><script src="anatomy.js"></script><script src="details.js?v=13"></script><script src="narrative.js?v=16"></script><script src="app.js?v=14"></script><script src="pdf.js?v=15"></script></html>
+<div id="report"></div><script src="landmarks.js"></script><script src="anatomy.js"></script><script src="details.js?v=13"></script><script src="narrative.js?v=17"></script><script src="app.js?v=14"></script><script src="pdf.js?v=15"></script><script src="local.js?v=17"></script></html>

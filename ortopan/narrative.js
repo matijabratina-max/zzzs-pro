@@ -239,6 +239,7 @@ const narrative=(()=>{
 })()
 let written=false,sourceVersion='',textMode=true
 function refreshProse(){
+ window.onReportChange?.()
  if(!rows.length&&!written)$('draft').value=''
  if(!written){
   $('draft').value=narrative()
