@@ -242,7 +242,7 @@ const narrative=(()=>{
   const perioTags=[choices[10],choices[11],choices[16]]
   const perioRows=rows.filter(r=>r.t&&r.tags.some(tag=>perioTags.includes(tag)))
   for(const maxilla of [true,false]){
-   const records=teeth.map(t=>rows.find(r=>r.t===t)).filter(r=>r&&(+r.t<30)===maxilla)
+   const records=activeTeeth().map(t=>rows.find(r=>r.t===t)).filter(r=>r&&upperArch(r.t)===maxilla)
    const lines=[]
    const simple=['Manjka','Brez posebnosti','Ni ocenljivo']
    for(const tag of simple){
@@ -275,12 +275,18 @@ const narrative=(()=>{
     else if(verbs.length)lines.push(end(subject+' '+join(verbs)))
     if(ids.includes(3))lines.push(end('Pri zobeh '+ts+' je prisoten sum na karies'))
    }
+   for(const r of records.filter(r=>r.dev)){
+    const label=isMilk(r.t)?'Mlečni zob ':'Stalni zob '
+    lines.push(end(label+r.t+' – '+low(devText(r))))
+   }
    add(maxilla?'Zgornja čeljust':'Spodnja čeljust',lines)
   }
+  const anomaly=rows.find(r=>r.key===growthKey)
+  if(anomaly)add(growthKey,[phrase([...anomaly.tags,anomaly.n])])
   const summary=[]
   const overall=rows.find(r=>r.key===regions[2])
   if(overall)summary.push(region(overall))
-  for(const q of ['1','2','4','3']){
+  for(const q of ['1','2','4','3','5','6','8','7']){
    const parts=new Map()
    for(const r of perioRows.filter(r=>r.t[0]===q).sort((a,b)=>a.t-b.t)){
     for(const tag of perioTags.filter(tag=>r.tags.includes(tag))){

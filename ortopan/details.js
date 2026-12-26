@@ -13,16 +13,16 @@ function canalName(code,locative=false){
  return name?name[+locative]+(locative?' kanalu':' kanal'):code
 }
 function canalDrawing(t,v={}){
- const selected=v.channels||[],molar=+t[1]>=6,anterior=+t[1]<4
+ const selected=v.channels||[],molar=+t[1]>=(isMilk(t)?4:6),anterior=+t[1]<4
  if(!selected.length)return '<rect x="14" y="37" width="16" height="9" rx="3" fill="'+colors[8]+'"/>'
  // The paths show selected canals in projection. They do not measure filling length.
- const mesialRight='14'.includes(t[0])
+ const mesialRight=patientRight(t)
  const lanes=selected.map(c=>{
   if(anterior)return 0
   if(!molar)return c==='B'?-1:c==='P'||c==='L'?1:0
   if(c.startsWith('M'))return mesialRight?1:-1
   if(c.startsWith('D'))return mesialRight?-1:1
-  return +t<30?0:(mesialRight?-1:1)
+  return upperArch(t)?0:(mesialRight?-1:1)
  })
  let svg=''
  if(molar&&+t<30)svg+='<path d="M16 43 Q18 12 22 12 Q26 12 28 43" fill="#304357" stroke="#8299af" stroke-width="1.3"/>'
@@ -42,7 +42,7 @@ function canalDrawing(t,v={}){
 const mm=Array.from({length:20},(_,i)=>((i+1)/2).toLocaleString('sl-SI')+' mm')
 const percent=Array.from({length:21},(_,i)=>(i*5)+' %')
 function detailFields(t,id,values){
- const top=+t<30,n=+t[1],front=n<=3
+ const top=upperArch(t),n=isMilk(t)&&+t[1]>=4?6:+t[1],front=n<=3
  const surfaces=['M',front?'I':'O','D','V',top?'P':'L']
  const roots=n>=6?(top?['Meziobukalna','Distobukalna','Palatinalna']:['Mezialna','Distalna']):n>3&&top?['Bukalna','Palatinalna','Enojna']:['Enojna','Bukalna','Lingvalna']
  const canals=n>=6?(top?['MB1','MB2','DB','P']:['MB','ML','D','DB','DL']):['En kanal','B',top?'P':'L']
@@ -181,14 +181,14 @@ function renderDetails(){
   }
   if(items.some(f=>f.key==='sides')){
    const tip=document.createElement('small');tip.className='multi'
-   tip.textContent='M mezialno · D distalno · V vestibularno · '+(+tooth<30?'P palatinalno':'L lingvalno')+' · '+(+tooth[1]<=3?'I incizalno':'O okluzalno')
+   tip.textContent='M mezialno · D distalno · V vestibularno · '+(upperArch(tooth)?'P palatinalno':'L lingvalno')+' · '+(+tooth[1]<=3?'I incizalno':'O okluzalno')
    box.append(tip)
   }
   area.append(box)
  }
 }
 function surfaceDrawing(t,ids,d){
- const left=[1,4].includes(+t[0])
+ const left=patientRight(t)
  const x=left?31:13
  const pos={M:[x,59],D:[44-x,59],V:[22,51],L:[22,67],P:[22,67],O:[22,59],I:[22,59]}
  let art=''
@@ -322,7 +322,7 @@ function renderBones(){
 // Local tooth coordinates run from the apex towards the crown.
 // The lower jaw is mirrored vertically by symbol().
 function crestDrawing(t,v={}){
- const mesialRight=t[0]==='1'||t[0]==='4'
+ const mesialRight=patientRight(t)
  const ink=colors[10]
  if(!v.mes&&!v.dist)return '<path d="M2 42V23M1 27L3 22L6 27" fill="none" stroke="'+ink+'" stroke-width="2.4"/>'
  return ['mes','dist'].map(side=>{

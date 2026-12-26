@@ -8,7 +8,7 @@ function pdfSnapshot(){
   const count=rows.find(r=>r.t===teeth[i])?.details?.[8]?.channels?.length
   const label=i<16?126:164,top=i<16?14:180
   return '<rect x="'+x+'" y="'+y+'" width="56" height="130" rx="6" fill="#203246"/>'+
-   symbol(teeth[i],ids,rows.find(r=>r.t===teeth[i])?.details).replace('<svg ','<svg x="'+(x+3)+'" y="'+top+'" width="50" height="90" ')+
+   growthSymbol(teeth[i],ids,rows.find(r=>r.t===teeth[i])).replace('<svg ','<svg x="'+(x+3)+'" y="'+top+'" width="50" height="90" ')+
    (count?'<text x="'+(x+46)+'" y="'+(i<16?22:269)+'" fill="#ffb182" font-size="12">E'+count+'</text>':'')+
    '<text x="'+(x+28)+'" y="'+label+'" fill="'+(ids.length?'#65e4cc':'#d3e2ef')+'" font-size="21">'+teeth[i]+'</text>'
  })
@@ -17,6 +17,8 @@ function pdfSnapshot(){
   if(rows.some(r=>r.details?.[8]?.channels?.length))key+='   ·   E s številko – število označenih kanalov. Črte ne prikazujejo dolžine polnitve.'
   figures.push(['Zobni status','<svg viewBox="0 0 966 282" text-anchor="middle" font-family="sans-serif">'+cells.join('')+'</svg>',key||'Oznake zob po sistemu FDI.'])
  }
+ const milk=milkFigure()
+ if(milk)figures.push(milk)
  figures.push(overviewFigure())
  const perio=periodontalFigure()
  if(perio)figures.push(perio)
@@ -47,9 +49,19 @@ async function pdfImage(svg){
  const markup=svg.replace('<svg ','<svg width="'+width+'" height="'+height+'" '+(svg.includes('xmlns=')?'':'xmlns="http://www.w3.org/2000/svg" '))
  const image=new Image()
  await new Promise((ok,fail)=>{
-  const timer=setTimeout(()=>fail(Error('SVG')),12000)
-  image.onload=()=>{clearTimeout(timer);ok()};image.onerror=()=>{clearTimeout(timer);fail(Error('SVG'))}
+  let timer,finished=false
+  function finish(error){
+   finished=true
+   clearTimeout(timer)
+   image.onload=image.onerror=null
+   if(error)fail(error)
+   else ok()
+  }
+  image.onload=()=>finish()
+  image.onerror=()=>finish(Error('SVG'))
   image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(markup)
+  // Allow for slow decoding of detailed panoramas on busy devices.
+  if(!finished)timer=setTimeout(()=>finish(Error('SVG timeout')),30000)
  })
  const canvas=document.createElement('canvas')
  canvas.width=width;canvas.height=height
@@ -80,7 +92,7 @@ async function buildReport({entries,figures,meta,prose}){
   }
   write('Datum analize: '+formatDay(meta.analysis),16,y,10,'#486172')
   if(meta.scan)write('Datum posnetka: '+formatDay(meta.scan),194,y,10,'#486172','right')
-  y+=11
+  y+=6;write(caseLabel(meta),16,y,10,'#486172');y+=10
  }
  const ensure=h=>{if(y+h>277)page()}
  function lines(txt,size){doc.setFontSize(size);return doc.splitTextToSize(txt,175)}
@@ -88,7 +100,7 @@ async function buildReport({entries,figures,meta,prose}){
  if(!prose){write('Ugotovitve',16,y,14,'#08645e');y+=9}
  for(const entry of entries){
   if(!entry.trim()){y+=1;continue}
-  if(prose&&['Kakovost posnetka','Splošne ugotovitve','Zgornja čeljust','Spodnja čeljust','Alveolarna kost','Parodontalni status','Čeljustni kosti','Maksilarna sinusa','Čeljustna sklepa',...extraHeading,'Zaključek'].includes(entry.trim())){
+  if(prose&&[growthKey,'Kakovost posnetka','Splošne ugotovitve','Zgornja čeljust','Spodnja čeljust','Alveolarna kost','Parodontalni status','Čeljustni kosti','Maksilarna sinusa','Čeljustna sklepa',...extraHeading,'Zaključek'].includes(entry.trim())){
    ensure(24);write(entry.trim(),16,y,13,'#08645e');y+=8;continue
   }
   const text=lines(entry.normalize('NFC').replace(/\r\n?/g,'\n'),10.5)

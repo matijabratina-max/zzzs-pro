@@ -34,7 +34,7 @@ function setupWorkflow(){
   $('brushes').append(btn)
  }
  setBrush(-1)
- setupReview()
+ syncDentition()
  setupTimer()
 }
 function gridClick(t){
@@ -44,6 +44,7 @@ function gridClick(t){
 function changeTooth(id,fast=false){
  const t=tooth,r=record(),tags=r?.tags||[],name=choices[id],remove=tags.includes(name)
  const msg=s=>{ $('action').textContent='Zob '+t+' · '+s;$('conflict').textContent=$('action').textContent }
+ if(isMilk(t)&&[6,7,10,12].includes(id))return msg('Izbrana oznaka ni na voljo za mlečni zob.')
  let next=remove?tags.filter(x=>x!==name):[...tags,name]
  if(!fast&&!remove){
   if(id===0||id===2){
@@ -73,8 +74,14 @@ function scopeData(data){
   const a=r.landmarks||{},i=fields.indexOf(r.key)
   if(r.t){
    out[1].push(r)
+   if(out.length>13){
+    if(isMilk(r.t)){if(mode()!=='Mlečna')out[13].push(r);out[16].push(r)}
+    else {if(mode()==='Mlečna')out[13].push(r);out[14].push(r);out[15].push(r)}
+    out[17].push(r)
+   }
    if(r.tags.some(x=>[1,2,6,7,8,9,13].includes(choices.indexOf(x))))out[2].push(r)
    if(r.tags.some(x=>[7,10,11,16].includes(choices.indexOf(x))))out[3].push(r)
+  }else if(r.key===growthKey){out[9].push(r);out[17]?.push(r)
   }else if(i>=0){
    if(r.tags.length||r.n.trim()||r.lesions?.length)out[i<2?4:7].push([r.key,r.tags,r.n,r.lesions])
    if(i<2&&Object.keys(a).length)out[4].push([i,a])
@@ -95,16 +102,18 @@ function gaps(){
  const filled=k=>byKey.get(k)?.lesions?.length||byKey.get(k)?.tags.length||byKey.get(k)?.n.trim()
  const absent=keys=>keys.filter(k=>!filled(k))
  const both=(all,keys)=>byKey.get(all)?.tags.length?[]:absent(keys)
- const incomplete=teeth.filter(t=>!byKey.get(t)?.tags.length)
+ const unchecked=t=>!byKey.get(t)?.tags.length&&!byKey.get(t)?.dev
+ const missingMilk=visibleMilk().filter(unchecked)
+ const incomplete=(mode()==='Mlečna'?primary:teeth).filter(unchecked)
  const mandible=[fields[5],fields[7]]
  const marks=k=>byKey.get(k)?.landmarks||{}
  return [
   absent([regions[1]]),incomplete,
-  incomplete.length?['zobni status']:[],absent([regions[2]]),both(regions[3],fields.slice(0,2)),
+  incomplete.length||missingMilk.length?['zobni status']:[],absent([regions[2]]),both(regions[3],fields.slice(0,2)),
   mandible.filter(k=>!marks(k).canal),
   mandible.filter(k=>!marks(k).fm&&!marks(k).site),
   both(regions[5],fields.slice(2)),both(regions[4],jointNames),rows.length?[]:['prvi vnos'],
-  ...[0,2,4].map(i=>absent(otherRegions.slice(i,i+2)))
+  ...[0,2,4].map(i=>absent(otherRegions.slice(i,i+2))),mode()==='Mlečna'?[]:missingMilk,[],[],[],[]
  ]
 }
 function setupReview(){
@@ -119,7 +128,7 @@ function setupReview(){
    if(window.invalidatePDF)window.invalidatePDF()
   }
   state.id='progress'+i
-  label.append(box,s,state)
+  label.append(box,i===1&&childMode()?(mode()==='Mlečna'?'Status mlečnih zob':'Stalni zobje in zametki'):s,state)
   $('checklist').append(label)
  })
 }
@@ -130,7 +139,8 @@ function warningsFor(data){
  }
  for(const r of data.filter(r=>r.t)){
   const ids=r.tags.map(x=>choices.indexOf(x)),t=r.t
-  const rel=data.find(x=>x.key===fields[sideIndex[t[0]]])?.landmarks?.[t[1]]
+  devWarnings(r,errors,warn)
+  const rel=isMilk(t)?null:data.find(x=>x.key===fields[sideIndex[t[0]]])?.landmarks?.[t[1]]
   const err=conflict(t,ids,rel)
   if(err)errors.push('Zob '+t+' · '+err)
   if(ids.includes(7)&&ids.includes(5)&&r.details?.[7]?.prost==='Brez nadgradnje')warn.push('Regija '+t+' · preveri prevleko ob implantatu brez nadgradnje.')
@@ -158,7 +168,8 @@ function syncReview(){
   $('review'+i).checked=done
   const box=$('review'+i),locked=missing[i].length>0
   if(box.disabled!==locked)box.disabled=locked
-  const label=locked?(i===1?(32-missing[i].length)+'/32 · manjka '+missing[i].slice(0,4).join(', ')+(missing[i].length>4?' …':''):'Manjka · '+missing[i].join(', ')):done?'Pregledano':sig==='[]'?'Nepotrjeno':'V obdelavi'
+  const total=i===13?visibleMilk().length:mode()==='Mlečna'?20:32
+  const label=locked?(i===1||i===13?(total-missing[i].length)+'/'+total+' · manjka '+missing[i].slice(0,4).join(', ')+(missing[i].length>4?' …':''):'Manjka · '+missing[i].join(', ')):done?'Pregledano':sig==='[]'?'Nepotrjeno':'V obdelavi'
   if(state.textContent===label)return
   state.textContent=label
   state.className=done?'done':sig==='[]'?'':'warn'
@@ -307,7 +318,7 @@ function moveRegion(direction){
  const items=jointKeys.includes(key())?jointKeys:[...fields,...otherRegions]
  const i=items.indexOf(key())
  if(i>=0)chooseRegion(items[(i+items.length+direction)%items.length])
- else select(teeth[(teeth.indexOf(tooth)+32+direction)%32])
+ else {const list=activeTeeth();select(list[(list.indexOf(tooth)+list.length+direction)%list.length])}
 }
 function jointFigure(){
  const records=jointNames.map(k=>rows.find(r=>r.key===k))

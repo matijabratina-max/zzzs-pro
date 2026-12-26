@@ -1,4 +1,4 @@
-<!doctype html><html lang="sl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"><title>OrtoPan 2.4 | Obrazec za pregled RTG</title>
+<!doctype html><html lang="sl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"><title>OrtoPan 2.5 | Obrazec za pregled RTG</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0d141e;color:#eef4fc;font:16px system-ui;--a:#65e4cc;--l:#2a3848;--m:#adbdcc}
 header,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -188,14 +188,53 @@ nav button{flex:1}
 .jawPrint{break-inside:avoid;white-space:normal;margin:18px 0}
 .jawPrint b,.jawPrint small{color:#24394d}
 @media(max-width:600px){#jawBlock{padding:12px 8px}#jawZoom button{flex:1;padding:8px 4px;min-height:42px}#jawSelected{width:100%}}
+#caseData select,#devPanel select{height:44px;font-size:16px;margin:5px 0}
+#growth{align-self:center;color:#8ce4d9}
+#milkBox{margin:8px 0 14px;padding:10px;background:#1f233a;border-radius:12px}
+#milkBox b,#devPanel #partner{color:#d2baff}
+.milkScroll{overflow:auto}
+#milkGrid,.primaryPrint{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:8px 0}
+#milkGrid{min-width:430px}
+#milkGrid.short,.primaryPrint.short{grid-template-columns:repeat(auto-fill,minmax(48px,1fr))}
+#milkGrid button,.primaryPrint button{display:flex;flex-direction:column;align-items:center;padding:4px 0;font-weight:600}
+#milkGrid svg,.primaryPrint svg{width:100%;height:58px}
+#milkGrid button.marked{border-color:#bda4ed}
+#milkGrid button.on{outline:2px solid #65e4cc;outline-offset:-2px}
+#devPanel{margin:12px 0;padding:12px;border:1px solid #365166;border-radius:12px;background:#101d2a}
+#devPanel summary{font-size:16px;padding:10px 0}
+.devFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.devMulti{grid-column:1/-1;font-size:14px;color:#b8c8d6}
+.devMulti .row{margin-top:7px;gap:6px}
+@media(max-width:620px){.devFields{grid-template-columns:1fr}}
+@media print{.primaryPrint{break-inside:avoid}.primaryPrint button{background:white;color:black;border:0}}
+main .guideLink{display:inline-flex;align-items:center;gap:6px;color:var(--a);font-size:13px;border:0;background:transparent;padding:6px 4px;min-height:38px}
+.guideLink:before{content:'?';display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1px solid currentColor;font-size:12px;margin-right:4px;color:var(--a)}
+#devPanel[hidden]+button,#details:empty+button,#relation[hidden]+button{display:none}
+#guide{padding:0;background:#141e2b;color:#eff6fc;border:1px solid #3b5064;width:min(94vw,610px);max-width:96vw;border-radius:18px}
+#guide[open]{display:flex;flex-direction:column;max-height:90vh;max-height:90dvh}
+#guide::backdrop{background:#030b16c9}
+body:has(#guide[open]){overflow:hidden}
+#guide>.row,#guide>a{padding:12px 18px;background:#1a293b;flex-shrink:0}
+#guide h2{margin:0;font-size:20px}
+#guide a{color:var(--a);font-size:15px;line-height:1.55}
+#guide .topics{position:relative;overflow:auto;overscroll-behavior:contain;padding:0 18px}
+#guide details{border-bottom:1px solid #344658;margin:0;padding:0}
+#guide summary{padding:15px 0;font-size:16px;font-weight:600;color:#eef4fc}
+#guide details[open] summary{color:var(--a)}
+#guide p{font-size:15px;line-height:1.56;margin:0 0 15px;color:#d4dfeb}
+@media(max-width:600px){header .pdfActions{width:100%}header .pdfActions button{flex:1;min-height:42px}main .guideLink{min-height:44px}}
+@media print{#guide[open],.guideLink{display:none!important}}
 </style>
-<header><svg width="32" height="34" viewBox="0 0 32 34" fill="none" stroke="#65e4cc" stroke-width="2.4" stroke-linecap="round"><path d="M5 13Q1 0 16 5Q31 0 27 13M6 20Q11 42 13 25Q16 16 19 25Q22 42 26 20M2 16H30"/></svg><strong>Orto<em>Pan</em> 2.4</strong><small class="push">Testna različica</small><div class="row pdfActions"><button id="printBtn">Natisni</button><button class="primary" id="downloadPDF">Prenesi PDF</button></div></header><div id="pdfNotice" role="status" hidden></div>
+<header><svg width="32" height="34" viewBox="0 0 32 34" fill="none" stroke="#65e4cc" stroke-width="2.4" stroke-linecap="round"><path d="M5 13Q1 0 16 5Q31 0 27 13M6 20Q11 42 13 25Q16 16 19 25Q22 42 26 20M2 16H30"/></svg><strong>Orto<em>Pan</em> 2.5</strong><small class="push">Testna različica</small><button type="button" class="guideLink" data-help="start">Navodila</button><div class="row pdfActions"><button id="printBtn">Natisni</button><button class="primary" id="downloadPDF">Prenesi PDF</button></div></header><div id="pdfNotice" role="status" hidden></div>
 <main><article>
 <section id="caseData" aria-label="Podatki pregleda">
 <label>Številka kartoteke *<input type="text" required id="chartNumber" maxlength="48" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Vpiši številko"></label>
 <label>Datum analize *<input type="date" id="analysisDate" required autocomplete="off" aria-describedby="dateProblem"></label>
 <label>Datum posnetka *<input type="date" required id="scanDate" autocomplete="off" aria-describedby="dateProblem"></label>
-<small style="grid-column:1/-1">* Obvezno pred izvozom. Nepotrjen pregled se izvozi kot osnutek.</small><small hidden class="warn" role="alert" id="dateProblem"></small>
+<label>Denticija<select id="dentitionMode"><option>Stalna</option><option>Mešana</option><option>Mlečna</option></select></label>
+<label>Starost ob slikanju (leta)<input id="age" type="number" min="0" max="130" step="1" autocomplete="off" placeholder="Neobvezno"></label>
+<button id="growth">Razvojne nepravilnosti</button>
+<small style="grid-column:1/-1">* Obvezno pred izvozom. Nepotrjen pregled se izvozi kot osnutek.<button type="button" class="guideLink" data-help="development">Izbira denticije</button></small><small hidden class="warn" role="alert" id="dateProblem"></small>
 </section>
 <section id="overview">
 <div id="timing" class="row"><button id="timerBtn" class="link">Začni merjenje</button><output id="elapsed" aria-live="off">00:00</output><button class="link" id="timerReset" hidden>Ponastavi</button><a class="push" href="validacija.html" target="_blank" rel="noopener">Preizkusi</a></div>
@@ -203,49 +242,50 @@ nav button{flex:1}
 <button id="undo" disabled>↶ Razveljavi</button><button id="redo" disabled>↷ Ponovi</button>
 <label><input type="checkbox" id="recover"> Obnovitev po osvežitvi</label></div>
 <small id="saveState" role="status">Vnosi so samo v pomnilniku. Za obnovitev v tem zavihku vključi začasno hrambo.</small>
-<details id="reviewPanel"><summary>Kontrolni seznam <b id="reviewCount">0 / 13</b><progress id="bar" max="13" value="0" aria-label="Potrjena področja"></progress></summary>
-<small>Za zobni status označi vseh 32 mest. Pri parnih strukturah vpiši obe strani ali izberi skupno oceno, kjer je na voljo. Periapikalna področja in druge najdbe potrdi po ročnem pregledu. Kljukica ne doda ugotovitve v izvid. Po spremembi povezanih vnosov področje znova potrdi.</small>
+<details id="reviewPanel"><summary>Kontrolni seznam <b id="reviewCount">0 / 13</b><progress id="bar" max="13" value="0" aria-label="Potrjena področja"></progress></summary><button type="button" class="guideLink" data-help="checkHelp">Potrjevanje in osnutek</button>
+<small>Potrdi status glede na izbrano denticijo. Pri mlečni oceni 20 mlečnih zob, pri mešani pa tudi stalna mesta. Pri neizraslih zobeh vnesi oceno zametka ali razvoja. Pri parnih strukturah vpiši obe strani ali izberi skupno oceno, kjer je na voljo. Periapikalna področja in druge najdbe potrdi po ročnem pregledu. Kljukica ne doda ugotovitve v izvid. Po spremembi povezanih vnosov področje znova potrdi.</small>
 <div id="checklist"></div></details></section>
 <section id="jawBlock"><details id="jawPanel" open>
-<summary>Panoramska shema</summary>
+<summary>Panoramska shema</summary><button type="button" class="guideLink" data-help="chartHelp">Kako brati shemo</button>
 <div class="row" id="jawZoom"><button data-zone="all" aria-pressed="true">Celota</button><button data-zone="right" aria-pressed="false">Desno</button><button data-zone="front" aria-pressed="false">Spredaj</button><button data-zone="left" aria-pressed="false">Levo</button><small id="jawSelected" role="status" class="push"></small></div>
 <div id="jawScroll"><div id="jawView"></div></div>
 <small id="jawLegend"></small><small class="jawHint">Za večji prikaz izberi področje in shemo premikaj s prstom.</small>
 </details></section>
 <nav><button id="teethTab">Zobje in splošno</button><button id="areaTab">Sinusa in čeljusti</button></nav>
 <div class="row" id="subnav" hidden><button id="showMap">Sinusa in čeljusti</button><button id="showJoints">TMS</button><button id="showNeck">Nos in vrat</button></div>
-<section id="jointSection" hidden>
+<section id="jointSection" hidden><button type="button" class="guideLink" data-help="extraHelp">Vnos za TMS</button>
 <h2 style="margin:0">Temporomandibularna sklepa</h2>
 <small>Izberi stran pacienta. Shema je orientacijska. Opiši samo prikazane kostne strukture.</small>
 <div id="jointButtons" class="extraGrid"></div>
 </section>
 <section id="anatomy" hidden>
-<div id="mapPane">
+<div id="mapPane"><button type="button" class="guideLink" data-help="jawsHelp">Lega in prekrivanje</button>
 <div class="row"><h2 style="margin:0">Sinusa in čeljusti</h2><small id="areaCount" class="push"></small></div>
 <div class="row"><small>Desno</small><small class="push">Levo</small></div>
 <svg id="map" viewBox="0 0 640 305" aria-label="Izberi področje na shemi"></svg>
 <small id="mapKey">– Brez vnosa　✓ Brez posebnosti　● Zapis　K × n Kostne spremembe　? Ni ocenljivo</small>
 <div id="areaButtons"></div></div>
-<div id="adjacent" hidden>
+<div id="adjacent" hidden><button type="button" class="guideLink" data-help="extraHelp">Vnos za nos in vrat</button>
 <h2 style="margin:0">Nos in vrat</h2>
 <div id="extraButtons" class="extraGrid"></div>
 <small id="neckNote">Opiši le prikazane strukture. Pri vratnih žilah beleži kalcinacije v projekciji karotidnih bifurkacij. Iz ortopana ni mogoče oceniti stopnje zožitve žil.</small>
 </div></section>
 <section id="dentition">
 <div class="row"><h2 style="margin:0">Zobni status</h2><small class="push" id="amount"></small></div>
-<div class="row"><button id="perioEdit" class="link">Alveolarna kost · skupna ocena</button><small id="perioStatus"></small></div>
+<div class="row"><button id="perioEdit" class="link">Alveolarna kost · skupna ocena</button><small id="perioStatus"></small><button type="button" class="guideLink" data-help="teethHelp">Vnos zobnega statusa</button></div>
 <details id="perioPanel"><summary>Parodontalna shema obeh čeljusti</summary>
 <div id="perioScroll"><div id="perioGraph"></div></div><small id="perioLegend"></small></details>
 <div id="brushes"  role="group" aria-label="Izberi oznako in jo uporabi na več zobeh"></div>
 <small id="action" role="status"></small>
-<div class="row"><small>Desno</small><small class="push">Levo</small></div><div id="scroll"><div id="grid"></div></div>
+<div class="row"><small>Desno</small><small class="push">Levo</small></div><div id="milkBox" hidden><div class="row"><b>Mlečni zobje</b><small class="push" id="milkCount"></small></div><div class="milkScroll"><div id="milkGrid"></div></div></div>
+<small id="permTitle"></small><div id="scroll"><div id="grid"></div></div>
 <div class="row"><small>Siv zob je brez vnosa.</small><button class="link" id="compact" aria-pressed="false">Celotna shema</button><button class="push" id="general">Splošno</button></div><details><summary>Legenda oznak</summary><div id="legend" class="legend"></div><small>Pri izgubi kosti črti kažeta vneseno višino, vprašaj neocenljivo stran in puščica vnos brez odstotkov. E s številko označuje število izbranih kanalov. Črte so shematske in ne prikazujejo dolžine polnitve. Natančno lego opiši v besedilu.</small></details></section>
 <section id="formBox"><div role="status" id="issues" hidden></div><div class="row"><button id="backJaw" class="link">↑ Shema</button><b tabindex="-1" id="selected"></b><button class="link push" id="prev">Prejšnji</button><button class="link" id="next">Naslednji</button></div>
 <div id="regions"><label for="region">Področje pregleda</label><select id="region"></select></div>
-<div id="options"></div><div role="alert" id="conflict"></div><div id="details"></div><div id="relation" hidden></div><div id="bones" hidden></div><div id="landmarks" hidden></div>
+<div id="devPanel" hidden></div><button type="button" class="guideLink" data-help="development">Razvoj zob</button><small id="growthTip" hidden>Označi ugotovitve in v opisu spodaj navedi število, lego ter morebitne prizadete zobe.</small><div id="options"></div><div role="alert" id="conflict"></div><div id="details"></div><button type="button" class="guideLink" data-help="teethHelp">Kanali in izguba kosti</button><div id="relation" hidden></div><button type="button" class="guideLink" data-help="jawsHelp">Odnos korenin</button><div id="bones" hidden></div><div id="landmarks" hidden></div>
 <label for="note" id="noteLabel">Opis</label><textarea spellcheck="false" autocomplete="off" rows="3" placeholder="Opiši mesto, obseg ali druge posebnosti …" id="note"></textarea>
 <div class="row"><small id="saved" role="status"></small><button id="erase" class="link push">Počisti vnos</button></div></section>
-</article><aside><section><div class="row"><h2 style="margin:0">Izvid <em id="count"></em></h2><button id="copy" class="push link">Kopiraj izvid</button></div><small id="caseSummary"></small><small role="status" id="hint"></small><div id="modes" class="row"><button id="professional">Strokovni zapis</button><button id="numbered">Seznam</button></div>
+</article><aside><section><div class="row"><h2 style="margin:0">Izvid <em id="count"></em></h2><button id="copy" class="push link">Kopiraj izvid</button></div><small id="caseSummary"></small><button type="button" class="guideLink" data-help="exportHelp">Urejanje in izvoz PDF</button><small role="status" id="hint"></small><div id="modes" class="row"><button id="professional">Strokovni zapis</button><button id="numbered">Seznam</button></div>
 <div id="editor"><label for="draft">Besedilo za kopiranje, tisk in PDF</label>
 <textarea spellcheck="false" autocomplete="off" id="draft" rows="10" placeholder="Izberi ugotovitve. Tu se bo sestavil izvid, ki ga lahko urediš."></textarea>
 <button type="button" class="primary" id="textPDF">PDF samo z besedilom</button>
@@ -255,4 +295,8 @@ nav button{flex:1}
 <small class="noteText">Popravki besedila ne spremenijo shem. Pred izvozom preveri skladnost.</small>
 <h3>Posamezni vnosi</h3></div><div id="list"></div></section>
 <section><small>Nov pregled izbriše vnose, začasno kopijo in zgodovino. Pred zaključkom kopiraj izvid ali ga shrani kot PDF.</small><br><button class="link" id="newCase">Nov pregled</button></section></aside></main>
-<div id="report"></div><script src="landmarks.js?v=31"></script><script src="anatomy.js?v=31"></script><script src="details.js?v=31"></script><script src="narrative.js?v=31"></script><script src="workflow.js?v=31"></script><script src="app.js?v=31"></script><script src="pdf.js?v=31"></script></html>
+<div id="report"></div><script src="landmarks.js?v=32"></script><script src="anatomy.js?v=32"></script><script src="details.js?v=32"></script><script src="narrative.js?v=32"></script><script src="workflow.js?v=32"></script><script src="dentition.js?v=32"></script><script src="app.js?v=32"></script><script src="pdf.js?v=32"></script><dialog id="guide" aria-labelledby="guideTitle">
+<div class="row"><h2 id="guideTitle">Navodila <em>2.5</em></h2><button class="push" autofocus>Zapri</button></div>
+<div class="topics"><details id="start"><summary>Hitri začetek</summary><p>Odpri ortopan v pregledovalniku RTG. V OrtoPanu vnesi številko kartoteke, datum analize in datum posnetka. Izberi denticijo. Starost ob slikanju je neobvezna.</p><p>Označi ugotovitve pri zobeh in drugih strukturah. Preveri kontrolni seznam, primerjaj izvid s posnetkom in shrani PDF pred izbiro »Nov pregled«.</p><p>Program sheme in besedilo sestavi iz tvojih vnosov. Posnetka ne analizira. Klinična validacija še ni opravljena.</p></details><details id="development"><summary>Denticija in razvoj zob</summary><p>Pri mlečni denticiji oceni 20 mlečnih zob. Pri mešani spremljaj tudi 32 stalnih mest. Izbira denticije ohrani že vnesene podatke.</p><p>Primer 75 in 35. Odpri zob 75, zabeleži status in morebitno resorpcijo. Z »Stalni naslednik 35« odpri ločen vnos za zametek, razvoj korenine in izraščanje. Pri stalni denticiji lahko začneš pri 35 in izbereš »Mlečni zob 75«.</p><p>NV pomeni »Zametek ni viden«. Če ocena ni mogoča, izberi »Ni ocenljivo«. »Sum na agenezijo« je ločena ročna izbira.</p></details><details id="chartHelp"><summary>Panoramska shema in oznake</summary><p>Pacientova desna stran je na levi strani prikaza. Z »Desno«, »Spredaj« ali »Levo« povečaj izbrano področje. »Celota« vrne pregled obeh čeljusti.</p><p>Vijolične številke označujejo mlečne zobe, modre njihove naslednike. Siva pomeni brez vnosa, zelena brez posebnosti, jantarna zapis in vijolična barva področja neocenljivost. Shema je brez merila.</p></details><details id="teethHelp"><summary>Zobni status, kanali in kost</summary><p>Za podrobnosti pritisni »Izberi zob« in številko zoba. Za enako oznako na več zobeh izberi oznako in nato zobe. Ponovni dotik odstrani oznako. Nazadnje pritisni »Izberi zob«.</p><p>Pri »Endodontsko zdravljen« izberi posamezne kanale in dopolni podatke za vsakega. E s številko kaže število izbranih kanalov. V izvidu preveri polna imena kanalov.</p><p>Pri »Izguba kosti« ločeno zabeleži mezialno in distalno stran. Preveri parodontalno shemo in skupno oceno alveolarne kosti.</p></details><details id="jawsHelp"><summary>Sinusa, foramen mentale in kanal</summary><p>Izberi stran pacienta. Pri spodnji čeljustnici vnesi lego foramna mentale (FM) in vidnost mandibularnega kanala. Za več kostnih sprememb dodaj ločene opise.</p><p>Pri ustreznem zobu izberi odnos korenin do dna sinusa ali mandibularnega kanala. Obroč označuje projekcijsko prekrivanje. Če je kanal označen kot »Ni ocenljivo«, je izbira odnosa onemogočena.</p></details><details id="extraHelp"><summary>TMS, nos in vrat</summary><p>V »Sinusa in čeljusti« odpri »TMS«. Ločeno izberi desni in levi sklep ter zabeleži ugotovitve za prikazane kostne strukture.</p><p>V »Nos in vrat« vnesi oceno pretina in nosne votline, vratne hrbtenice, mehkih tkiv in karotidnih regij. Pri parnih strukturah preveri obe strani.</p></details><details id="checkHelp"><summary>Kontrolni seznam in osnutek</summary><p>Odpri kontrolni seznam. Če postavke še ne moreš potrditi, preveri navedene številke zob ali strani. Po popravkih znova preveri potrditve.</p><p>Nepotrjena področja pomenijo izvoz z oznako OSNUTEK. Neskladni vnosi lahko izvoz preprečijo. Popravi navedeno neskladje in poskusi znova.</p><p>»Obnovitev po osvežitvi« omogoči začasno hrambo v tem zavihku. »Nov pregled« izbriše tudi začasno kopijo in zgodovino.</p></details><details id="exportHelp"><summary>Urejanje izvida in PDF na iPhonu</summary><p>V »Strokovni zapis« preveri besedilo. Ročni popravki ne spremenijo sheme. Po spremembi vnosov primerjaj besedili in potrdi svoj zapis ali ga zamenjaj z »Ponovno sestavi iz vnosov«.</p><p>Za izvid s shemami izberi »Prenesi PDF« oziroma na iPhonu »Pripravi PDF«. Za besedilo brez shem izberi »PDF samo z besedilom«.</p><p>Na iPhonu izberi »Deli PDF« in »Shrani v Datoteke«. Če deljenje ni na voljo, izberi »Odpri PDF« in v predogledu »Deli«. Pred novim pregledom preveri shranjeni dokument.</p></details></div>
+<a href="OrtoPan_2.5_Navodila_za_uporabo.pdf" target="_blank" rel="noopener">Odpri celotna navodila (PDF, 4 strani) ↗</a>
+</dialog><script src="help.js?v=1"></script></html>

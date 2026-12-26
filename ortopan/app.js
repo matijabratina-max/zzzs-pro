@@ -9,7 +9,7 @@ const codes=['✓','×','?','K','Z','P','Č','I','E','PA','IK','F','R','KO','RS'
 const names=[...choices,'Opis','Prekrivanje s sinusom','Prekrivanje z mandibularnim kanalom']
 const colors=['#57debd','#ff8186','#c1ccdf','#ff667d','#64bbff','#eeb658','#eeb658','#65d6ea','#ff9671','#ff727c','#e7b554','#f1a652','#bb9cff','#d8a57e','#f192b5','#ff8c8c','#d7ec75','#deebff','#b48bfa','#259bcf']
 function symbol(t,ids,d,anatomic=false){
- const has=i=>ids.includes(i),type=+t[1],multi=type>=6
+ const has=i=>ids.includes(i),type=+t[1],multi=molar(t)
  const shape=multi?'M8 48C5 33 4 9 9 9S15 36 22 36S29 9 35 9S39 36 36 48':
  type>=4?'M11 48Q9 33 16 13Q18 7 20 19L22 30L26 13Q29 5 31 25L33 48':
  'M12 48Q12 29 20 10Q22 6 24 11Q31 34 32 48'
@@ -52,12 +52,12 @@ function symbol(t,ids,d,anatomic=false){
   const location=d?.[16]?.location
   if(!location?.length)art+=circle(16,22,47,3,colors[16])
   for(const side of location||[]){
-   const right=(side==='Mezialno')===[1,4].includes(+t[0])
+   const right=(side==='Mezialno')===patientRight(t)
    art+=line(16,right?'M35 42L41 49H35Z':'M9 42L3 49H9Z',1.6,colors[16])
   }
  }
  if(has(17))art+=line(17,'M31 13L39 5L42 8L34 16L29 18Z',1.8,'#6b819a')
- return '<svg aria-hidden="true" viewBox="0 0 44 78" stroke-linecap="round" stroke-linejoin="round"><g'+(+t>30?' transform="translate(0 78) scale(1 -1)"':'')+'>'+art+'</g></svg>'
+ return '<svg aria-hidden="true" viewBox="0 0 44 78" stroke-linecap="round" stroke-linejoin="round"><g'+(!upperArch(t)?' transform="translate(0 78) scale(1 -1)"':'')+'>'+art+'</g></svg>'
 }
 function legend(ids){
  return ids.map(i=>'<span style="--ink:'+colors[i]+'">'+symbol(i===19?'46':'16',[i])+'<strong>'+codes[i]+'</strong> '+names[i]+'</span>').join('')
@@ -71,15 +71,15 @@ for(const t of teeth){
 function paintTooth(b,t,r){
  const ids=(r?.tags||[]).map(name=>choices.indexOf(name)).sort((a,b)=>a-b)
  if(r?.n.trim())ids.push(17)
- if(related(t)?.landmarks?.[t[1]]===course[0])ids.push(+t<30?18:19)
+ if(related(t)?.landmarks?.[t[1]]===course[0])ids.push(upperArch(t)?18:19)
  const key=ids.join(',')
- const extra=JSON.stringify(r?.details||{})
+ const extra=JSON.stringify([r?.details,r?.dev,mode()])
  if(b.dataset.marks===key&&b.dataset.detail===extra)return
  b.dataset.detail=extra
  b.dataset.marks=key
- b.title='Zob '+t+' · '+(ids.map(i=>r&&i<choices.length?detailText(r,names[i]):names[i]).join(', ')||'Brez vnosa')
+ b.title='Zob '+t+' · '+(ids.map(i=>r&&i<choices.length?detailText(r,names[i]):names[i]).join(', ')||(r?.dev?'Razvoj':'Brez vnosa'))+(r?.dev?' · '+devText(r):'')
  b.setAttribute('aria-label',b.title)
- b.innerHTML='<span class="marks">'+ids.map(i=>'<i data-code="'+codes[i]+(i===8&&r?.details?.[8]?.channels?.length?r.details[8].channels.length:'')+'" style="color:'+colors[i]+'"></i>').join('')+'</span>'+symbol(t,ids,r?.details)+'<span>'+t+'</span>'
+ b.innerHTML='<span class="marks">'+ids.map(i=>'<i data-code="'+codes[i]+(i===8&&r?.details?.[8]?.channels?.length?r.details[8].channels.length:'')+'" style="color:'+colors[i]+'"></i>').join('')+'</span>'+growthSymbol(t,ids,r)+'<span>'+t+'</span>'
 }
 
 const exclusive=new Set(choices.slice(0,3))
@@ -183,7 +183,8 @@ function select(t,apply=-1){
  $('noteLabel').textContent=t?'Opis za zob '+t:'Opis · '+key()
  // A successful quick entry already renders the updated selection.
  if(apply<0||!changeTooth(apply,true))render()
- if(t&&$('grid').scrollWidth>$('scroll').clientWidth){
+ if(isMilk(t))$('milkGrid').querySelector('[data-tooth="'+t+'"]')?.scrollIntoView?.({block:'nearest',inline:'nearest'})
+ if(t&&!isMilk(t)&&$('grid').scrollWidth>$('scroll').clientWidth){
  const b=$('grid').children[teeth.indexOf(t)],wrap=$('scroll')
  const delta=b.getBoundingClientRect().left-wrap.getBoundingClientRect().left
  if(delta<0||delta+b.offsetWidth>wrap.clientWidth)wrap.scrollLeft+=delta-wrap.clientWidth/2
@@ -202,14 +203,15 @@ function badges(){
   b.classList.toggle('marked',marked)
   b.classList.toggle('normal',!!r?.tags.includes(choices[0]))
  })
- putText($('amount'),count+' / 32 z zapisom')
+ milkChart()
+ putText($('amount'),(childMode()?'Stalni · ':'')+count+' / 32 z zapisom')
 }
 $('general').onclick=$('region').onchange=()=>select('')
 $('prev').onclick=()=>moveRegion(-1)
 $('next').onclick=()=>moveRegion(1)
 function update(tags,landmarks=record()?.landmarks||{}){
  const n=$('note').value,old=record()
- if(!n.trim()&&!tags.length&&!old?.lesions?.length&&!Object.keys(landmarks).length){if(old)rows.splice(rows.indexOf(old),1)}
+ if(!n.trim()&&!tags.length&&!old?.dev&&!old?.lesions?.length&&!Object.keys(landmarks).length){if(old)rows.splice(rows.indexOf(old),1)}
  else if(old){
   if(old.details)for(const id in old.details)if(!tags.includes(choices[id]))delete old.details[id]
   Object.assign(old,{tags,n,landmarks})
@@ -228,11 +230,11 @@ $('note').oninput=()=>{
  setEntryText(entry.firstChild,desc(r,i))
  invalidateReport()
 }
-$('erase').onclick=()=>{if(record()&&confirm('Počistim vnos za '+key()+'?')){delete record().lesions;$('note').value='';update([],{})}}
+$('erase').onclick=()=>{if(record()&&confirm('Počistim vnos za '+key()+'?')){delete record().dev;delete record().lesions;$('note').value='';update([],{})}}
 function toggleOption(name){
  if(tooth){setBrush(-1);changeTooth(choices.indexOf(name));return}
  const active=record()?.tags||[],k=key()
- const single=part()<0&&(!extras.includes(k)||k===septum||carotids.includes(k)||k===regions[4])
+ const single=k!==growthKey&&part()<0&&(!extras.includes(k)||k===septum||carotids.includes(k)||k===regions[4])
  const shades=['Delna zasenčitev','Popolna zasenčitev']
  if(active.includes(name))return update(active.filter(x=>x!==name))
  if(exclusive.has(name)&&record()?.lesions?.length){
@@ -245,13 +247,14 @@ function toggleOption(name){
 let optionsKey=''
 function options(){
  const r=record(),active=r?.tags||[],box=$('options')
- const k=tooth?'tooth':key()
+ const k=tooth?(isMilk(tooth)?'milk':'tooth'):key()
  if(k!==optionsKey){
   optionsKey=k
-  const list=tooth?choices:extraOptions(k)||(part()>=0?(part()<2?sinusTags:boneTags.filter((x,i)=>i<2||i>4||active.includes(x))):
+  const list=tooth?choices:k===growthKey?anomalies:extraOptions(k)||(part()>=0?(part()<2?sinusTags:boneTags.filter((x,i)=>i<2||i>4||active.includes(x))):
    k===regions[2]?['Brez posebnosti','Ni ocenljivo','Lokalizirana izguba kosti','Generalizirana izguba kosti','Razširjenosti ni mogoče oceniti']:k==='Kakovost posnetka'?['Ustrezna','Omejena','Neustrezna']:k==='Zaključek'?[]:['Brez posebnosti','Ni ocenljivo'])
   box.replaceChildren(...list.map((name,i)=>{
    const btn=document.createElement('button')
+   if(isMilk(tooth)&&[6,7,10,12].includes(i))return null
    btn.textContent=name
    if(tooth){
     btn.dataset.code=codes[i]
@@ -259,7 +262,7 @@ function options(){
    }
    btn.onclick=()=>toggleOption(name)
    return btn
-  }))
+  }).filter(Boolean))
  }
  for(const btn of box.children){
   const checked=active.includes(btn.textContent)
@@ -271,11 +274,11 @@ function options(){
 }
 function desc(r,i){
  let name=r.t?'Zob '+r.t:r.key
- let detail=[r.t?r.tags.map(tag=>detailText(r,tag)).join(', '):r.tags?.join(', '),...boneLines(r),...structures(r),r.n?.trim()].filter(Boolean).join(' — ')
+ let detail=[r.t?r.tags.map(tag=>detailText(r,tag)).join(', '):r.tags?.join(', '),devText(r),...boneLines(r),...structures(r),r.n?.trim()].filter(Boolean).join(' — ')
  return (i+1)+'. '+name+' · '+detail
 }
 let reportState=''
-function invalidateReport(state=JSON.stringify(rows)){
+function invalidateReport(state=JSON.stringify([mode(),rows])){
  syncReview()
  renderPeriodontium()
  reportState=state
@@ -309,8 +312,8 @@ function makeEntry(){
  return el
 }
 function render(){
- badges();areaLabels();updateExtras();options();landmarks();overlapEditor();renderDetails();renderBones();renderJaw()
- const state=JSON.stringify(rows)
+ syncDentition();badges();renderDevelopment();areaLabels();updateExtras();options();landmarks();overlapEditor();renderDetails();renderBones();renderJaw()
+ const state=JSON.stringify([mode(),rows])
  if(reportState===state)return
  invalidateReport(state)
  const list=$('list')
@@ -346,15 +349,15 @@ function formatDay(iso){
  return Number(day)+'. '+Number(month)+'. '+year
 }
 function caseData(){
- return {chart:$('chartNumber').value.trim(),analysis:$('analysisDate').value,scan:$('scanDate').value}
+ return {mode:mode(),age:$('age').value,chart:$('chartNumber').value.trim(),analysis:$('analysisDate').value,scan:$('scanDate').value}
 }
 function caseLines(){
  const {chart,analysis,scan}=caseData()
- return [chart&&'Številka kartoteke: '+chart,'Datum analize: '+formatDay(analysis),scan&&'Datum posnetka: '+formatDay(scan)].filter(Boolean)
+ return [caseLabel(caseData()),chart&&'Številka kartoteke: '+chart,'Datum analize: '+formatDay(analysis),scan&&'Datum posnetka: '+formatDay(scan)].filter(Boolean)
 }
 function checkDates(required=false){
  const {analysis,scan}=caseData()
- const problem=required&&!caseData().chart?'Vpiši številko kartoteke.':required&&!scan?'Vpiši datum posnetka.':!analysis||!$('analysisDate').validity.valid?'Preveri datum analize.':
+ const problem=!$('age').validity.valid?'Preveri starost ob slikanju.':required&&!caseData().chart?'Vpiši številko kartoteke.':required&&!scan?'Vpiši datum posnetka.':!analysis||!$('analysisDate').validity.valid?'Preveri datum analize.':
   scan&&!$('scanDate').validity.valid?'Preveri datum posnetka.':
   scan&&scan>analysis?'Datum posnetka ne sme biti poznejši od datuma analize.':''
  $('dateProblem').textContent=problem
@@ -362,6 +365,7 @@ function checkDates(required=false){
  return !problem
 }
 function resetCaseData(){
+ $('age').value='';$('dentitionMode').value='Stalna'
  $('chartNumber').value=''
  $('analysisDate').value=todayLocal()
  $('scanDate').value=''
@@ -372,12 +376,12 @@ function updateCaseData(){
  $('caseSummary').textContent=caseLines().join('   ·   ')
  clearTextExport()
 }
-for(const id of ['chartNumber','analysisDate','scanDate']){
+for(const id of ['chartNumber','analysisDate','scanDate','age']){
  $(id).oninput=$(id).onchange=()=>{updateCaseData();remember(id)}
 }
 resetCaseData()
 $('newCase').onclick=()=>{
- if((rows.length||written||confirmed.size||caseData().chart||caseData().scan||caseData().analysis!==todayLocal())&&!confirm('Izbrišem vse vnose in začnem nov pregled?'))return
+ if((rows.length||written||confirmed.size||childMode()||caseData().age||caseData().chart||caseData().scan||caseData().analysis!==todayLocal())&&!confirm('Izbrišem vse vnose in začnem nov pregled?'))return
  tracking=false;clearRecovery();resetCaseData();resetTimer();confirmed.clear();setBrush(-1);$('reviewPanel').open=false;
  written=false;useProse(true);sourceVersion='';$('draft').value='';rows=[];previousArea=0;lastJoint=jointNames[0];$('region').selectedIndex=0;select('');refreshProse();syncReview();startHistory();window.scrollTo(0,0)
 }
@@ -400,7 +404,7 @@ window.onbeforeprint=()=>{
  box.textContent=summary()
  const overview=document.createElement('div')
  overview.className='jawPrint'
- overview.innerHTML='<b>Panoramska shema</b>'+fullJaw(false)+'<small>'+overviewCaption+'</small>'
+ overview.innerHTML='<b>Panoramska shema</b>'+fullJaw(false)+'<small>'+jawCaption()+'</small>'
  box.append(overview)
  const perio=periodontalFigure()
  if(perio){
@@ -430,12 +434,18 @@ window.onbeforeprint=()=>{
  key.className='legend'
  key.innerHTML=legend([...used].sort((a,b)=>a-b))
  box.append(chart,key)
+ if(visibleMilk().length){
+  const milk=$('milkGrid').cloneNode(true)
+  milk.removeAttribute('id');milk.classList.add('primaryPrint')
+  box.append('Mlečni zobje',milk)
+ }
 }
 $('perioEdit').onclick=()=>{
  $('region').value=regions[2];select('')
  $('formBox').scrollIntoView?.({block:'nearest'})
 }
 $('perioPanel').ontoggle=renderPeriodontium
+initDentition()
 setupExtraRegions()
 setupJaw()
 setupWorkflow()
@@ -494,6 +504,7 @@ function restore(value){
  restoring=true
  try{
   rows=data.rows
+  $('dentitionMode').value=data.meta.mode||'Stalna';$('age').value=data.meta.age||'';syncDentition()
   $('chartNumber').value=data.meta.chart
   $('analysisDate').value=data.meta.analysis
   $('scanDate').value=data.meta.scan
@@ -505,7 +516,7 @@ function restore(value){
   sourceVersion=data.edit?.source||''
   $('draft').value=data.edit?.text||''
   reportState=''
-  setBrush(-1);select(tooth)
+  setBrush(-1);select(isMilk(tooth)&&!visibleMilk().includes(tooth)?'':tooth)
   $('action').textContent=''
   lastEdit='';historyButtons()
  }finally{restoring=false}
@@ -517,7 +528,7 @@ $('recover').onchange=()=>{
  else clearRecovery()
 }
 window.addEventListener('beforeunload',event=>{
- if(!$('recover').checked&&(rows.length||written||confirmed.size||caseData().chart||caseData().scan||caseData().analysis!==todayLocal())){
+ if(!$('recover').checked&&(rows.length||written||confirmed.size||childMode()||caseData().age||caseData().chart||caseData().scan||caseData().analysis!==todayLocal())){
   event.preventDefault();event.returnValue=true
  }
 })

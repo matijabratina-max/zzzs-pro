@@ -89,7 +89,7 @@ function printLandmarks(box){
 const sinusRelation=['Projekcijsko prekrivanje s korenino','Apeks v projekciji dna sinusa','Brez projekcijskega prekrivanja','Ni ocenljivo']
 const sideIndex=[-1,0,1,7,5]
 function related(t){
- if(!t||+t[1]<4)return
+ if(!t||isMilk(t)||+t[1]<4)return
  return rows.find(r=>r.key===fields[sideIndex[t[0]]])
 }
 function relationText(a,n){
@@ -108,11 +108,12 @@ function saveRelation(t,value,roots){
  render()
 }
 function noRoot(t){
- return rows.find(r=>r.t===t)?.tags.some(v=>['Manjka','Člen mostička','Implantat'].includes(v))
+ const r=rows.find(r=>r.t===t)
+ return r?.dev?.bud==='Ni viden'||r?.tags.some(v=>['Manjka','Člen mostička','Implantat'].includes(v))
 }
 function overlapEditor(){
  const el=$('relation'),t=tooth
- const hidden=!t||+t[1]<4
+ const hidden=!t||isMilk(t)||+t[1]<4
  const a=related(t)?.landmarks||{}
  const signature=hidden?'hidden':JSON.stringify([t,a,!!noRoot(t)])
  if(el.dataset.signature===signature)return
