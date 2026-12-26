@@ -116,21 +116,30 @@ function editCrown(id,field,save){
 
 // Keep editing separate from the quick toggle, including on an already marked tooth.
 ;(()=>{
- const selector='#grid [data-tooth],#milkGrid [data-tooth],#jawView [data-jump^="tooth"],#options [data-surface],#brushes [data-id="3"],#brushes [data-id="4"]'
+ const selector='#grid [data-tooth],#milkGrid [data-tooth],#jawView [data-jump^="tooth"],#options [data-surface],#brushes [data-surface],#shape0,#shape1,#area0,#area1,[data-jump="area0"],[data-jump="area1"]'
  const target=e=>e.target.closest?.(selector)
  function advanced(el){
+  const area=el.dataset.jump||el.id
+  if(/^(area|shape)[01]$/.test(area)){
+   const side=Number(area.slice(-1))
+   activeArea(side)
+   window.editSinus?.(side)
+   return
+  }
   const t=el.dataset.tooth||el.dataset.jump?.slice(5)
   if(t){
    select(t)
    const tags=record()?.tags||[]
-   const id=[3,4].includes(brush)?brush:tags.includes(choices[3])&&!tags.includes(choices[4])?3:4
+   const available=tags.map(k=>choices.indexOf(k)).filter(i=>i>=3)
+   if(brush<3&&available.length>1&&window.chooseFinding)return chooseFinding(available)
+   const id=brush>=3?brush:available[0]??4
    changeTooth(id,false,true)
   }else{
    const id=Number(el.dataset.surface||el.dataset.id)
    if(!tooth){
     setBrush(id)
     detailOnNext=true
-    $('action').textContent=choices[id]+' · Izberi zob za označitev ploskev.'
+    $('action').textContent=choices[id]+' · Izberi zob za podrobnosti.'
    }else{
     setBrush(-1)
     changeTooth(id,false,true)

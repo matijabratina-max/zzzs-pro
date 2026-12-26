@@ -217,7 +217,10 @@ const narrative=(()=>{
    else if(r.key==='Kakovost posnetka')out.push('Kakovost posnetka je '+low(first))
    else{
     const place=i<2?'V '+(i===0?'desnem':'levem')+' maksilarnem sinusu':'V '+(i<5?'zgornji':'spodnji')+' čeljusti '+['desno','spredaj','levo'][(i-2)%3]
-    const findings=r.tags.map(tag=>tag==='Zadebeljena sluznica'?'zadebelitev sluznice':low(tag))
+    const findings=r.tags.map(tag=>{
+     const what=tag==='Zadebeljena sluznica'?'zadebelitev sluznice':low(tag)
+     return what+(r.sinusSites?.[tag]?.length?' '+join(r.sinusSites[tag]):'')
+    })
     const verb=findings.length===1?(['Tujek','Nivo tekočine','Sum na frakturo'].includes(first)?' je prisoten ':' je prisotna '):findings.length===2?' sta vidna ':' so vidni '
     const onlyFem=!r.tags.some(t=>['Tujek','Nivo tekočine','Sum na frakturo'].includes(t))
     out.push(place+(onlyFem&&findings.length>1?(findings.length===2?' sta vidni ':' so vidne '):verb)+join(findings))

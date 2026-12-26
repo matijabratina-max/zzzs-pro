@@ -30,6 +30,7 @@ function setupWorkflow(){
  for(const i of [-1,1,4,5,8,7,3,9,10,16,0,2,6,11,12,13,14,15]){
   const btn=document.createElement('button')
   btn.dataset.id=i
+  if(i>=3)btn.dataset.surface=i
   btn.textContent=i<0?'Izberi zob':choices[i]
   btn.onclick=()=>setBrush(i===brush?-1:i)
   $('brushes').append(btn)
@@ -70,13 +71,14 @@ function changeTooth(id,fast=false,advanced=false){
  }
  if(remove&&Object.keys(r?.details?.[id]||{}).length&&!confirm('Zob '+t+' – odstranim »'+name+'« in vnesene podrobnosti?'))return
  $('conflict').textContent=''
- if(advanced&&[3,4].includes(id)&&window.editCrown){
-  const opened=editCrown(id,'sides',v=>{
+ if(advanced&&id>=3){
+  const editor=id<=4?window.editCrown:window.editFinding
+  const opened=editor?.(id,'sides',v=>{
    update(next,undefined,[id,v])
-   $('action').textContent='Zob '+t+' · '+name+' · '+(v.sides?.join('')||'ploskve neopredeljene')
+   $('action').textContent='Zob '+t+' · '+name+' · shranjeno'
   })
   if(opened)return true
-  return msg('Za podrobnosti uporabi gumbe za ploskve v obrazcu.')
+  return msg('Za podrobnosti uporabi obrazec.')
  }
  update(next)
  $('action').textContent='Zob '+t+' · '+(remove?'odstranjeno':'dodano')+' · '+name+(brush>=0?'  /  Orodje: '+choices[brush]:'')
@@ -100,7 +102,7 @@ function scopeData(data){
    if(r.tags.some(x=>[7,10,11,16].includes(choices.indexOf(x))))out[3].push(r)
   }else if(r.key===growthKey){out[9].push(r);out[17]?.push(r)
   }else if(i>=0){
-   if(r.tags.length||r.n.trim()||r.lesions?.length)out[i<2?4:7].push([r.key,r.tags,r.n,r.lesions])
+   if(r.tags.length||r.n.trim()||r.lesions?.length)out[i<2?4:7].push([r.key,r.tags,r.n,r.lesions,r.sinusSites])
    if(i<2&&Object.keys(a).length)out[4].push([i,a])
    if(jawSide(i)){
     const {fm,site,height,...canal}=a

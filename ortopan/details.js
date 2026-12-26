@@ -137,6 +137,12 @@ function renderDetails(){
   if(!items.length)continue
   const box=document.createElement('fieldset'),head=document.createElement('legend')
   head.textContent=tag;box.append(head)
+  if(id>4&&window.editFinding&&$('findingDialog')?.showModal){
+   const b=document.createElement('button')
+   b.className='multi';b.textContent='Podrobni vnos · '+tag
+   b.onclick=()=>changeTooth(id,false,true)
+   box.append(b)
+  }
   for(const f of items){
    const el=document.createElement(f.multi?'div':'label')
    el.dataset.field=f.key;el.dataset.finding=id

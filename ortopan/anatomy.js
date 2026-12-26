@@ -157,6 +157,10 @@ function fullJaw(interactive=false,changed=null){
   if(sinus?.tags.includes('Zadebeljena sluznica'))air+=path('M296 142 Q317 167 370 155 T462 155',finding,7)
   if(sinus?.tags.includes('Kupolasta zasenčitev'))air+=path('M305 157 Q335 104 365 165',finding,2,'#705440')
   if(sinus?.tags.includes('Nivo tekočine'))air+=path('M287 141H470',finding,3)
+  const markedZones=new Set(Object.values(sinus?.sinusSites||{}).flat())
+  for(const [zone,x,y] of [['lateralno',299,124],['medialno',461,124],['ob dnu',378,155],['zgoraj',378,86],['centralno',378,139]]){
+   if(markedZones.has(zone))air+=oval(x,y,5,5,'#fff1c9',finding,1)
+  }
   svg+=hit('area'+side,fields[side],flip(air)+txt(X(378),125,'Sinus '+short,tone(sinus),20))
   const car=path('M38 492Q60 441 48 406L32 366M48 406L67 359',tone(artery,'#546d80'),6)
   svg+=hit('extra'+(4+side),carotids[side],flip(car+(artery?.tags.some(x=>x.includes('kalcinacij')&&!x.startsWith('Brez'))?oval(50,413,6,9,finding,'#c78149'):''))+badge(X(83),509,'Karotidna '+short,tone(artery),136))
@@ -263,7 +267,7 @@ function renderJaw(){
  putText($('jawLegend'),jawCaption())
  const panel=$('jawPanel'),box=$('jawView')
  if(!panel.open){lastJaw='';lastTeeth.clear();if(box.firstChild)box.replaceChildren();return}
- const sig=JSON.stringify([mode(),rows.filter(r=>!r.t).map(r=>[r.key,r.tags,r.landmarks,r.lesions?.length]),childMode()||retained().length?rows.filter(r=>r.t).map(r=>[r.t,r.tags,r.details,r.dev]):null])
+ const sig=JSON.stringify([mode(),rows.filter(r=>!r.t).map(r=>[r.key,r.tags,r.landmarks,r.lesions?.length,r.sinusSites]),childMode()||retained().length?rows.filter(r=>r.t).map(r=>[r.t,r.tags,r.details,r.dev]):null])
  const next=new Map(rows.filter(r=>r.t).map(r=>[r.t,JSON.stringify([r.tags,r.details,r.dev])]))
  if(lastJaw!==sig){
   lastJaw=sig;box.innerHTML=fullJaw(true)
@@ -285,7 +289,7 @@ function setupJaw(){
   const target=e.target.closest('[data-jump]')
   if(!target)return
   const id=target.dataset.jump,n=Number(id.match(/\d+$/)?.[0])
-  if(id.startsWith('tooth')&&[3,4].includes(brush)&&window.editCrown){gridClick(String(n));return}
+  if(id.startsWith('tooth')&&brush>=3&&window.editCrown){gridClick(String(n));return}
   setBrush(-1)
   if(id.startsWith('tooth'))select(String(n))
   else if(id.startsWith('extra'))chooseRegion(extras[n])

@@ -37,12 +37,31 @@ function symbol(t,ids,d,anatomic=false){
  if(has(4)&&!d?.[4]?.sides)art+=line(4,'M14 68V59H25V68Z',2,colors[4])
  if(has(3)&&!d?.[3]?.sides)art+=circle(3,31,56,4.7,colors[3])
  art+=surfaceDrawing(t,ids,d)
- if(has(9))art+=circle(9,multi?10:22,10,8)
+ if(has(9)){
+  const roots=d?.[9]?.roots||[]
+  const offset=patientRight(t)?12:-12
+  const site=k=>k.startsWith('Mezio')||k==='Mezialna'?22+offset:k.startsWith('Disto')||k==='Distalna'?22-offset:!multi&&k==='Bukalna'?16:!multi&&['Lingvalna','Palatinalna'].includes(k)?28:22
+  const points=roots.length?[...new Set(roots.map(site))]:[22]
+  for(const x of points)art+=circle(9,x,10,points.length>1?5:7)
+ }
+ if(has(7))for(const side of ['mes','dist']){
+  const value=d?.[7]?.[side]
+  if(!value)continue
+  const right=(side==='mes')===patientRight(t)
+  const y=45-31*(['0 mm',...mm,'> 10 mm'].indexOf(value)/21)
+  if(value==='Ni ocenljivo')art+='<text x="'+(right?38:6)+'" y="34" fill="#ffd28a" font-size="11" text-anchor="middle">?</text>'
+  else art+=draw('M'+(right?30:1)+' '+y+'h13','#ffcd7a',2.4)
+ }
  if(has(10))art+=crestDrawing(t,d?.[10])
  if(has(11))art+=line(11,'M16 36L22 26L28 36Z',2.5,'#684721')
  if(has(14))art+=line(14,'M36 22Q22 25 36 33',4)
  if(has(15))art+=line(15,'M9 39L23 43L20 49L35 53',3.5)
- if(has(12))art='<g transform="rotate(-22 22 40) translate(5 8) scale(.8)">'+art+'</g>'+line(12,'M4 72H40',3)
+ if(has(12)){
+  const angle=d?.[12]?.angle,sign=patientRight(t)?-1:1
+  const degrees=({Vertikalna:0,Mezioangularna:sign*35,Distoangularna:-sign*35,Horizontalna:sign*90,Invertirana:180})[angle]
+  const scale=degrees===undefined?0.75:Math.abs(degrees)===90?.51:degrees%180?.62:.8
+  art='<g transform="translate(22 39) rotate('+(degrees??0)+') scale('+scale+') translate(-22 -39)">'+art+'</g>'+line(12,'M4 72H40',3)
+ }
  if(has(1))art+=line(1,has(6)?'M11 14L33 38M33 14L11 38':'M6 17L38 64M38 17L6 64',4)
  if(has(0))art+=line(0,'M14 58L20 64L31 52',3.5)
  if(has(2))art=draw('M14 29C14 14 35 16 30 30Q29 33 22 38V43M22 52V53',colors[2],5)
@@ -210,7 +229,7 @@ function badges(){
 $('general').onclick=$('region').onchange=()=>select('')
 $('prev').onclick=()=>moveRegion(-1)
 $('next').onclick=()=>moveRegion(1)
-function update(tags,landmarks=record()?.landmarks||{},finding){
+function update(tags,landmarks=record()?.landmarks||{},finding,sites){
  const n=$('note').value,old=record()
  if(!n.trim()&&!tags.length&&!old?.dev&&!old?.lesions?.length&&!Object.keys(landmarks).length){if(old)rows.splice(rows.indexOf(old),1)}
  else if(old){
@@ -218,6 +237,11 @@ function update(tags,landmarks=record()?.landmarks||{},finding){
   Object.assign(old,{tags,n,landmarks})
  }
  else rows.push({key:key(),t:tooth,n,tags,landmarks})
+ if(record()&&(sites||record().sinusSites)){
+  const r=record()
+  r.sinusSites=Object.fromEntries(Object.entries(sites||r.sinusSites).filter(([k,a])=>tags.includes(k)&&a.length))
+  if(!Object.keys(r.sinusSites).length)delete r.sinusSites
+ }
  if(finding){
   const [id,values]=finding
   const details=record().details??={}
@@ -264,7 +288,7 @@ function options(){
    if(isMilk(tooth)&&[6,7,10,12].includes(i))return null
    btn.textContent=name
    if(tooth){
-    if(i===3||i===4)btn.dataset.surface=i
+    if(i>=3)btn.dataset.surface=i
     btn.dataset.code=codes[i]
     btn.style.setProperty('--ink',colors[i])
    }
@@ -282,7 +306,7 @@ function options(){
 }
 function desc(r,i){
  let name=r.t?'Zob '+r.t:r.key
- let detail=[r.t?r.tags.map(tag=>detailText(r,tag)).join(', '):r.tags?.join(', '),devText(r),...boneLines(r),...structures(r),r.n?.trim()].filter(Boolean).join(' — ')
+ let detail=[r.t?r.tags.map(tag=>detailText(r,tag)).join(', '):r.tags?.map(tag=>r.sinusSites?.[tag]?.length?tag+' ('+r.sinusSites[tag].join(', ')+')':tag).join(', '),devText(r),...boneLines(r),...structures(r),r.n?.trim()].filter(Boolean).join(' — ')
  return (i+1)+'. '+name+' · '+detail
 }
 let reportState=''
