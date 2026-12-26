@@ -20,12 +20,18 @@ function structures(r){
  return out
 }
 function setLandmark(k,v){
- const obj={...record()?.landmarks}
+ if(v&&+k>=4&&noRoot(String(part()<2?part()+1:jawSide(part()))+k))return
+ const before=record()?.landmarks||{},obj={...before}
  if(v)obj[k]=v;else delete obj[k]
  if(+k>=4)delete obj['root'+k]
  if(k==='fm'&&v==='Ni ocenljivo'){delete obj.site;delete obj.height}
  if(k==='site'&&v==='Ni ocenljivo')delete obj.height
  if(k==='canal'&&v==='Ni ocenljivo')for(const n of [8,7,6,5,4]){delete obj[n];delete obj['root'+n]}
+ const lost=Object.keys(before).filter(x=>x!==k&&!(x in obj))
+ if(lost.length&&!confirm('S spremembo bodo odstranjeni povezani vnosi ('+lost.map(x=>/^\d$/.test(x)?'zob '+jawSide(part())+x:x==='site'?'regija':x==='height'?'višina':'oznaka korenine').join(', ')+'). Nadaljujem?')){
+  $('lm'+k).value=before[k]||''
+  return
+ }
  update(record()?.tags||[],obj)
  $('lm'+k)?.focus({preventScroll:true})
 }
@@ -33,7 +39,7 @@ function landmarks(){
  const q=jawSide(part()),panel=$('landmarks'),a=record()?.landmarks||{}
  const sinus=part()===0||part()===1
  panel.hidden=!q&&!sinus
- const sig=JSON.stringify([part(),a,teeth.filter(noRoot)])
+ const sig=panel.hidden?'hidden':JSON.stringify([part(),a,teeth.filter(noRoot)])
  if(panel.dataset.sig===sig)return
  panel.dataset.sig=sig
  panel.replaceChildren()
@@ -90,13 +96,14 @@ function relationText(a,n){
  return a[n]+(a['root'+n]?.length?' ('+a['root'+n].join(', ')+')':'')
 }
 function saveRelation(t,value,roots){
+ if(value&&noRoot(t))return
  const k=fields[sideIndex[t[0]]],r=related(t),a={...r?.landmarks},n=t[1]
  if(value)a[n]=value;else delete a[n]
  if(value===course[0]&&roots?.length)a['root'+n]=roots
  else delete a['root'+n]
  if(r){
  r.landmarks=a
- if(!r.n.trim()&&!r.tags.length&&!Object.keys(a).length)rows.splice(rows.indexOf(r),1)
+ if(!r.n.trim()&&!r.tags.length&&!r.lesions?.length&&!Object.keys(a).length)rows.splice(rows.indexOf(r),1)
  }else if(value)rows.push({key:k,t:'',n:'',tags:[],landmarks:a})
  render()
 }
@@ -105,10 +112,15 @@ function noRoot(t){
 }
 function overlapEditor(){
  const el=$('relation'),t=tooth
- el.hidden=!t||+t[1]<4
+ const hidden=!t||+t[1]<4
+ const a=related(t)?.landmarks||{}
+ const signature=hidden?'hidden':JSON.stringify([t,a,!!noRoot(t)])
+ if(el.dataset.signature===signature)return
+ el.dataset.signature=signature
+ el.hidden=hidden
  el.replaceChildren()
- if(el.hidden)return
- const upper=+t<30,a=related(t)?.landmarks||{},n=t[1]
+ if(hidden)return
+ const upper=+t<30,n=t[1]
  const title=document.createElement('label')
  title.textContent=upper?'Korenine in dno maksilarnega sinusa':'Korenine in mandibularni kanal'
  const select=document.createElement('select')
@@ -117,7 +129,12 @@ function overlapEditor(){
  for(const item of upper?sinusRelation:course)select.add(new Option(item,item))
  select.value=a[n]||''
  select.disabled=!!noRoot(t)||a.canal==='Ni ocenljivo'
- select.onchange=()=>saveRelation(t,select.value)
+ select.onchange=()=>{
+  if(a['root'+n]?.length&&select.value!==a[n]&&!confirm('Odstranim tudi oznake posameznih korenin zoba '+t+'?')){
+   select.value=a[n];return
+  }
+  saveRelation(t,select.value)
+ }
  title.append(select);el.append(title)
  if(a[n]===course[0]){
  const names=upper&&n>=6?['Meziobukalna','Distobukalna','Palatinalna']:upper?['Bukalna','Palatinalna']:['Mezialna','Distalna']

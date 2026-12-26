@@ -1,4 +1,4 @@
-<!doctype html><html lang="sl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"><title>OrtoPan | Obrazec za pregled RTG</title>
+<!doctype html><html lang="sl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"><title>OrtoPan 2.4 | Obrazec za pregled RTG</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0d141e;color:#eef4fc;font:16px system-ui;--a:#65e4cc;--l:#2a3848;--m:#adbdcc}
 header,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -107,33 +107,152 @@ nav button{flex:1}
 #textPDF:disabled,#downloadPDF:disabled{opacity:.7;cursor:progress}
 #editor #pdfNotice{border-radius:10px;margin-bottom:12px;padding:12px;overflow-wrap:anywhere}
 #editor #pdfNotice .row{gap:6px}
+#overview{padding:16px 21px;background:#10232d;border-bottom:1px solid #26424d}
+#reviewPanel summary{cursor:pointer;font-size:16px;font-weight:650}
+#reviewPanel small{display:block;margin:7px 0 0}
+#reviewCount{margin-left:10px;font-variant-numeric:tabular-nums}
+#bar{width:26%;height:10px;float:right;margin-top:6px;accent-color:var(--a)}
+#checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;margin-top:8px}
+#checklist label{display:flex;align-items:center;gap:7px;color:#e5edf5;border-top:1px solid #263d49;min-height:44px;cursor:pointer}
+#checklist input{flex-shrink:0;width:17px;height:17px;margin:0;accent-color:var(--a)}
+#checklist small{margin:0 0 0 auto;font-size:12px}
+.done,#action{color:var(--a)}
+#issues,#conflict:not(:empty){white-space:pre-line;color:#ffda92;font-size:14px;line-height:1.55;border-left:3px solid #e8b764;padding:5px 10px;margin:10px 0 0;background:#302d27}
+#brushes{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 7px}
+#brushes button{font-size:13px;padding:8px 10px}
+#brushes .on{background:var(--a);color:#082825}
+#action{display:block;font-size:14px;min-height:23px;margin-bottom:8px}
+#grid.painting button{cursor:crosshair}
+@media(max-width:780px){#checklist{grid-template-columns:1fr}#overview{padding:12px}#brushes{flex-wrap:nowrap;overflow-x:auto;padding-bottom:5px}#brushes button{flex:none;min-height:42px}#brushes button:first-child{position:sticky;left:0;z-index:1;box-shadow:4px 0 6px #101c29}}
+#timing{gap:8px;margin:-5px 0 9px;font-size:13px;font-variant-numeric:tabular-nums}
+#timing button,#timing a{font-size:13px;color:var(--m);padding:5px 0}
+#timing a{text-underline-offset:3px}
+#issues:not([hidden]){margin:0 0 12px}
+#action{min-height:44px}
+.canalPreview{display:flex;align-items:center;gap:14px;padding:10px 12px;margin:10px 0 0;background:#0d1822;border-radius:10px}
+.canalPreview svg{width:62px;flex:none}
+#details .canalPreview small{font-size:14px;line-height:1.55}
+#caseData{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:17px 21px}
+#caseData label{display:block;min-width:0}
+#caseData input{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:44px;background:#0d1822;border:1px solid #3b5064;color:#eef4fc;color-scheme:dark;font:16px system-ui;padding:8px;border-radius:8px;margin-top:5px}
+#caseData input:focus{outline:2px solid var(--a);outline-offset:1px}
+#dateProblem{grid-column:1/-1}
+#caseSummary{display:block;overflow-wrap:anywhere;line-height:1.55;margin-top:10px;font-size:13px;color:var(--m)}
+@media(max-width:620px){#caseData{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px}#caseData label:first-child{grid-column:1/-1}#caseData input{padding:5px}}
+@media(max-width:365px){#caseData{grid-template-columns:minmax(0,1fr)}}
+#jointSection{border:0;padding-top:16px}
+#subnav{padding:14px 16px 0}
+#subnav button{font-size:14px;min-height:42px}
+.extraGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.extraGrid button{min-height:70px;padding:10px 6px;overflow-wrap:anywhere}
+.extraGrid button.on{border-color:var(--a)}
+.extraGrid small{display:block;color:var(--m);font-size:13px;font-weight:400;margin-top:3px}
+#jointButtons svg{display:block;width:min(100%,160px);margin:0 auto 6px}
+#jointButtons button:last-child{grid-column:1/-1}
+#neckNote{display:block;font-size:13px}
+@media(max-width:550px){nav button{font-size:13px}#subnav{padding:10px 8px 0;gap:5px}#subnav button{flex:1;padding:7px 4px;font-size:13px}#subnav #showJoints{flex:.55}#jointSection h2{font-size:17px}}
+#overview button:disabled{opacity:.45}
+#saveState{display:block;margin-bottom:10px}
+#checklist label:has(:disabled){color:#adbaca}
+#checklist small{overflow-wrap:anywhere}
+#bones{margin:18px 0;padding:14px;background:#0d1926;border:1px solid #35495e;border-radius:12px}
+#bones small{display:block;margin:6px 0 12px}
+#bones .row{gap:6px}
+#bones .row button{color:#7fe9d6;font-size:13px}
+#bones fieldset{margin:16px 0 0;padding:14px;border:1px solid #365166;border-radius:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+#bones legend{font-weight:600;color:#ffd392;padding:0 6px}
+#bones label{min-width:0;display:flex;flex-direction:column;justify-content:flex-end}
+#bones input,#bones select,#bones textarea{box-sizing:border-box;font:inherit;font-size:16px;color:#eef4fc;background:#182938;border:1px solid #385266;border-radius:8px;min-width:0;width:100%;margin:5px 0 0;padding:10px}
+#bones input[aria-invalid=true]{border-color:#ff8186}
+#bones .wide{grid-column:1/-1}
+#bones button.wide{justify-self:end;color:#ffb7b7}
+@media(max-width:620px){#bones fieldset{grid-template-columns:1fr;padding:10px}#bones{padding:10px}}
+#perioScroll{overflow-x:auto;margin:10px 0 6px}
+#perioGraph{min-width:730px}
+#perioGraph svg,.periodontalPrint svg{display:block;width:100%;height:auto;border-radius:10px}
+.periodontalPrint{break-inside:avoid;white-space:normal;margin:18px 0}
+.periodontalPrint b,.periodontalPrint small{color:#233645}
+#perioStatus{color:#89dfcb}
+#jawBlock{padding:14px 16px}
+#jawPanel summary{font-weight:650;font-size:17px;padding:0}
+#jawZoom{margin:12px 0;gap:6px}
+#jawZoom button{padding:7px 12px;font-size:13px;min-height:36px}
+#jawZoom button[aria-pressed=true]{background:#205250;color:#9af7e7;border-color:var(--a)}
+#jawScroll{overflow-x:auto;border-radius:12px;scrollbar-color:#466377 #101924}
+#jawView svg,.jawPrint svg{display:block;width:100%;height:auto}
+#jawView [data-jump]{cursor:pointer}
+#jawView [data-jump]:hover,#jawView [data-jump]:focus-visible,#jawView .active{filter:drop-shadow(0 0 5px #55efd8);outline:0}
+#jawView [data-jump]:focus-visible .target,#jawView .active .target{stroke:#65e4cc;stroke-width:2}
+#jawLegend{display:block;margin-top:8px;font-size:12px}
+.jawHint{display:none}@media(max-width:600px){.jawHint{display:block;color:var(--a);margin-top:5px}}#jawSelected{color:var(--a)}
+.jawPrint{break-inside:avoid;white-space:normal;margin:18px 0}
+.jawPrint b,.jawPrint small{color:#24394d}
+@media(max-width:600px){#jawBlock{padding:12px 8px}#jawZoom button{flex:1;padding:8px 4px;min-height:42px}#jawSelected{width:100%}}
 </style>
-<header><svg width="32" height="34" viewBox="0 0 32 34" fill="none" stroke="#65e4cc" stroke-width="2.4" stroke-linecap="round"><path d="M5 13Q1 0 16 5Q31 0 27 13M6 20Q11 42 13 25Q16 16 19 25Q22 42 26 20M2 16H30"/></svg><strong>Orto<em>Pan</em></strong><small class="push">Ročni pregled</small><div class="row pdfActions"><button id="printBtn">Natisni</button><button class="primary" id="downloadPDF">Prenesi PDF</button></div></header><div id="pdfNotice" role="status" hidden></div>
+<header><svg width="32" height="34" viewBox="0 0 32 34" fill="none" stroke="#65e4cc" stroke-width="2.4" stroke-linecap="round"><path d="M5 13Q1 0 16 5Q31 0 27 13M6 20Q11 42 13 25Q16 16 19 25Q22 42 26 20M2 16H30"/></svg><strong>Orto<em>Pan</em> 2.4</strong><small class="push">Testna različica</small><div class="row pdfActions"><button id="printBtn">Natisni</button><button class="primary" id="downloadPDF">Prenesi PDF</button></div></header><div id="pdfNotice" role="status" hidden></div>
 <main><article>
+<section id="caseData" aria-label="Podatki pregleda">
+<label>Številka kartoteke *<input type="text" required id="chartNumber" maxlength="48" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Vpiši številko"></label>
+<label>Datum analize *<input type="date" id="analysisDate" required autocomplete="off" aria-describedby="dateProblem"></label>
+<label>Datum posnetka *<input type="date" required id="scanDate" autocomplete="off" aria-describedby="dateProblem"></label>
+<small style="grid-column:1/-1">* Obvezno pred izvozom. Nepotrjen pregled se izvozi kot osnutek.</small><small hidden class="warn" role="alert" id="dateProblem"></small>
+</section>
+<section id="overview">
+<div id="timing" class="row"><button id="timerBtn" class="link">Začni merjenje</button><output id="elapsed" aria-live="off">00:00</output><button class="link" id="timerReset" hidden>Ponastavi</button><a class="push" href="validacija.html" target="_blank" rel="noopener">Preizkusi</a></div>
+<div class="row" style="margin:10px 0">
+<button id="undo" disabled>↶ Razveljavi</button><button id="redo" disabled>↷ Ponovi</button>
+<label><input type="checkbox" id="recover"> Obnovitev po osvežitvi</label></div>
+<small id="saveState" role="status">Vnosi so samo v pomnilniku. Za obnovitev v tem zavihku vključi začasno hrambo.</small>
+<details id="reviewPanel"><summary>Kontrolni seznam <b id="reviewCount">0 / 13</b><progress id="bar" max="13" value="0" aria-label="Potrjena področja"></progress></summary>
+<small>Za zobni status označi vseh 32 mest. Pri parnih strukturah vpiši obe strani ali izberi skupno oceno, kjer je na voljo. Periapikalna področja in druge najdbe potrdi po ročnem pregledu. Kljukica ne doda ugotovitve v izvid. Po spremembi povezanih vnosov področje znova potrdi.</small>
+<div id="checklist"></div></details></section>
+<section id="jawBlock"><details id="jawPanel" open>
+<summary>Panoramska shema</summary>
+<div class="row" id="jawZoom"><button data-zone="all" aria-pressed="true">Celota</button><button data-zone="right" aria-pressed="false">Desno</button><button data-zone="front" aria-pressed="false">Spredaj</button><button data-zone="left" aria-pressed="false">Levo</button><small id="jawSelected" role="status" class="push"></small></div>
+<div id="jawScroll"><div id="jawView"></div></div>
+<small id="jawLegend"></small><small class="jawHint">Za večji prikaz izberi področje in shemo premikaj s prstom.</small>
+</details></section>
 <nav><button id="teethTab">Zobje in splošno</button><button id="areaTab">Sinusa in čeljusti</button></nav>
+<div class="row" id="subnav" hidden><button id="showMap">Sinusa in čeljusti</button><button id="showJoints">TMS</button><button id="showNeck">Nos in vrat</button></div>
+<section id="jointSection" hidden>
+<h2 style="margin:0">Temporomandibularna sklepa</h2>
+<small>Izberi stran pacienta. Shema je orientacijska. Opiši samo prikazane kostne strukture.</small>
+<div id="jointButtons" class="extraGrid"></div>
+</section>
 <section id="anatomy" hidden>
+<div id="mapPane">
 <div class="row"><h2 style="margin:0">Sinusa in čeljusti</h2><small id="areaCount" class="push"></small></div>
 <div class="row"><small>Desno</small><small class="push">Levo</small></div>
 <svg id="map" viewBox="0 0 640 305" aria-label="Izberi področje na shemi"></svg>
-<small id="mapKey">– Brez vnosa　✓ Brez posebnosti　● Zapis　? Ni ocenljivo</small>
-<div id="areaButtons"></div></section>
+<small id="mapKey">– Brez vnosa　✓ Brez posebnosti　● Zapis　K × n Kostne spremembe　? Ni ocenljivo</small>
+<div id="areaButtons"></div></div>
+<div id="adjacent" hidden>
+<h2 style="margin:0">Nos in vrat</h2>
+<div id="extraButtons" class="extraGrid"></div>
+<small id="neckNote">Opiši le prikazane strukture. Pri vratnih žilah beleži kalcinacije v projekciji karotidnih bifurkacij. Iz ortopana ni mogoče oceniti stopnje zožitve žil.</small>
+</div></section>
 <section id="dentition">
 <div class="row"><h2 style="margin:0">Zobni status</h2><small class="push" id="amount"></small></div>
+<div class="row"><button id="perioEdit" class="link">Alveolarna kost · skupna ocena</button><small id="perioStatus"></small></div>
+<details id="perioPanel"><summary>Parodontalna shema obeh čeljusti</summary>
+<div id="perioScroll"><div id="perioGraph"></div></div><small id="perioLegend"></small></details>
+<div id="brushes"  role="group" aria-label="Izberi oznako in jo uporabi na več zobeh"></div>
+<small id="action" role="status"></small>
 <div class="row"><small>Desno</small><small class="push">Levo</small></div><div id="scroll"><div id="grid"></div></div>
-<div class="row"><small>Siv zob je brez vnosa.</small><button class="link" id="compact" aria-pressed="false">Celotna shema</button><button class="push" id="general">Splošno</button></div><details><summary>Legenda oznak</summary><div id="legend" class="legend"></div><small>Oznake prikazujejo vrsto ugotovitve. Natančno lego opiši v besedilu.</small></details></section>
-<section id="formBox"><div class="row"><b id="selected"></b><button class="link push" id="prev">Prejšnji</button><button class="link" id="next">Naslednji</button></div>
+<div class="row"><small>Siv zob je brez vnosa.</small><button class="link" id="compact" aria-pressed="false">Celotna shema</button><button class="push" id="general">Splošno</button></div><details><summary>Legenda oznak</summary><div id="legend" class="legend"></div><small>Pri izgubi kosti črti kažeta vneseno višino, vprašaj neocenljivo stran in puščica vnos brez odstotkov. E s številko označuje število izbranih kanalov. Črte so shematske in ne prikazujejo dolžine polnitve. Natančno lego opiši v besedilu.</small></details></section>
+<section id="formBox"><div role="status" id="issues" hidden></div><div class="row"><button id="backJaw" class="link">↑ Shema</button><b tabindex="-1" id="selected"></b><button class="link push" id="prev">Prejšnji</button><button class="link" id="next">Naslednji</button></div>
 <div id="regions"><label for="region">Področje pregleda</label><select id="region"></select></div>
-<div id="options"></div><div id="details"></div><div id="relation" hidden></div><div id="landmarks" hidden></div>
+<div id="options"></div><div role="alert" id="conflict"></div><div id="details"></div><div id="relation" hidden></div><div id="bones" hidden></div><div id="landmarks" hidden></div>
 <label for="note" id="noteLabel">Opis</label><textarea spellcheck="false" autocomplete="off" rows="3" placeholder="Opiši mesto, obseg ali druge posebnosti …" id="note"></textarea>
 <div class="row"><small id="saved" role="status"></small><button id="erase" class="link push">Počisti vnos</button></div></section>
-</article><aside><section><div class="row"><h2 style="margin:0">Izvid <em id="count"></em></h2><button id="copy" class="push link">Kopiraj izvid</button></div><small role="status" id="hint"></small><div id="modes" class="row"><button id="professional">Strokovni zapis</button><button id="numbered">Seznam</button></div>
+</article><aside><section><div class="row"><h2 style="margin:0">Izvid <em id="count"></em></h2><button id="copy" class="push link">Kopiraj izvid</button></div><small id="caseSummary"></small><small role="status" id="hint"></small><div id="modes" class="row"><button id="professional">Strokovni zapis</button><button id="numbered">Seznam</button></div>
 <div id="editor"><label for="draft">Besedilo za kopiranje, tisk in PDF</label>
 <textarea spellcheck="false" autocomplete="off" id="draft" rows="10" placeholder="Izberi ugotovitve. Tu se bo sestavil izvid, ki ga lahko urediš."></textarea>
 <button type="button" class="primary" id="textPDF">PDF samo z besedilom</button>
 <small id="textState" role="status"></small>
-<div id="changes" hidden><label for="fresh">Nov predlog iz vnosov</label><textarea spellcheck="false" autocomplete="off" id="fresh" readonly rows="6"></textarea><button id="keepText">Preveril sem svoj zapis, obdrži ga</button></div>
+<div id="changes" hidden><label for="fresh">Primerjaj z izvirnikom iz vnosov</label><textarea spellcheck="false" autocomplete="off" id="fresh" readonly rows="6"></textarea><button id="keepText">Preveril sem svoj zapis, obdrži ga</button></div>
 <button class="link" id="resetText">Ponovno sestavi iz vnosov</button>
 <small class="noteText">Popravki besedila ne spremenijo shem. Pred izvozom preveri skladnost.</small>
 <h3>Posamezni vnosi</h3></div><div id="list"></div></section>
-<section><small>Osvežitev ali zaprtje zavihka izbriše vnose. Pred zaključkom kopiraj izvid ali ga shrani kot PDF.</small><br><button class="link" id="newCase">Nov pregled</button></section></aside></main>
-<div id="report"></div><script src="landmarks.js"></script><script src="anatomy.js"></script><script src="details.js?v=13"></script><script src="narrative.js?v=17"></script><script src="app.js?v=14"></script><script src="pdf.js?v=15"></script></html>
+<section><small>Nov pregled izbriše vnose, začasno kopijo in zgodovino. Pred zaključkom kopiraj izvid ali ga shrani kot PDF.</small><br><button class="link" id="newCase">Nov pregled</button></section></aside></main>
+<div id="report"></div><script src="landmarks.js?v=31"></script><script src="anatomy.js?v=31"></script><script src="details.js?v=31"></script><script src="narrative.js?v=31"></script><script src="workflow.js?v=31"></script><script src="app.js?v=31"></script><script src="pdf.js?v=31"></script></html>

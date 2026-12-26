@@ -5,15 +5,21 @@ function pdfSnapshot(){
   const ids=btn.dataset.marks.split(',').filter(Boolean).map(Number)
   ids.forEach(id=>used.add(id))
   const x=12+(i%16)*59,y=i<16?7:145
+  const count=rows.find(r=>r.t===teeth[i])?.details?.[8]?.channels?.length
   const label=i<16?126:164,top=i<16?14:180
   return '<rect x="'+x+'" y="'+y+'" width="56" height="130" rx="6" fill="#203246"/>'+
    symbol(teeth[i],ids,rows.find(r=>r.t===teeth[i])?.details).replace('<svg ','<svg x="'+(x+3)+'" y="'+top+'" width="50" height="90" ')+
+   (count?'<text x="'+(x+46)+'" y="'+(i<16?22:269)+'" fill="#ffb182" font-size="12">E'+count+'</text>':'')+
    '<text x="'+(x+28)+'" y="'+label+'" fill="'+(ids.length?'#65e4cc':'#d3e2ef')+'" font-size="21">'+teeth[i]+'</text>'
  })
  if(rows.some(r=>r.t)||used.size){
-  const key=[...used].sort((a,b)=>a-b).map(i=>codes[i]+' '+names[i]).join('   ·   ')
+  let key=[...used].sort((a,b)=>a-b).map(i=>codes[i]+' '+names[i]).join('   ·   ')
+  if(rows.some(r=>r.details?.[8]?.channels?.length))key+='   ·   E s številko – število označenih kanalov. Črte ne prikazujejo dolžine polnitve.'
   figures.push(['Zobni status','<svg viewBox="0 0 966 282" text-anchor="middle" font-family="sans-serif">'+cells.join('')+'</svg>',key||'Oznake zob po sistemu FDI.'])
  }
+ figures.push(overviewFigure())
+ const perio=periodontalFigure()
+ if(perio)figures.push(perio)
  if(rows.some(r=>fields.includes(r.key))){
   const map=$('map').cloneNode(true)
   for(const g of map.querySelectorAll('g')){
@@ -21,17 +27,19 @@ function pdfSnapshot(){
    g.querySelector('path').setAttribute('fill',fill)
    g.querySelector('path').setAttribute('stroke','#8daec5')
    for(const txt of g.querySelectorAll('text')){
-    txt.setAttribute('fill','#ffffff');txt.setAttribute('text-anchor','middle');txt.setAttribute('font-family','sans-serif');txt.setAttribute('font-size','16')
+    txt.setAttribute('fill','#ffffff');txt.setAttribute('text-anchor','middle');txt.setAttribute('font-family','sans-serif');txt.setAttribute('font-size',txt.textContent.length>12?'12':'16')
    }
   }
-  figures.push(['Maksilarna sinusa in čeljustni kosti',map.outerHTML,'– brez vnosa   ·   ✓ brez posebnosti   ·   ● zapis   ·   ? ni ocenljivo   ·   Številke označujejo zobe s prekrivanjem.'])
+  figures.push(['Maksilarna sinusa in čeljustni kosti',map.outerHTML,'– brez vnosa   ·   ✓ brez posebnosti   ·   ● zapis   ·   ? ni ocenljivo   ·   K × n označuje število kostnih sprememb. Druge številke označujejo zobe s prekrivanjem.'])
  }
  for(const r of rows){
   if(!structures(r).length)continue
   const i=fields.indexOf(r.key)
   figures.push([r.key,i<2?sinusDrawing(i+1,r.landmarks):jawDrawing(jawSide(i),r.landmarks),i<2?sinusNote:schemeNote])
  }
- return {figures,entries:exportLines(),prose:textMode,date:new Date()}
+ const joint=jointFigure()
+ if(joint)figures.push(joint)
+ return {figures,entries:exportLines(),prose:textMode,meta:caseData()}
 }
 async function pdfImage(svg){
  const [,w,h]=svg.match(/viewBox="0 0 (\d+) (\d+)"/)
@@ -52,7 +60,7 @@ async function pdfImage(svg){
  canvas.width=canvas.height=1
  return {data,ratio:height/width}
 }
-async function buildReport({entries,figures,date,prose}){
+async function buildReport({entries,figures,meta,prose}){
  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true,putOnlyUsedFonts:true})
  doc.addFileToVFS('Report.ttf',reportFont)
  doc.addFont('Report.ttf','Report','normal')
@@ -65,8 +73,14 @@ async function buildReport({entries,figures,date,prose}){
  function page(){
   if(y)doc.addPage()
   write('OrtoPan',16,18,19,'#08645e')
-  write('RTG izvid   /   '+date.toLocaleDateString('sl-SI'),194,18,10,'#486172','right')
-  doc.setDrawColor('#9cbdbd');doc.line(16,23,194,23);y=33
+  write(reportTitle(),194,18,10,'#486172','right')
+  doc.setDrawColor('#9cbdbd');doc.line(16,23,194,23);y=30
+  if(meta.chart){
+   for(const line of lines('Številka kartoteke: '+meta.chart,10)){write(line,16,y,10);y+=6}
+  }
+  write('Datum analize: '+formatDay(meta.analysis),16,y,10,'#486172')
+  if(meta.scan)write('Datum posnetka: '+formatDay(meta.scan),194,y,10,'#486172','right')
+  y+=11
  }
  const ensure=h=>{if(y+h>277)page()}
  function lines(txt,size){doc.setFontSize(size);return doc.splitTextToSize(txt,175)}
@@ -74,7 +88,7 @@ async function buildReport({entries,figures,date,prose}){
  if(!prose){write('Ugotovitve',16,y,14,'#08645e');y+=9}
  for(const entry of entries){
   if(!entry.trim()){y+=1;continue}
-  if(prose&&['Kakovost posnetka','Splošne ugotovitve','Zgornja čeljust','Spodnja čeljust','Alveolarna kost','Čeljustni kosti','Maksilarna sinusa','Čeljustna sklepa','Zaključek'].includes(entry.trim())){
+  if(prose&&['Kakovost posnetka','Splošne ugotovitve','Zgornja čeljust','Spodnja čeljust','Alveolarna kost','Parodontalni status','Čeljustni kosti','Maksilarna sinusa','Čeljustna sklepa',...extraHeading,'Zaključek'].includes(entry.trim())){
    ensure(24);write(entry.trim(),16,y,13,'#08645e');y+=8;continue
   }
   const text=lines(entry.normalize('NFC').replace(/\r\n?/g,'\n'),10.5)
@@ -132,9 +146,9 @@ function clearPDF(){
  pdfURL=null;$('pdfNotice').replaceChildren();$('pdfNotice').hidden=true
  }
 }
-function presentReport(blob,date,plain){
+function presentReport(blob,analysis,plain){
  const box=$('pdfNotice')
- const filename='OrtoPan-'+[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')+(plain?'-besedilo':'')+'.pdf'
+ const filename='OrtoPan-'+analysis+(plain?'-besedilo':'')+'.pdf'
  const heading=document.createElement('strong'),actions=document.createElement('div'),tip=document.createElement('div')
  heading.textContent=plain?'PDF brez shem je pripravljen.':'PDF je pripravljen.'
  actions.className='row'
@@ -166,7 +180,7 @@ function presentReport(blob,date,plain){
 }
 async function prepareReport(plain=false){
  if($('downloadPDF').disabled||!ready())return
- if(cachedPDF&&cachedPDF.plain===plain&&cachedPDF.date.toDateString()===new Date().toDateString()){
+ if(cachedPDF&&cachedPDF.plain===plain&&cachedPDF.signature===JSON.stringify(caseData())){
   if(appleMobile)$('pdfNotice').scrollIntoView?.({block:'nearest'})
   else $('savePDF').click()
   return
@@ -182,11 +196,11 @@ async function prepareReport(plain=false){
  try{
   await loadPDFTools()
   if(id!==revision)return
-  const snapshot=plain?{entries:exportLines(),prose:textMode,date:new Date(),figures:[]}:pdfSnapshot()
+  const snapshot=plain?{entries:exportLines(),prose:textMode,meta:caseData(),figures:[]}:pdfSnapshot()
   const file=await buildReport(snapshot)
   if(id===revision){
-   presentReport(file,snapshot.date,plain)
-   cachedPDF={date:snapshot.date,plain}
+   presentReport(file,snapshot.meta.analysis,plain)
+   cachedPDF={signature:JSON.stringify(snapshot.meta),plain}
   }
  }catch(e){
   if(id!==revision)return

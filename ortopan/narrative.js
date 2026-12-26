@@ -26,8 +26,9 @@ const narrative=(()=>{
    groups.get(k).canals.push(c)
   }
   for(const {l,h,canals} of groups.values()){
-   const c=canals[0],n=canals.length
-   const where=c==='Skupaj'?'':c==='En kanal'?'V enem kanalu ':c==='Drugi'?'V drugem kanalu ':'V '+(n===1?'kanalu ':'kanalih ')+join(canals)+' '
+   const locations=canals.map(c=>canalNames[c]?.[1])
+   if(canals[0]==='MB1'&&canals[1]==='MB2')locations.splice(0,2,'prvem in drugem meziobukalnem')
+   const where=canals[0]==='Skupaj'?'':'V '+join(locations)+' kanalu '
    const adj=h&&h!==unknown?low(h):''
    let s=''
    if(l==='Brez vidne polnitve')s=where+'polnitev ni vidna'
@@ -41,7 +42,10 @@ const narrative=(()=>{
    if(h===unknown)unclear.push('homogenosti')
    if(unclear.length)list.push('Ocena '+join(unclear)+' polnitve '+(where?low(where):'')+'ni mogoča')
   }
-  if(unspecified.length)list.push('Označen'+(unspecified.length===1?' je kanal ':unspecified.length===2?'a sta kanala ':'i so kanali ')+join(unspecified.map(x=>x==='En kanal'?'(en kanal)':x==='Drugi'?'(drug kanal)':x)))
+  if(unspecified.length){
+   const count=unspecified.length
+   list.push((count===1?'Označen je ':count===2?'Označena sta ':'Označeni so ')+join(unspecified.map(c=>canalName(c))))
+  }
   for(const x of v.extra||[])list.push(x.startsWith('Sum')?'Obstaja '+low(x):'Viden je '+low(x))
   return phrase(list)
  }
@@ -96,10 +100,31 @@ const narrative=(()=>{
   if(has(10)){
    const v=take(10)
    const shape=v.shape&&v.shape!==unknown?low(v.shape)+' ':''
-   let lead='Ob zobu '+t+' je vidna '+shape+'izguba alveolarne kosti'
-   const amount=loss(v)
-   if(amount.startsWith('Ocenjena'))lead+=', ki po oceni znaša '+amount.split(' znaša ')[1]
-   text.push(lead,amount&&!amount.startsWith('Ocenjena')&&amount,v.shape===unknown&&'Vzorca izgube kosti ni mogoče oceniti',v.defect&&(v.defect===unknown?'Vertikalnega defekta ni mogoče oceniti':'Vertikalni defekt je viden '+low(v.defect)))
+   const bothZero=v.mes==='0 %'&&v.dist==='0 %'
+   const bothUnknown=v.mes===unknown&&v.dist===unknown
+   const estimates=[v.mes,v.dist].filter(Boolean)
+   if(estimates.length&&estimates.every(x=>x===unknown||x==='0 %')){
+    if(bothZero)text.push('Ob zobu '+t+' je ocenjena izguba alveolarne kosti mezialno in distalno 0 %')
+    else if(bothUnknown)text.push('Ob zobu '+t+' izgube alveolarne kosti mezialno in distalno ni mogoče oceniti')
+    else text.push('Zob '+t+' – '+low(loss(v)))
+    if(shape)text.push('Označeni vzorec izgube kosti – '+shape.trim().replace(/a$/,'i'))
+   }
+   else{
+    const amount=loss(v)
+    const lead='Ob zobu '+t+' je vidna '+shape+'izguba alveolarne kosti'
+    text.push(amount.startsWith('Ocenjena')?lead+amount.replace('Ocenjena izguba alveolarne kosti znaša',', ki po oceni znaša'):phrase([lead,amount]))
+   }
+   text.push(v.shape===unknown&&'Vzorca izgube kosti ni mogoče oceniti',v.defect&&(v.defect===unknown?'Vertikalnega defekta ni mogoče oceniti':'Vertikalni defekt je viden '+low(v.defect)))
+  }
+  if(has(10)){
+   const v=d[10]||{}
+   for(const [k,side] of [['depthM','mezialno'],['depthD','distalno']]){
+    if(v[k])text.push(v[k]===unknown?'Globine defekta '+side+' ni mogoče oceniti':'Ocenjena globina defekta '+side+' znaša '+v[k].replace('> ','več kot '))
+   }
+  }
+  if(has(16)){
+   const sites=take(16).location||[]
+   text.push('Ob zobu '+t+' so '+(sites.length?join(sites.map(low))+' ':'')+'vidne mineralizirane obloge')
   }
   if(has(12)){
    const v=take(12),angle=v.angle&&v.angle!==unknown&&v.angle!=='Druga'?low(v.angle).slice(0,-1)+'o ':''
@@ -180,11 +205,14 @@ const narrative=(()=>{
   return phrase(out)
  }
  function region(r){
+  if(extras.includes(r.key))return extraNarrative(r)
   const i=fields.indexOf(r.key),out=[]
   const name=i<0?r.key:i<2?r.key:(i<5?'Zgornja':'Spodnja')+' čeljust '+['desno','spredaj','levo'][(i-2)%3]
   if(r.tags.length){
    const first=r.tags[0],plural=['Čeljustnici','Maksilarna sinusa','Čeljustna sklepa'].includes(name)
-   if(first==='Brez posebnosti')out.push(['Splošno','Zaključek'].includes(name)?'Brez posebnosti':name+(plural?' sta':' je')+' brez posebnosti')
+   if(r.key===regions[2]&&first.includes('izguba kosti'))out.push('Prisotna je '+low(first.replace('izguba kosti','izguba alveolarne kosti')))
+   else if(r.key===regions[2]&&first.startsWith('Razširjenosti'))out.push('Razširjenosti izgube alveolarne kosti ni mogoče oceniti')
+   else if(first==='Brez posebnosti')out.push(['Splošno','Zaključek'].includes(name)?'Brez posebnosti':name+(plural?' sta':' je')+' brez posebnosti')
    else if(first===unknown)out.push(name+' – področja ni mogoče oceniti')
    else if(r.key==='Kakovost posnetka')out.push('Kakovost posnetka je '+low(first))
    else{
@@ -197,7 +225,7 @@ const narrative=(()=>{
   }
   out.push(anatomy(r,i))
   if(r.n.trim())out.push(i>=0?name+' – '+r.n.trim():r.n.trim())
-  return phrase(out)
+  return [phrase(out),...boneLines(r)].filter(Boolean).join('\n')
  }
  function compose(){
   const blocks=[]
@@ -211,6 +239,8 @@ const narrative=(()=>{
   }
   areas('Kakovost posnetka',[regions[1]])
   areas('Splošne ugotovitve',[regions[0]])
+  const perioTags=[choices[10],choices[11],choices[16]]
+  const perioRows=rows.filter(r=>r.t&&r.tags.some(tag=>perioTags.includes(tag)))
   for(const maxilla of [true,false]){
    const records=teeth.map(t=>rows.find(r=>r.t===t)).filter(r=>r&&(+r.t<30)===maxilla)
    const lines=[]
@@ -222,16 +252,53 @@ const narrative=(()=>{
     const subject=['Zob ','Zoba ','Zobje '][n]+join(ts)
     lines.push(end(tag==='Manjka'?subject+[' manjka',' manjkata',' manjkajo'][n]:tag==='Ni ocenljivo'?['Zoba ','Zob ','Zob '][n]+join(ts)+' ni mogoče oceniti':subject+[' je',' sta',' so'][n]+' brez posebnosti'))
    }
-   for(const r of records){
+   const groups=new Map()
+   for(const source of records){
+    const r={...source,tags:source.tags.filter(tag=>!perioTags.includes(tag))}
+    if(!r.tags.length&&!r.n.trim())continue
     if(!r.n.trim()&&r.tags.length===1&&simple.includes(r.tags[0]))continue
-    lines.push(toothText(r))
+    const ids=r.tags.map(x=>choices.indexOf(x)).sort((a,b)=>a-b)
+    const groupable=!r.n.trim()&&!Object.keys(r.details||{}).length&&ids.length&&ids.every(i=>[3,4,5,7,8].includes(i))
+    const key=groupable?ids.join(','):'tooth'+r.t
+    if(!groups.has(key))groups.set(key,{ids,items:[]})
+    groups.get(key).items.push(r)
+   }
+   for(const {ids,items} of groups.values()){
+    if(items.length===1){lines.push(toothText(items[0]));continue}
+    const two=items.length===2,ts=join(items.map(r=>r.t).sort())
+    const subject=(two?'Zoba ':'Zobje ')+ts
+    const verbs=[]
+    if(ids.includes(8))verbs.push(two?'sta endodontsko zdravljena':'so endodontsko zdravljeni')
+    if(ids.includes(4))verbs.push(two?'imata zalivki':'imajo zalivke')
+    if(ids.includes(5))verbs.push(two?'sta oskrbljena s prevlekama':'so oskrbljeni s prevlekami')
+    if(ids.includes(7))lines.push(end('V regijah '+ts+(two?' sta vidna implantata':' so vidni implantati')+(ids.includes(5)?two?' s prevlekama':' s prevlekami':'')))
+    else if(verbs.length)lines.push(end(subject+' '+join(verbs)))
+    if(ids.includes(3))lines.push(end('Pri zobeh '+ts+' je prisoten sum na karies'))
    }
    add(maxilla?'Zgornja čeljust':'Spodnja čeljust',lines)
   }
-  areas('Alveolarna kost',[regions[2]])
+  const summary=[]
+  const overall=rows.find(r=>r.key===regions[2])
+  if(overall)summary.push(region(overall))
+  for(const q of ['1','2','4','3']){
+   const parts=new Map()
+   for(const r of perioRows.filter(r=>r.t[0]===q).sort((a,b)=>a.t-b.t)){
+    for(const tag of perioTags.filter(tag=>r.tags.includes(tag))){
+     const sentence=toothText({...r,t:'FDI',n:'',tags:[tag]})
+     if(!parts.has(sentence))parts.set(sentence,[])
+     parts.get(sentence).push(r.t)
+    }
+   }
+   for(const [sentence,ids] of parts){
+    const template=ids.length===1?sentence:sentence.replace('Ob zobu FDI','Ob zobeh FDI').replace('furkaciji zoba FDI','furkacijah zob FDI').replace('Regija FDI','Regije FDI').replace('Zob FDI','Zobje FDI')
+    summary.push(template.replace('FDI',join(ids)))
+   }
+  }
+  add('Parodontalni status',summary)
   areas('Čeljustni kosti',[regions[5],...fields.slice(2)])
   areas('Maksilarna sinusa',[regions[3],fields[0],fields[1]])
-  areas('Čeljustna sklepa',[regions[4]])
+  extraHeading.forEach((name,i)=>areas(name,otherRegions.slice(i*2,i*2+2)))
+  areas('Čeljustna sklepa',jointKeys)
   areas('Zaključek',[regions[6]])
   return blocks.join('\n\n')
  }
@@ -246,8 +313,10 @@ function refreshProse(){
   sourceVersion=reportState
  }
  const stale=written&&sourceVersion!==reportState
- $('changes').hidden=!stale
- $('fresh').textContent=stale?narrative():''
+ const differs=written&&$('draft').value!==narrative()
+ $('changes').hidden=!stale&&!differs
+ $('keepText').hidden=!stale
+ $('fresh').value=stale||differs?narrative():''
  $('resetText').hidden=!written
  $('textState').textContent=stale?'Vnosi so se spremenili. Primerjaj besedili.':written?'Ročno urejen zapis':'Besedilo se sproti posodablja iz vnosov.'
  $('textState').classList.toggle('warn',stale)
@@ -272,21 +341,21 @@ function setupProse(){
  $('draft').oninput=()=>{
   written=true
   clearTextExport()
-  refreshProse()
+  refreshProse();remember("draft")
  }
  $('resetText').onclick=()=>{
   if(!confirm('Ročne popravke zamenjam z novim besedilom iz trenutnih vnosov?'))return
-  written=false;refreshProse();clearTextExport()
+  written=false;refreshProse();clearTextExport();remember()
  }
  $('keepText').onclick=()=>{
-  sourceVersion=reportState;refreshProse();clearTextExport()
+  sourceVersion=reportState;refreshProse();clearTextExport();remember()
  }
  useProse(true)
 }
 function exportLines(){return textMode?$('draft').value.trim().split(/\n/):rows.map(desc)}
 function canExport(){
  if(textMode&&written&&reportState!==sourceVersion){
-  $('changes').scrollIntoView({block:'center'})
+  $('changes').scrollIntoView?.({block:'center'})
   alert('Vnosi so se spremenili. Preveri ročni zapis in ga potrdi ali ponovno sestavi.')
   return false
  }
