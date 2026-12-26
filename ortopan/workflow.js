@@ -184,9 +184,9 @@ function syncReview(){
   $('issues').hidden=!message
  }
 }
-function checkExport(){
+function checkExport(notify=message=>alert(message),approve){
  const {warn,errors}=warningsFor(rows)
- if(errors.length){alert(errors.join('\n'));return false}
+ if(errors.length){notify(errors.join('\n'));return false}
  const missing=sections.filter((s,i)=>!confirmed.has(i))
  if(missing.length)warn.unshift('Nepotrjena področja – '+missing.join(', ')+'.')
  if(textMode&&written&&$('draft').value!==narrative()){
@@ -197,6 +197,7 @@ function checkExport(){
   if(numbers($('draft').value)!==numbers(narrative()))warn.push('Številke ali meritve v urejenem besedilu se razlikujejo od vnosov. Primerjaj izvid in shemo.')
  }
  if(missing.length)warn.unshift('Izvoz bo označen kot OSNUTEK.')
+ if(approve&&warn.length)return approve(warn,missing.length>0)
  return !warn.length||confirm(warn.join('\n')+'\n\nKljub opozorilom nadaljujem z izvozom?')
 }
 

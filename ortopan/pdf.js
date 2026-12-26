@@ -190,19 +190,65 @@ function presentReport(blob,analysis,plain){
  tip.textContent=appleMobile?(payload?'Izberi »Deli PDF«, nato »Shrani v Datoteke«.':'Izberi »Odpri PDF«, nato v predogledu »Deli« in »Shrani v Datoteke«.'):filename
  if(!appleMobile)download.click()
 }
-async function prepareReport(plain=false){
- if($('downloadPDF').disabled||!ready())return
- if(cachedPDF&&cachedPDF.plain===plain&&cachedPDF.signature===JSON.stringify(caseData())){
-  if(appleMobile)$('pdfNotice').scrollIntoView?.({block:'nearest'})
-  else $('savePDF').click()
+function placePDFNotice(plain){
+ const box=$('pdfNotice')
+ if(plain&&textMode)$('textPDF').after(box)
+ else document.querySelector('header').after(box)
+ return box
+}
+function showPDFReview(plain,messages,draft,signature){
+ clearPDF()
+ const id=revision,box=placePDFNotice(plain)
+ const title=document.createElement('strong'),actions=document.createElement('div')
+ title.textContent=signature?'Pred izvozom preveri opozorila':'Izvoz PDF ni mogoč'
+ actions.className='row'
+ const back=document.createElement('button')
+ back.textContent='Nadaljuj pregled'
+ back.onclick=()=>{
+  clearPDF()
+  const target=draft?$('reviewPanel'):$(plain?'textPDF':'downloadPDF')
+  if(draft)target.open=true
+  target.scrollIntoView?.({block:'center'})
+  ;(draft?target.querySelector('summary'):target).focus({preventScroll:true})
+ }
+ if(signature){
+  const next=document.createElement('button')
+  next.id='confirmPDF';next.className='primary'
+  next.textContent=draft?'Izvozi kot osnutek':'Izvozi PDF'
+  next.onclick=()=>{if(id===revision)return prepareReport(plain,signature)}
+  actions.append(next)
+ }
+ actions.append(back)
+ box.replaceChildren(title)
+ for(const message of messages){
+  const line=document.createElement('div')
+  line.textContent=message
+  box.append(line)
+ }
+ box.append(actions)
+ box.hidden=false
+ box.scrollIntoView?.({block:'center'})
+}
+async function prepareReport(plain=false,approval=null){
+ if($('downloadPDF').disabled)return
+ const reuse=cachedPDF&&cachedPDF.plain===plain&&cachedPDF.signature===JSON.stringify(caseData())
+ const ok=ready(message=>showPDFReview(plain,message.split('\n')), (warnings,draft)=>{
+  const signature=JSON.stringify([plain,warnings])
+  if(reuse||approval===signature)return true
+  showPDFReview(plain,warnings,draft,signature)
+  return false
+ })
+ if(!ok)return
+ if(reuse){
+  $('pdfNotice').scrollIntoView?.({block:'nearest'})
+  if(!appleMobile)$('savePDF').click()
   return
  }
  clearPDF()
  const id=revision,btn=$('downloadPDF'),box=$('pdfNotice'),textButton=$('textPDF')
  const inline=plain&&textMode
  const trigger=inline?textButton:btn
- if(inline)textButton.after(box)
- else document.querySelector('header').after(box)
+ placePDFNotice(plain)
  btn.disabled=textButton.disabled=true;trigger.textContent='Pripravljam …'
  box.hidden=false;box.textContent='Pripravljam izvid …'
  try{
@@ -226,7 +272,7 @@ async function prepareReport(plain=false){
  }finally{
   btn.disabled=textButton.disabled=false
   btn.textContent=pdfLabel;textButton.textContent='PDF samo z besedilom'
-  if(inline&&revision===id&&!box.hidden)box.scrollIntoView?.({block:'nearest'})
+  if(revision===id&&!box.hidden)box.scrollIntoView?.({block:'nearest'})
  }
 }
 $('downloadPDF').onclick=()=>prepareReport()

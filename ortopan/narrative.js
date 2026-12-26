@@ -359,12 +359,12 @@ function setupProse(){
  useProse(true)
 }
 function exportLines(){return textMode?$('draft').value.trim().split(/\n/):rows.map(desc)}
-function canExport(){
+function canExport(notify=message=>alert(message)){
  if(textMode&&written&&reportState!==sourceVersion){
   $('changes').scrollIntoView?.({block:'center'})
-  alert('Vnosi so se spremenili. Preveri ročni zapis in ga potrdi ali ponovno sestavi.')
+  notify('Vnosi so se spremenili. Preveri ročni zapis in ga potrdi ali ponovno sestavi.')
   return false
  }
- if(textMode&&!$('draft').value.trim()){alert('Besedilo izvida je prazno.');return false}
+ if(textMode&&!$('draft').value.trim()){notify('Besedilo izvida je prazno.');return false}
  return true
 }

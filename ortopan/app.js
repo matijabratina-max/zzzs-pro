@@ -387,7 +387,15 @@ $('newCase').onclick=()=>{
 }
 function reportTitle(){return confirmed.size===sections.length?'RTG izvid':'OSNUTEK · RTG izvid'}
 function summary(){return [reportTitle()+' · ROČNI PREGLED',...caseLines(),'',...exportLines()].join('\n')}
-function ready(){if(!checkDates(true)){$('dateProblem').scrollIntoView?.({block:'center'});return false}if(!rows.length&&!(textMode&&written)){alert('Dodaj vsaj en zapis.');return false}return canExport()&&checkExport()}
+function ready(notify=message=>alert(message),approve){
+ if(!checkDates(true)){
+  if(approve)notify($('dateProblem').textContent)
+  else $('dateProblem').scrollIntoView?.({block:'center'})
+  return false
+ }
+ if(!rows.length&&!(textMode&&written)){notify('Dodaj vsaj en zapis.');return false}
+ return canExport(notify)&&checkExport(notify,approve)
+}
 $('copy').onclick=async()=>{
  if(!ready())return
  try{await navigator.clipboard.writeText(summary());$('hint').textContent='Izvid kopiran.';setTimeout(()=>$('hint').textContent='',2400)}
