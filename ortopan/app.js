@@ -65,6 +65,7 @@ function legend(ids){
 $('legend').innerHTML=legend(names.map((_,i)=>i))
 for(const t of teeth){
  const b=document.createElement('button')
+ b.dataset.tooth=t
  b.onclick=()=>gridClick(t)
  $('grid').append(b)
 }
@@ -209,7 +210,7 @@ function badges(){
 $('general').onclick=$('region').onchange=()=>select('')
 $('prev').onclick=()=>moveRegion(-1)
 $('next').onclick=()=>moveRegion(1)
-function update(tags,landmarks=record()?.landmarks||{}){
+function update(tags,landmarks=record()?.landmarks||{},finding){
  const n=$('note').value,old=record()
  if(!n.trim()&&!tags.length&&!old?.dev&&!old?.lesions?.length&&!Object.keys(landmarks).length){if(old)rows.splice(rows.indexOf(old),1)}
  else if(old){
@@ -217,6 +218,12 @@ function update(tags,landmarks=record()?.landmarks||{}){
   Object.assign(old,{tags,n,landmarks})
  }
  else rows.push({key:key(),t:tooth,n,tags,landmarks})
+ if(finding){
+  const [id,values]=finding
+  const details=record().details??={}
+  if(Object.keys(values).length)details[id]=values
+  else delete details[id]
+ }
  render()
 }
 $('note').oninput=()=>{
@@ -257,6 +264,7 @@ function options(){
    if(isMilk(tooth)&&[6,7,10,12].includes(i))return null
    btn.textContent=name
    if(tooth){
+    if(i===3||i===4)btn.dataset.surface=i
     btn.dataset.code=codes[i]
     btn.style.setProperty('--ink',colors[i])
    }

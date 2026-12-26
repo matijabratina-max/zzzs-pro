@@ -285,6 +285,7 @@ function setupJaw(){
   const target=e.target.closest('[data-jump]')
   if(!target)return
   const id=target.dataset.jump,n=Number(id.match(/\d+$/)?.[0])
+  if(id.startsWith('tooth')&&[3,4].includes(brush)&&window.editCrown){gridClick(String(n));return}
   setBrush(-1)
   if(id.startsWith('tooth'))select(String(n))
   else if(id.startsWith('extra'))chooseRegion(extras[n])

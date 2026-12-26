@@ -14,9 +14,10 @@ function conflict(t,ids,relation){
  }
  return ''
 }
-let brush=-1
+let brush=-1,detailOnNext=false
 function setBrush(i){
  brush=i
+ detailOnNext=false
  for(const btn of $('brushes').children) {
   const active=+btn.dataset.id===i
   btn.classList.toggle('on',active)
@@ -39,13 +40,21 @@ function setupWorkflow(){
 }
 function gridClick(t){
  if(brush<0)return select(tooth===t?'':t)
+ if(detailOnNext){
+  detailOnNext=false
+  const id=brush
+  setBrush(-1)
+  select(t)
+  changeTooth(id,false,true)
+  return
+ }
  select(t,brush)
 }
-function changeTooth(id,fast=false){
- const t=tooth,r=record(),tags=r?.tags||[],name=choices[id],remove=tags.includes(name)
+function changeTooth(id,fast=false,advanced=false){
+ const t=tooth,r=record(),tags=r?.tags||[],name=choices[id],remove=!advanced&&tags.includes(name)
  const msg=s=>{ $('action').textContent='Zob '+t+' · '+s;$('conflict').textContent=$('action').textContent }
  if(isMilk(t)&&[6,7,10,12].includes(id))return msg('Izbrana oznaka ni na voljo za mlečni zob.')
- let next=remove?tags.filter(x=>x!==name):[...tags,name]
+ let next=remove?tags.filter(x=>x!==name):tags.includes(name)?[...tags]:[...tags,name]
  if(!fast&&!remove){
   if(id===0||id===2){
    if(tags.length&&!confirm('Zob '+t+' – zamenjam obstoječe oznake in njihove podrobnosti z »'+name+'«?'))return
@@ -61,6 +70,14 @@ function changeTooth(id,fast=false){
  }
  if(remove&&Object.keys(r?.details?.[id]||{}).length&&!confirm('Zob '+t+' – odstranim »'+name+'« in vnesene podrobnosti?'))return
  $('conflict').textContent=''
+ if(advanced&&[3,4].includes(id)&&window.editCrown){
+  const opened=editCrown(id,'sides',v=>{
+   update(next,undefined,[id,v])
+   $('action').textContent='Zob '+t+' · '+name+' · '+(v.sides?.join('')||'ploskve neopredeljene')
+  })
+  if(opened)return true
+  return msg('Za podrobnosti uporabi gumbe za ploskve v obrazcu.')
+ }
  update(next)
  $('action').textContent='Zob '+t+' · '+(remove?'odstranjeno':'dodano')+' · '+name+(brush>=0?'  /  Orodje: '+choices[brush]:'')
  return true

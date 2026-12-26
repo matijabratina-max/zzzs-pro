@@ -154,6 +154,12 @@ function renderDetails(){
      b.onclick=()=>changeDetail(id,f,value)
      row.append(b)
     }
+    if((id===3||id===4)&&['sides','place'].includes(f.key)&&window.editCrown&&$('crownEditor')?.showModal){
+     const edit=document.createElement('button')
+     edit.textContent=f.key==='place'?'Prikaži rob na zobu':'Označi na zobu'
+     edit.onclick=()=>editCrown(id,f.key,values=>update(r.tags,undefined,[id,values]))
+     row.append(edit)
+    }
     el.append(row)
     if(f.key==='channels'&&v.channels?.length){
      const preview=document.createElement('div'),desc=document.createElement('small')
@@ -198,7 +204,7 @@ function surfaceDrawing(t,ids,d){
   if(!sides?.length)continue
   for(const side of sides){
    const [cx,cy]=pos[side]
-   art+=i===4?'<rect x="'+(cx-5)+'" y="'+(cy-4)+'" width="10" height="8" rx="1.5" fill="#64bbff" stroke="#17385d"/>':'<circle cx="'+cx+'" cy="'+cy+'" r="3.7" fill="#ff667d" stroke="#6b192e"/>'
+   art+=i===4?'<rect x="'+(cx-5)+'" y="'+(cy-4)+'" width="10" height="8" rx="1.5" fill="#64bbff" stroke="#17385d"/>':'<circle cx="'+cx+'" cy="'+cy+'" r="3.7" fill="'+(d?.[3]?.type==='Sekundarni'?'#ff9b49':'#ff667d')+'" stroke="#6b192e"/>'
   }
  }
  return art
