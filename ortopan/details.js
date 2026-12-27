@@ -97,6 +97,7 @@ function detailText(r,tag){
   const text=f.key==='channels'?value.map(c=>canalName(c)).join(', '):Array.isArray(value)?value.join(f.key==='sides'?'':', '):value
   return f.key==='sides'?text:f.title.replace(' · ocena',' (ocena)').replace(' · ',' ')+' – '+text
  })
+ if(id===4)for(const edge of v.edges||[])parts.push(edge.margin+(edge.place?.length?' – '+edge.place.join(''):''))
  return parts.length?tag+' ('+parts.join(', ')+')':tag
 }
 function changeDetail(id,f,value){
@@ -121,13 +122,16 @@ function changeDetail(id,f,value){
  if(value.length)v[f.key]=value
  else delete v[f.key]
  const available=detailFields(r.t,id,v).map(item=>item.key)
- for(const k in v)if(!available.includes(k))delete v[k]
+ for(const k in v)if(!(id===4&&k==='edges')&&!available.includes(k))delete v[k]
  if(!Object.keys(v).length)delete all[id]
  render()
 }
 function renderDetails(){
  const area=$('details'),r=record()
- const sig=JSON.stringify([tooth,r?.tags,r?.details])
+ // A sequence of fillings or caries uses the same controls within a surface set.
+ const sameFields=tooth&&r?.tags.length&&r.tags.every(tag=>tag===choices[3]||tag===choices[4])
+ const layout=sameFields?[upperArch(tooth),+tooth[1]<=3]:tooth
+ const sig=JSON.stringify([layout,r?.tags,r?.details])
  if(area.dataset.sig===sig)return
  area.dataset.sig=sig
  area.replaceChildren()
@@ -143,7 +147,20 @@ function renderDetails(){
    b.onclick=()=>changeTooth(id,false,true)
    box.append(b)
   }
+  if(id===4&&window.editCrown&&$('crownEditor')?.showModal){
+   const b=document.createElement('button')
+   b.className='multi';b.textContent='Spremembe roba in sekundarni karies'
+   b.onclick=()=>editCrown(4,'place',(values,secondary)=>update(record().tags,undefined,[4,values,secondary]))
+   box.append(b)
+   if(v.edges?.length){
+    const summary=document.createElement('small')
+    summary.className='multi'
+    summary.textContent=[v,...v.edges].map(e=>e.margin+(e.place?.length?' · '+e.place.join(''):'')).join(' / ')
+    box.append(summary)
+   }
+  }
   for(const f of items){
+   if(id===4&&v.edges?.length&&f.key!=='sides')continue
    const el=document.createElement(f.multi?'div':'label')
    el.dataset.field=f.key;el.dataset.finding=id
    const label=document.createElement('span');label.textContent=f.title;el.append(label)
@@ -163,7 +180,7 @@ function renderDetails(){
     if((id===3||id===4)&&['sides','place'].includes(f.key)&&window.editCrown&&$('crownEditor')?.showModal){
      const edit=document.createElement('button')
      edit.textContent=f.key==='place'?'Prikaži rob na zobu':'Označi na zobu'
-     edit.onclick=()=>editCrown(id,f.key,values=>update(r.tags,undefined,[id,values]))
+     edit.onclick=()=>editCrown(id,f.key,(values,secondary)=>update(record().tags,undefined,[id,values,secondary]))
      row.append(edit)
     }
     el.append(row)
@@ -211,6 +228,14 @@ function surfaceDrawing(t,ids,d){
   for(const side of sides){
    const [cx,cy]=pos[side]
    art+=i===4?'<rect x="'+(cx-5)+'" y="'+(cy-4)+'" width="10" height="8" rx="1.5" fill="#64bbff" stroke="#17385d"/>':'<circle cx="'+cx+'" cy="'+cy+'" r="3.7" fill="'+(d?.[3]?.type==='Sekundarni'?'#ff9b49':'#ff667d')+'" stroke="#6b192e"/>'
+  }
+ }
+ if(ids.includes(4)&&d?.[4]){
+  const margins=[d[4],...(d[4].edges||[])]
+  for(const s of new Set(margins.flatMap(edge=>edge.place||[]))){
+   if(!pos[s])continue
+   const [cx,cy]=pos[s]
+   art+='<path d="M'+(cx-4)+' '+(cy+5)+'h8" stroke="#f6c471" stroke-width="2.4" stroke-linecap="round"/>'
   }
  }
  return art
@@ -395,8 +420,11 @@ function renderPeriodontium(){
  const status=rows.find(r=>r.key===regions[2])
  putText($('perioStatus'),status?.tags[0]||'')
  const panel=$('perioPanel')
- if(!panel.open){$('perioGraph').replaceChildren();return}
+ const graph=$('perioGraph')
+ if(!panel.open){if(graph.firstChild)graph.replaceChildren();return}
  const [,svg,legend]=periodontalFigure(true)
+ if(graph.firstChild&&graph.lastDrawing===svg)return
+ graph.lastDrawing=svg
  $('perioGraph').innerHTML=svg
  putText($('perioLegend'),legend)
 }

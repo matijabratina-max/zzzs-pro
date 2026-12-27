@@ -88,10 +88,10 @@ for(const t of teeth){
  b.onclick=()=>gridClick(t)
  $('grid').append(b)
 }
-function paintTooth(b,t,r){
+function paintTooth(b,t,r,relation=related(t)?.landmarks?.[t[1]]){
  const ids=(r?.tags||[]).map(name=>choices.indexOf(name)).sort((a,b)=>a-b)
  if(r?.n.trim())ids.push(17)
- if(related(t)?.landmarks?.[t[1]]===course[0])ids.push(upperArch(t)?18:19)
+ if(relation===course[0])ids.push(upperArch(t)?18:19)
  const key=ids.join(',')
  const extra=JSON.stringify([r?.details,r?.dev,mode()])
  if(b.dataset.marks===key&&b.dataset.detail===extra)return
@@ -125,7 +125,7 @@ function view(area){
  $('anatomy').hidden=!anatomy;$('dentition').hidden=anatomy||joint
  $('adjacent').hidden=!neck;$('mapPane').hidden=neck
  for(const [id,on] of [['teethTab',!anatomy&&!joint],['areaTab',anatomy||joint],['showMap',area],['showJoints',joint],['showNeck',neck]]){
- $(id).classList.toggle('on',on);$(id).setAttribute('aria-pressed',String(on))
+ $(id).classList.toggle('on',on);pressed($(id),on)
  }
 }
 $('areaTab').onclick=()=>activeArea(previousArea)
@@ -211,25 +211,31 @@ function select(t,apply=-1){
  }
 }
 function badges(){
- const byTooth=new Map(rows.filter(r=>r.t).map(r=>[r.t,r]))
+ const byTooth=new Map(rows.map(r=>[r.key,r]))
  let count=0
  teeth.forEach((t,i)=>{
   const b=$('grid').children[i],r=byTooth.get(t)
-  const marked=Boolean(r||related(t)?.landmarks?.[t[1]])
+  const relation=+t[1]>=4?byTooth.get(fields[sideIndex[t[0]]])?.landmarks?.[t[1]]||null:null
+  const marked=Boolean(r||relation)
   if(marked)count++
-  paintTooth(b,t,r)
+  paintTooth(b,t,r,relation)
   b.classList.toggle('on',tooth===t)
   pressed(b,tooth===t)
   b.classList.toggle('marked',marked)
   b.classList.toggle('normal',!!r?.tags.includes(choices[0]))
  })
- milkChart()
+ milkChart(byTooth)
  putText($('amount'),(childMode()?'Stalni · ':'')+count+' / 32 z zapisom')
 }
 $('general').onclick=$('region').onchange=()=>select('')
 $('prev').onclick=()=>moveRegion(-1)
 $('next').onclick=()=>moveRegion(1)
 function update(tags,landmarks=record()?.landmarks||{},finding,sites){
+ const secondary=finding?.[0]===4?finding[2]:undefined
+ if(secondary!==undefined){
+  tags=tags.filter(x=>x!==choices[3])
+  if(secondary)tags.push(choices[3])
+ }
  const n=$('note').value,old=record()
  if(!n.trim()&&!tags.length&&!old?.dev&&!old?.lesions?.length&&!Object.keys(landmarks).length){if(old)rows.splice(rows.indexOf(old),1)}
  else if(old){
@@ -245,6 +251,7 @@ function update(tags,landmarks=record()?.landmarks||{},finding,sites){
  if(finding){
   const [id,values]=finding
   const details=record().details??={}
+  if(secondary)details[3]=secondary
   if(Object.keys(values).length)details[id]=values
   else delete details[id]
  }
@@ -259,7 +266,7 @@ $('note').oninput=()=>{
  const entry=$('list').children[i]
  entry.signature=JSON.stringify(r)
  setEntryText(entry.firstChild,desc(r,i))
- invalidateReport()
+ invalidateReport(undefined,Boolean(r.t))
 }
 $('erase').onclick=()=>{if(record()&&confirm('Počistim vnos za '+key()+'?')){delete record().dev;delete record().lesions;$('note').value='';update([],{})}}
 function toggleOption(name){
@@ -310,14 +317,14 @@ function desc(r,i){
  return (i+1)+'. '+name+' · '+detail
 }
 let reportState=''
-function invalidateReport(state=JSON.stringify([mode(),rows])){
- syncReview()
- renderPeriodontium()
+function invalidateReport(state=JSON.stringify([mode(),rows]),toothNoteOnly=false){
+ syncReview(toothNoteOnly)
+ if(!toothNoteOnly)renderPeriodontium()
  reportState=state
  refreshProse()
  remember(document.activeElement===$('note')?'note'+key():document.activeElement?.matches('#bones input,#bones textarea')?document.activeElement:'')
- $('report').replaceChildren()
- $('hint').textContent=''
+ if($('report').firstChild)$('report').replaceChildren()
+ putText($('hint'),'')
  if(window.invalidatePDF)window.invalidatePDF()
 }
 function setEntryText(btn,value){

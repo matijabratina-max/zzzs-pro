@@ -75,16 +75,21 @@ function devSet(k,val){
 function renderDevelopment(force=false){
  const panel=$('devPanel'),milk=isMilk(tooth),v=record()?.dev||{}
  $('growthTip').hidden=key()!==growthKey
- const sig=JSON.stringify([tooth,mode(),v])
+ const pair=partner(tooth)
+ const sig=JSON.stringify([!!tooth,milk,!!pair,mode(),v])
+ if(!force&&tooth&&panel.dataset.state===sig){
+  if(pair)putText($('partner'),(milk?'Stalni naslednik ':'Mlečni zob ')+pair)
+  putText(panel.querySelector('summary'),(milk?'Mlečni zob ':'Razvoj stalnega zoba ')+tooth)
+  return
+ }
  if(!force&&panel.dataset.state===sig)return
  panel.dataset.state=sig;panel.hidden=!tooth
  panel.replaceChildren()
  if(!tooth)return
- const pair=partner(tooth)
  if(pair){
   const btn=document.createElement('button')
   btn.id='partner';btn.textContent=milk?'Stalni naslednik '+pair:'Mlečni zob '+pair
-  btn.onclick=()=>select(pair);panel.append(btn)
+  btn.onclick=()=>select(partner(tooth));panel.append(btn)
  }
  const card=document.createElement('details'),head=document.createElement('summary')
  card.open=milk||childMode()||!!record()?.dev
@@ -123,7 +128,7 @@ function initDentition(){
   syncReview()
  }
 }
-function milkChart(){
+function milkChart(byTooth){
  const ids=visibleMilk(),grid=$('milkGrid')
  $('milkBox').hidden=!ids.length
  if(grid.dataset.ids!==ids.join()){
@@ -136,11 +141,11 @@ function milkChart(){
   }
  }
  ids.forEach((t,i)=>{
-  const b=grid.children[i],r=rows.find(x=>x.t===t)
-  paintTooth(b,t,r);pressed(b,tooth===t)
+  const b=grid.children[i],r=byTooth.get(t)
+  paintTooth(b,t,r,null);pressed(b,tooth===t)
   b.classList.toggle('on',tooth===t);b.classList.toggle('marked',!!r)
  })
- putText($('milkCount'),ids.filter(t=>rows.some(r=>r.t===t&&(r.tags.length||r.dev))).length+' / '+ids.length+' z oceno')
+ putText($('milkCount'),ids.filter(t=>byTooth.get(t)?.tags.length||byTooth.get(t)?.dev).length+' / '+ids.length+' z oceno')
  putText($('permTitle'),childMode()?'Stalni zobje in zametki':'Stalni zobje')
  $('milkGrid').classList.toggle('short',!childMode())
 }

@@ -5,7 +5,7 @@ const narrative=(()=>{
  const join=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' in '+a.at(-1)
  const phrase=list=>list.filter(Boolean).map(end).join(' ')
  const unknown='Ni ocenljivo'
- const roots=a=>a?.length?join(a.map(x=>low(x).replace(/a$/,'i')+' korenini')):''
+ const roots=a=>a?.length?join(a.map(x=>low(x).replace(/a$/,'i')))+' korenini':''
 
  function loss(v,implant=false){
   const values=[],missing=[]
@@ -16,37 +16,65 @@ const narrative=(()=>{
   const subject=implant?'Ocenjena marginalna izguba kosti':'Ocenjena izguba alveolarne kosti'
   return phrase([values.length&&subject+' znaša '+join(values),missing.length&&'Izgube kosti '+join(missing)+' ni mogoče oceniti'])
  }
+ function channelSite(codes){
+  if(codes[0]==='Skupaj')return ''
+  const pair=codes.includes('MB1')&&codes.includes('MB2')
+  const rest=pair?codes.filter(c=>c!=='MB1'&&c!=='MB2'):codes
+  const other=rest.length?'v '+join(rest.map(c=>canalNames[c][1]))+' kanalu':''
+  return pair?'v prvem in drugem meziobukalnem kanalu'+(other?' ter '+other:''):other
+ }
+ function fillingDescription({l,h,canals}){
+  const site=channelSite(canals),num=Math.min(2,canals.length-1)
+  const noun=['polnitev','polnitvi','polnitve'][num]
+  const gen=['polnitve','polnitev','polnitev'][num]
+  const be=['je','sta','so'][num]
+  const adj=h&&h!==unknown?low(h).replace(/a$/,['a','i','e'][num]):''
+  const subject=adj?adj+' '+noun:noun
+  const result=[]
+  const loc=site?site+' ':''
+  if(l==='Brez vidne polnitve'){
+   result.push(loc+['polnitev ni vidna','polnitvi nista vidni','polnitve niso vidne'][num])
+  }else if(l&&l!==unknown){
+   const short=l.endsWith('pred apeksom')
+   const verb=short?['konča','končata','končajo'][num]:['sega','segata','segajo'][num]
+   const endpoint=l==='Preko apeksa'?'prek apeksa':low(l)
+   const clause=short?(site?loc+'se '+subject+' '+verb:subject+' se '+verb)
+                     :(site?loc+verb+' '+subject:subject+' '+verb)
+   result.push(clause+' '+endpoint)
+  }else if(adj)result.push(site?loc+be+' '+noun+' '+adj:noun+' '+be+' '+adj)
+  const unclear=[]
+  if(l===unknown)unclear.push('dolžine')
+  if(h===unknown)unclear.push('homogenosti')
+  if(unclear.length){
+   // A second sentence refers only to the same group of channels.
+   const where=result.length?'':loc
+   result.push(where+join(unclear)+' '+gen+' ni mogoče oceniti')
+  }
+  return phrase(result.map(s=>s[0].toUpperCase()+s.slice(1)))
+ }
  function endo(v){
   const list=[],groups=new Map(),unspecified=[]
-  for(const c of ['Skupaj',...(v.channels||[])]){
+  const selected=v.channels||[]
+  for(const c of ['Skupaj',...selected]){
    const l=v['len'+c],h=v['hom'+c]
    if(!l&&!h){if(c!=='Skupaj')unspecified.push(c);continue}
+   // Never apply an overall assessment to an individual canal.
    const k=[l,h,['Skupaj','En kanal','Drugi'].includes(c)?c:''].join('|')
    if(!groups.has(k))groups.set(k,{l,h,canals:[]})
    groups.get(k).canals.push(c)
   }
-  for(const {l,h,canals} of groups.values()){
-   const locations=canals.map(c=>canalNames[c]?.[1])
-   if(canals[0]==='MB1'&&canals[1]==='MB2')locations.splice(0,2,'prvem in drugem meziobukalnem')
-   const where=canals[0]==='Skupaj'?'':'V '+join(locations)+' kanalu '
-   const adj=h&&h!==unknown?low(h):''
-   let s=''
-   if(l==='Brez vidne polnitve')s=where+'polnitev ni vidna'
-   else if(l&&l!==unknown){
-    const fill=(adj?adj+' ':'')+'polnitev'
-    s=where?where+'sega '+fill+' '+low(l):fill+' sega '+low(l)
-   }else if(adj)s=where?where+'je polnitev '+adj:'Polnitev je '+adj
-   if(s)list.push(s[0].toUpperCase()+s.slice(1))
-   const unclear=[]
-   if(l===unknown)unclear.push('dolžine')
-   if(h===unknown)unclear.push('homogenosti')
-   if(unclear.length)list.push('Ocena '+join(unclear)+' polnitve '+(where?low(where):'')+'ni mogoča')
+  for(const group of groups.values()){
+   const sentence=fillingDescription(group)
+   list.push(group.canals[0]==='Skupaj'&&selected.length?'Skupna ocena – '+low(sentence):sentence)
   }
   if(unspecified.length){
    const count=unspecified.length
-   list.push((count===1?'Označen je ':count===2?'Označena sta ':'Označeni so ')+join(unspecified.map(c=>canalName(c))))
+   list.push((count===1?'Brez podrobnega opisa je označen ':count===2?'Brez podrobnega opisa sta označena ':'Brez podrobnega opisa so označeni ')+join(unspecified.map(c=>canalName(c))))
   }
-  for(const x of v.extra||[])list.push(x.startsWith('Sum')?'Obstaja '+low(x):'Viden je '+low(x))
+  const extra=v.extra||[]
+  const visible=extra.filter(x=>!x.startsWith('Sum'))
+  if(visible.length)list.push((visible.length===1?'Viden je ':'Vidna sta ')+join(visible.map(low)))
+  for(const x of extra.filter(x=>x.startsWith('Sum')))list.push('Obstaja '+low(x))
   return phrase(list)
  }
  const surfaces={M:'mezialni',O:'okluzalni',I:'incizalni',D:'distalni',B:'bukalni',V:'vestibularni',P:'palatinalni',L:'lingvalni'}
@@ -68,7 +96,7 @@ const narrative=(()=>{
    let lead='Zob '+t+' je endodontsko zdravljen'
    if(has(4)){
     const f=take(4)
-    lead+=' in ima zalivko'+(f.sides?.length?' '+f.sides.join(''):'')
+    lead+=' in oskrbljen z zalivko'+(f.sides?.length?' '+f.sides.join(''):'')
     text.push(lead,restorationMargin(f))
    }else if(has(5)&&!d[5]?.fit&&!d[5]?.place&&!d[5]?.role){
     take(5);text.push(lead+' in oskrbljen s prevleko')
@@ -90,10 +118,11 @@ const narrative=(()=>{
   }
   if(has(9)){
    const v=take(9)
-   const place=v.roots?.length?'Ob '+roots(v.roots)+(text.length?'':' zoba '+t):'Pri zobu '+t
+   const place=v.roots?.length?'Ob '+roots(v.roots)+(text.length?'':' zoba '+t):text.length?'':'Pri zobu '+t
    const attrs=[v.border,v.look].filter(x=>x&&x!==unknown).map(low)
-   const size=v.diam&&v.diam!==unknown?' z ocenjenim največjim premerom '+v.diam.replace('> ','nad '):''
-   text.push(place+' je vidna '+[...attrs,'periapikalna sprememba'].join(' ')+size)
+   const size=v.diam&&v.diam!==unknown&&!v.diam.startsWith('> ')?' z ocenjenim največjim premerom '+v.diam:''
+   text.push((place?place+' je vidna ':'Vidna je ')+[...attrs,'periapikalna sprememba'].join(' ')+size)
+   if(v.diam?.startsWith('> '))text.push('Ocenjeni največji premer presega '+v.diam.slice(2))
    const unknowns=[['diam','premera'],['border','omejenosti'],['look','videza']].filter(([k])=>v[k]===unknown).map(([,s])=>s)
    if(unknowns.length)text.push('Ocena '+join(unknowns)+' spremembe ni mogoča')
   }
@@ -149,6 +178,10 @@ const narrative=(()=>{
   return phrase(text)
  }
  function restorationMargin(v){
+  if(v.edges?.length){
+   const {edges,...first}=v
+   return phrase([first,...edges].map(restorationMargin))
+  }
   const position=site(v.place)
   if(!v.margin)return position?'Sprememba je označena '+position:''
   const margin={'Brez vidne nepravilnosti':'Rob zalivke je brez vidnih nepravilnosti','Previs':'Viden je previs zalivke','Robna špranja':'Vidna je robna špranja','Fraktura zalivke':'Vidna je fraktura zalivke',[unknown]:'Roba zalivke ni mogoče oceniti'}
@@ -230,11 +263,24 @@ const narrative=(()=>{
   if(r.n.trim())out.push(i>=0?name+' – '+r.n.trim():r.n.trim())
   return [phrase(out),...boneLines(r)].filter(Boolean).join('\n')
  }
+ // A summary is scoped to one complete arch and one dentition.
+ // Developmental records and findings listed only in other sections
+ // must never be silently included in 'preostali'.
+ function normalSummary(records,maxilla,milk,perioTags){
+  const expected=(milk?primary:teeth).filter(t=>upperArch(t)===maxilla)
+  const arch=records.filter(r=>isMilk(r.t)===milk)
+  if(arch.length!==expected.length||arch.some(r=>r.dev||!r.tags.some(tag=>!perioTags.includes(tag))))return ''
+  const normal=arch.filter(r=>r.tags.length===1&&r.tags[0]===choices[0]&&!r.n.trim())
+  if(normal.length<4||arch.some(r=>r.tags.includes(choices[0])&&!normal.includes(r)))return ''
+  const subject=normal.length===arch.length?'Vsi':'Preostali'
+  return subject+(milk?' mlečni':' stalni')+' zobje so brez posebnosti.'
+ }
  function compose(){
   const blocks=[]
   function add(name,lines){if(lines.length)blocks.push(name+'\n'+lines.join('\n'))}
+  const recordsByKey=new Map(rows.map(r=>[r.key,r]))
   function areas(title,keys){
-   const data=keys.map(k=>rows.find(r=>r.key===k)).filter(Boolean)
+   const data=keys.map(k=>recordsByKey.get(k)).filter(Boolean)
    if(title==='Maksilarna sinusa'&&data.length===2&&data.every(r=>fields.slice(0,2).includes(r.key)&&!r.n.trim()&&!Object.keys(r.landmarks||{}).length&&r.tags.length===1&&r.tags[0]==='Brez posebnosti')){
     add(title,['Oba maksilarna sinusa sta brez posebnosti.']);return
    }
@@ -245,15 +291,19 @@ const narrative=(()=>{
   const perioTags=[choices[10],choices[11],choices[16]]
   const perioRows=rows.filter(r=>r.t&&r.tags.some(tag=>perioTags.includes(tag)))
   for(const maxilla of [true,false]){
-   const records=activeTeeth().map(t=>rows.find(r=>r.t===t)).filter(r=>r&&upperArch(r.t)===maxilla)
+   const records=activeTeeth().map(t=>recordsByKey.get(t)).filter(r=>r&&upperArch(r.t)===maxilla)
    const lines=[]
-   const simple=['Manjka','Brez posebnosti','Ni ocenljivo']
+   const summaries=[false,true].map(milk=>normalSummary(records,maxilla,milk,perioTags))
+   const simple=['Manjka','Ni ocenljivo','Brez posebnosti']
+   const normals=[]
    for(const tag of simple){
-    const ts=records.filter(r=>!r.n.trim()&&r.tags.length===1&&r.tags[0]===tag).map(r=>r.t).sort()
+    const ts=records.filter(r=>(tag!==choices[0]||!summaries[Number(isMilk(r.t))])&&!r.n.trim()&&r.tags.length===1&&r.tags[0]===tag).map(r=>r.t).sort()
     if(!ts.length)continue
     const n=ts.length===1?0:ts.length===2?1:2
     const subject=['Zob ','Zoba ','Zobje '][n]+join(ts)
-    lines.push(end(tag==='Manjka'?subject+[' manjka',' manjkata',' manjkajo'][n]:tag==='Ni ocenljivo'?['Zoba ','Zob ','Zob '][n]+join(ts)+' ni mogoče oceniti':subject+[' je',' sta',' so'][n]+' brez posebnosti'))
+    if(tag===choices[0])normals.push(end(subject+[' je',' sta',' so'][n]+' brez posebnosti'))
+    else if(tag===choices[1])lines.push(end(subject+[' manjka',' manjkata',' manjkajo'][n]))
+    else lines.push(end(n===0?'Zoba '+ts[0]+' ni mogoče oceniti':'Ocena zob '+join(ts)+' ni mogoča'))
    }
    const groups=new Map()
    for(const source of records){
@@ -272,8 +322,11 @@ const narrative=(()=>{
     const subject=(two?'Zoba ':'Zobje ')+ts
     const verbs=[]
     if(ids.includes(8))verbs.push(two?'sta endodontsko zdravljena':'so endodontsko zdravljeni')
-    if(ids.includes(4))verbs.push(two?'imata zalivki':'imajo zalivke')
-    if(ids.includes(5))verbs.push(two?'sta oskrbljena s prevlekama':'so oskrbljeni s prevlekami')
+    if(ids.includes(4)){
+     if(ids.includes(8))verbs.push(two?'oskrbljena z zalivkama':'oskrbljeni z zalivkami')
+     else verbs.push(two?'imata zalivki':'imajo zalivke')
+    }
+    if(ids.includes(5))verbs.push((ids.includes(8)?'':two?'sta ':'so ')+(two?'oskrbljena s prevlekama':'oskrbljeni s prevlekami'))
     if(ids.includes(7))lines.push(end('V regijah '+ts+(two?' sta vidna implantata':' so vidni implantati')+(ids.includes(5)?two?' s prevlekama':' s prevlekami':'')))
     else if(verbs.length)lines.push(end(subject+' '+join(verbs)))
     if(ids.includes(3))lines.push(end('Pri zobeh '+ts+' je prisoten sum na karies'))
@@ -282,6 +335,7 @@ const narrative=(()=>{
     const label=isMilk(r.t)?'Mlečni zob ':'Stalni zob '
     lines.push(end(label+r.t+' – '+low(devText(r))))
    }
+   lines.push(...normals,...summaries.filter(Boolean))
    add(maxilla?'Zgornja čeljust':'Spodnja čeljust',lines)
   }
   const anomaly=rows.find(r=>r.key===growthKey)
@@ -314,20 +368,25 @@ const narrative=(()=>{
  return compose
 })()
 let written=false,sourceVersion='',textMode=true
+let renderedState,renderedText
 function refreshProse(){
  window.onReportChange?.()
- if(!rows.length&&!written)$('draft').value=''
+ if(renderedState!==reportState){
+  renderedText=narrative()
+  renderedState=reportState
+ }
  if(!written){
-  $('draft').value=narrative()
+  if($('draft').value!==renderedText)$('draft').value=renderedText
   sourceVersion=reportState
  }
  const stale=written&&sourceVersion!==reportState
- const differs=written&&$('draft').value!==narrative()
- $('changes').hidden=!stale&&!differs
- $('keepText').hidden=!stale
- $('fresh').value=stale||differs?narrative():''
- $('resetText').hidden=!written
- $('textState').textContent=stale?'Vnosi so se spremenili. Primerjaj besedili.':written?'Ročno urejen zapis':'Besedilo se sproti posodablja iz vnosov.'
+ const differs=written&&$('draft').value!==renderedText
+ if($('changes').hidden!==(!stale&&!differs))$('changes').hidden=!stale&&!differs
+ if($('keepText').hidden!==(!stale))$('keepText').hidden=!stale
+ const fresh=stale||differs?renderedText:''
+ if($('fresh').value!==fresh)$('fresh').value=fresh
+ if($('resetText').hidden!==(!written))$('resetText').hidden=!written
+ putText($('textState'),stale?'Vnosi so se spremenili. Primerjaj besedili.':written?'Ročno urejen zapis':'Besedilo se sproti posodablja iz vnosov.')
  $('textState').classList.toggle('warn',stale)
 }
 function clearTextExport(){

@@ -49,7 +49,7 @@ function editFinding(id,field,commit){
   }
   if(value.length)v[f.key]=value
   else delete v[f.key]
-  renderFields()
+  renderFields(f.key)
  }
  function paint(){
   art.replaceChildren()
@@ -150,32 +150,48 @@ function editFinding(id,field,commit){
    add(art,'small',v.type||'Izberi vrsto člena.')
   }
  }
- function renderFields(){
-  const scroll=$('findingBody').scrollTop
-  form.replaceChildren()
-  for(const f of list()){
-   const row=add(form,'div','','deepRow')
-   row.dataset.key=f.key
-   const label=add(row,'label',f.title)
-   if(f.multi){
-    const group=add(row,'div','','deepChips')
-    for(const k of f.items){
-     const el=button(group,k,()=>set(f,k),active(f).includes(k))
-     if(f.key==='channels')el.title=canalName(k)
-    }
-   }else{
-    const input=add(row,'select')
-    input.id='pick-'+f.key;label.htmlFor=input.id
-    input.add(new Option('—',''))
-    for(const k of f.items)input.add(new Option(k,k))
-    input.value=v[f.key]||''
-    input.onchange=()=>set(f,input.value)
+ // Field definitions are stable within one dialog. Only their presence and
+ // order change as channels or bone defects are added and removed.
+ const controls=new Map()
+ function createControl(f){
+  const row=add(form,'div','','deepRow')
+  row.dataset.key=f.key
+  const label=add(row,'label',f.title)
+  if(f.multi){
+   const group=add(row,'div','','deepChips')
+   for(const k of f.items){
+    const el=button(group,k,()=>set(f,k),active(f).includes(k))
+    if(f.key==='channels')el.title=canalName(k)
    }
+  }else{
+   const input=add(row,'select')
+   input.id='pick-'+f.key;label.htmlFor=input.id
+   input.add(new Option('—',''))
+   for(const k of f.items)input.add(new Option(k,k))
+   input.value=v[f.key]||''
+   input.onchange=()=>set(f,input.value)
   }
-  paint()
-  const hidden=Object.keys(v).filter(k=>!list().some(f=>f.key===k))
-  alert.textContent=hidden.length?'Ob potrditvi se odstranijo podatki, ki po spremembi izbire niso več na voljo.':''
-  $('findingBody').scrollTop=scroll
+  controls.set(f.key,row)
+  return row
+ }
+ function renderFields(key){
+  const fields=list(),allowed=new Set(fields.map(f=>f.key))
+  for(const [name,row] of controls)if(!allowed.has(name)){
+   row.remove();controls.delete(name)
+  }
+  let cursor=form.firstElementChild
+  for(const f of fields){
+   const row=controls.get(f.key)||createControl(f)
+   if(row!==cursor)form.insertBefore(row,cursor)
+   cursor=row.nextElementSibling
+   if(key!==f.key)continue
+   if(f.multi){
+    for(const chip of row.lastChild.children)pressed(chip,active(f).includes(chip.textContent))
+   }else if(row.lastChild.value!==(v[key]||''))row.lastChild.value=v[key]||''
+  }
+  if(!key||key.startsWith('len')||['channels','roots','place','location','angle','type','diam','mes','dist','defect'].includes(key))paint()
+  const hidden=Object.keys(v).some(k=>!allowed.has(k))
+  alert.textContent=hidden?'Ob potrditvi se odstranijo podatki, ki po spremembi izbire niso več na voljo.':''
  }
  save.onclick=()=>{
   if(tooth!==t)return dialog.close()

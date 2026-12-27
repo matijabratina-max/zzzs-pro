@@ -128,6 +128,66 @@ function fullJaw(interactive=false,changed=null){
  const mid=by.get(septum),nose=by.get(otherRegions[1])
  const deviation=mid?.tags.includes(extraTags[0][0])?-28:mid?.tags.includes(extraTags[0][1])?28:0
  let overlay='',dentition='',labels=''
+ // Use the same geometry for a complete drawing and for a single changed pair.
+ function drawSide(side,X,s,a){
+  for(const [up,q] of [[true,side?2:1],[false,side?3:4]]){
+   const lm=up?s:a
+   for(let n=1;n<=8;n++){
+    const t=''+q+n,r=by.get(t),x=X(600-offset[n]),y=bend(n)
+    const child=partner(t),paired=milk.includes(child)
+    if(changed&&!changed.has(t))continue
+    if(paired){
+     const m=by.get(child),childIDs=(m?.tags||[]).map(v=>choices.indexOf(v))
+     const dy=up?-1:1
+     const erupted=r?.dev?.eruption==='Izrasel'&&(m?.tags.includes('Manjka')||['Izpadel','Prezgodnja izguba'].includes(m?.dev?.presence))
+     const center=y+dy*(erupted?109:50),adult=y+dy*(erupted?50:109)
+     function tile(k,row,flags,cy,number,deciduous){
+      const size=deciduous?48:41
+      const w=n>=4?40:32
+      const art=growthSymbol(k,flags,row,true).replace('<svg ','<svg x="'+(x-w/2)+'" y="'+(cy-size/2)+'" width="'+w+'" height="'+size+'" preserveAspectRatio="none" ')
+      const ink=deciduous?'#d4bbff':'#8bd9fd'
+      const back='<rect class="target" x="'+(x-w/2)+'" y="'+(cy-size/2)+'" width="'+w+'" height="'+size+'" rx="7" fill="#101d2a" fill-opacity=".32"/>'
+      const signal=row?'●':''
+      return hit('tooth'+k,(deciduous?'Mlečni zob ':'Stalni zob ')+k,back+art+txt(x,number+5,k,ink,16)+(signal?oval(x-12,number-1,2.4,2.4,tone(row),tone(row)):''))
+     }
+     let pairArt=tile(child,m,childIDs,center,y+dy*(erupted?81:12),true)
+     pairArt+=tile(t,r,(r?.tags||[]).map(v=>choices.indexOf(v)),adult,y+dy*(erupted?12:81),false)
+     if(n>=4&&lm[n]===course[0])pairArt+=oval(x,adult+dy*10,13,9,finding,'none',2.4).replace('<ellipse ','<ellipse pointer-events="none" ')
+     if(changed)jawNodes.get('pair'+t).innerHTML=pairArt
+     else dentition+=interactive?'<g data-pair="'+t+'">'+pairArt+'</g>':pairArt
+     continue
+    }
+    const ids=(r?.tags||[]).map(v=>choices.indexOf(v))
+    const rel=n>=4?lm[n]:null
+    const width=n>=6?61:n===1?41:n===2?36:43
+    const height=({1:118,2:111,3:137,4:122,5:117,6:121,7:113,8:103})[n]
+    const edge=up?y-24:y+24,top=up?edge-height:edge
+    const toothArt=growthSymbol(t,ids,r,true).replace('<svg ','<svg x="'+(x-width/2)+'" y="'+top+'" width="'+width+'" height="'+height+'" preserveAspectRatio="none" ').replace('#304357',url('root')).replace('#41576b',url('enamel'))
+    let marker=''
+    if(rel){
+     const apex=up?top+height*.13:top+height*.87
+     const idx=(up?sinusRelation:course).indexOf(rel)
+     const level=apex+(up?1:-1)*[17,0,-12,-23,0][idx]
+     const color=rel==='Ni ocenljivo'?unknown:idx===0?finding:up?'#d1a2fc':'#67d1ff'
+     marker=rel==='Ni ocenljivo'?txt(x,apex,'?',color,21):path('M'+(x-14)+' '+level+'h28',color,4)
+     if(idx===0)marker+=oval(x,apex+(up?8:-8),17,14,color,'none',2.4)
+    }
+    const ink=r?.tags.length?tone(r):rel||r?finding:'#bdced9'
+    const numY=y+(up?-10:11)
+    const back='<rect class="target" x="'+(x-width*.46)+'" y="'+(top+(up?0:-20))+'" width="'+width*.92+'" height="'+(height+20)+'" rx="10" fill="transparent"/>'
+    const art=back+toothArt+marker+txt(x,numY+6,t,ink,18)
+    if(changed)jawNodes.get('tooth'+t).innerHTML='<title>Zob '+t+'</title>'+art
+    else dentition+=hit('tooth'+t,'Zob '+t,art)
+   }
+  }
+ }
+ if(changed){
+  for(const side of [0,1]){
+   const marks=i=>by.get(fields[i])?.landmarks||{}
+   drawSide(side,x=>side?1200-x:x,marks(side),marks(side?7:5))
+  }
+  return
+ }
  for(const side of [0,1]){
   const mirror=side?'translate(1200 0) scale(-1 1)':'translate(0 0)'
   const flip=art=>'<g transform="'+mirror+'">'+art+'</g>'
@@ -174,54 +234,7 @@ function fullJaw(interactive=false,changed=null){
   const line=path(channelPath,'transparent',30)+path(channelPath,'#0e2234',13)+path(channelPath,channel,6,'none',a.canal==='Jasno viden'?'':unknownLine)
   overlay+=hit('canal'+jaw,'Mandibularni kanal '+short,flip(line)+badge(X(158),333,'Kanal '+short,channel,94))
   overlay+=hit('fm'+jaw,'Foramen mentale '+short,flip(oval(fx,fy,12,8,fmColor,'#112432',4))+badge(X(fx),fy+28,'FM '+short,fmColor,72))
-  for(const [up,q] of [[true,side?2:1],[false,side?3:4]]){
-   const lm=up?s:a
-   for(let n=1;n<=8;n++){
-    const t=''+q+n,r=by.get(t),x=X(600-offset[n]),y=bend(n)
-    const child=partner(t),paired=milk.includes(child)
-    if(changed&&!changed.includes(t))continue
-    if(paired){
-     const m=by.get(child),childIDs=(m?.tags||[]).map(v=>choices.indexOf(v))
-     const dy=up?-1:1
-     const erupted=r?.dev?.eruption==='Izrasel'&&(m?.tags.includes('Manjka')||['Izpadel','Prezgodnja izguba'].includes(m?.dev?.presence))
-     const center=y+dy*(erupted?109:50),adult=y+dy*(erupted?50:109)
-     function tile(k,row,flags,cy,number,deciduous){
-      const size=deciduous?48:41
-      const w=n>=4?40:32
-      const art=growthSymbol(k,flags,row,true).replace('<svg ','<svg x="'+(x-w/2)+'" y="'+(cy-size/2)+'" width="'+w+'" height="'+size+'" preserveAspectRatio="none" ')
-      const ink=deciduous?'#d4bbff':'#8bd9fd'
-      const back='<rect class="target" x="'+(x-w/2)+'" y="'+(cy-size/2)+'" width="'+w+'" height="'+size+'" rx="7" fill="#101d2a" fill-opacity=".32"/>'
-      const signal=row?'●':''
-      return hit('tooth'+k,(deciduous?'Mlečni zob ':'Stalni zob ')+k,back+art+txt(x,number+5,k,ink,16)+(signal?oval(x-12,number-1,2.4,2.4,tone(row),tone(row)):''))
-     }
-     dentition+=tile(child,m,childIDs,center,y+dy*(erupted?81:12),true)
-     dentition+=tile(t,r,(r?.tags||[]).map(v=>choices.indexOf(v)),adult,y+dy*(erupted?12:81),false)
-     if(n>=4&&lm[n]===course[0])dentition+=oval(x,adult+dy*10,13,9,finding,'none',2.4).replace('<ellipse ','<ellipse pointer-events="none" ')
-     continue
-    }
-    const ids=(r?.tags||[]).map(v=>choices.indexOf(v))
-    const rel=n>=4?lm[n]:null
-    const width=n>=6?61:n===1?41:n===2?36:43
-    const height=({1:118,2:111,3:137,4:122,5:117,6:121,7:113,8:103})[n]
-    const edge=up?y-24:y+24,top=up?edge-height:edge
-    const toothArt=growthSymbol(t,ids,r,true).replace('<svg ','<svg x="'+(x-width/2)+'" y="'+top+'" width="'+width+'" height="'+height+'" preserveAspectRatio="none" ').replace('#304357',url('root')).replace('#41576b',url('enamel'))
-    let marker=''
-    if(rel){
-     const apex=up?top+height*.13:top+height*.87
-     const idx=(up?sinusRelation:course).indexOf(rel)
-     const level=apex+(up?1:-1)*[17,0,-12,-23,0][idx]
-     const color=rel==='Ni ocenljivo'?unknown:idx===0?finding:up?'#d1a2fc':'#67d1ff'
-     marker=rel==='Ni ocenljivo'?txt(x,apex,'?',color,21):path('M'+(x-14)+' '+level+'h28',color,4)
-     if(idx===0)marker+=oval(x,apex+(up?8:-8),17,14,color,'none',2.4)
-    }
-    const ink=r?.tags.length?tone(r):rel||r?finding:'#bdced9'
-    const numY=y+(up?-10:11)
-    const back='<rect class="target" x="'+(x-width*.46)+'" y="'+(top+(up?0:-20))+'" width="'+width*.92+'" height="'+(height+20)+'" rx="10" fill="transparent"/>'
-    const art=back+toothArt+marker+txt(x,numY+6,t,ink,18)
-    if(changed)$('jawView').querySelector('[data-jump="tooth'+t+'"]').innerHTML='<title>Zob '+t+'</title>'+art
-    else dentition+=hit('tooth'+t,'Zob '+t,art)
-   }
-  }
+  drawSide(side,X,s,a)
   for(const [i,y] of [[side?4:2,217],[jaw,484]]){
    const r=by.get(fields[i]),count=r?.lesions?.length
    const label=(i<5?'Zgoraj ':'Spodaj ')+short+(count?' · K × '+count:'')
@@ -260,20 +273,31 @@ function overviewFigure(){
  return ['Panoramska shema',fullJaw(false),jawCaption()]
 }
 let lastJaw='',lastTeeth=new Map()
+const jawNodes=new Map()
 function jawCaption(){
  return (visibleMilk().length?'Vijolične številke – mlečni zobje. Modre številke – stalni nasledniki. NV – zametek ni viden. Črtkane prazne obrobe prikazujejo neocenjena mesta. ':'')+overviewCaption
 }
 function renderJaw(){
  putText($('jawLegend'),jawCaption())
  const panel=$('jawPanel'),box=$('jawView')
- if(!panel.open){lastJaw='';lastTeeth.clear();if(box.firstChild)box.replaceChildren();return}
- const sig=JSON.stringify([mode(),rows.filter(r=>!r.t).map(r=>[r.key,r.tags,r.landmarks,r.lesions?.length,r.sinusSites]),childMode()||retained().length?rows.filter(r=>r.t).map(r=>[r.t,r.tags,r.details,r.dev]):null])
+ if(!panel.open){lastJaw='';lastTeeth.clear();jawNodes.clear();if(box.firstChild)box.replaceChildren();return}
+ const milk=visibleMilk()
+ const sig=JSON.stringify([mode(),milk,rows.filter(r=>!r.t).map(r=>[r.key,r.tags,r.landmarks,r.lesions?.length,r.sinusSites])])
  const next=new Map(rows.filter(r=>r.t).map(r=>[r.t,JSON.stringify([r.tags,r.details,r.dev])]))
- if(lastJaw!==sig){
-  lastJaw=sig;box.innerHTML=fullJaw(true)
+ if(lastJaw!==sig||!box.firstChild){
+  box.innerHTML=fullJaw(true)
+  lastJaw=sig
+  jawNodes.clear()
+  for(const node of box.querySelectorAll('[data-pair],[data-jump^="tooth"]')){
+   if(node.hasAttribute('data-pair'))jawNodes.set('pair'+node.dataset.pair,node)
+   else if(!node.parentElement.hasAttribute('data-pair'))jawNodes.set(node.dataset.jump,node)
+  }
  }else{
-  const changed=teeth.filter(t=>lastTeeth.get(t)!==next.get(t))
-  if(changed.length)fullJaw(true,changed)
+  const changed=new Set()
+  for(const t of [...teeth,...milk]){
+   if(lastTeeth.get(t)!==next.get(t))changed.add(isMilk(t)?partner(t):t)
+  }
+  if(changed.size)fullJaw(true,changed)
  }
  lastTeeth=next
  const current=tooth?'tooth'+tooth:part()>=0?'area'+part():extras.includes(key())?'extra'+extras.indexOf(key()):key()===regions[2]?'overall':key()===regions[5]?'jaws':''

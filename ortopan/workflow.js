@@ -73,8 +73,8 @@ function changeTooth(id,fast=false,advanced=false){
  $('conflict').textContent=''
  if(advanced&&id>=3){
   const editor=id<=4?window.editCrown:window.editFinding
-  const opened=editor?.(id,'sides',v=>{
-   update(next,undefined,[id,v])
+  const opened=editor?.(id,'sides',(v,secondary)=>{
+   update(next,undefined,[id,v,secondary])
    $('action').textContent='Zob '+t+' · '+name+' · shranjeno'
   })
   if(opened)return true
@@ -179,8 +179,14 @@ function warningsFor(data){
  if(data.some(r=>r.key===regions[6]&&/brez posebnosti|brez sprememb/i.test(r.n))&&data.some(r=>r.lesions?.length||r.key===regions[2]&&r.tags[0]?.includes('izguba kosti')||r.tags.some(x=>[3,9,10,14,15].includes(choices.indexOf(x)))))warn.push('Primerjaj zaključek z označenimi spremembami.')
  return {warn,errors}
 }
-function syncReview(){
- const next=scopeData(rows),missing=gaps()
+function syncReview(toothNoteOnly=false){
+ const next=scopeData(rows)
+ // Editing an existing tooth note preserves completeness and warnings.
+ if(toothNoteOnly && next.every((sig,i)=>sig===fingerprints[i]||!confirmed.has(i))){
+  fingerprints=next
+  return
+ }
+ const missing=gaps()
  next.forEach((sig,i)=>{
   if(missing[i].length||sig!==fingerprints[i])confirmed.delete(i)
   const done=confirmed.has(i),state=$('progress'+i)

@@ -46,15 +46,29 @@ function editCrown(id,field,save){
  $('crownKeys').replaceChildren()
  $('crownQuick').replaceChildren()
  const ordered=arr=>codes.filter(code=>arr.includes(code))
- const values=()=>draft[field]||[]
+ const current=record()
+ const caries={...current?.details?.[3]}
+ const existing=current?.tags.includes(choices[3])
+ const locked=existing&&caries.type!=='Sekundarni'
+ let secondary=existing&&!locked,changed=false
+ const edges=[{margin:draft.margin,place:draft.place},...(draft.edges||[]).map(e=>({...e}))]
+ let index=0
+ const edge=()=>edges[index]
+ const item=()=>field==='place'?edge():field==='secondary'?caries:draft
+ const prop=()=>field==='place'?'place':'sides'
+ const values=()=>item()[prop()]||[]
  function set(arr){
-  if(arr.length)draft[field]=ordered(arr)
-  else delete draft[field]
+  if(arr.length)item()[prop()]=ordered(arr)
+  else delete item()[prop()]
+  if(field==='secondary'){
+   changed=true
+   if(arr.length)secondary=true
+  }
   paint()
  }
  function paint(){
-  const edge=field==='place'
-  const color=edge?'#f6c471':id===4?'#64bbff':draft.type==='Sekundarni'?'#ff9b49':'#ff667d'
+  const onEdge=field==='place',onCaries=field==='secondary'
+  const color=onEdge?'#f6c471':onCaries?'#ff9b49':id===4?'#64bbff':draft.type==='Sekundarni'?'#ff9b49':'#ff667d'
   dialog.style.setProperty('--ink',color)
   for(const el of dialog.querySelectorAll('[data-side]')){
    const active=values().includes(el.dataset.side)
@@ -62,23 +76,69 @@ function editCrown(id,field,save){
    else el.setAttribute('fill',active?color:'url(#ivory)')
   }
   for(const el of tabs.children)el.setAttribute('aria-pressed',String(el.dataset.edit===field))
-  $('crownResult').textContent=(edge?'Mesto spremembe':'Ploskve')+' · '+(values().join('')||'neopredeljeno')
-  $('crownQuick').hidden=edge||codes.includes('I')
-  $('crownSelect').hidden=id===4&&!edge
+  $('crownResult').textContent=(onEdge?'Mesto spremembe':'Ploskve')+' · '+(values().join('')||'neopredeljeno')
+  $('crownQuick').hidden=onEdge||codes.includes('I')
+  $('crownSelect').hidden=id===4&&!onEdge
+  $('secondaryBox').hidden=!onCaries
+  $('secondaryCheck').checked=!!secondary
+  $('secondaryDepth').disabled=!secondary
+  $('secondaryDepth').value=caries.depth||''
   $('crownError').textContent=''
+  const list=$('edgeList')
+  list.replaceChildren()
+  list.hidden=!onEdge
+  if(onEdge){
+   function button(label,fn){
+    const b=document.createElement('button')
+    b.textContent=label;b.onclick=fn;list.append(b);return b
+   }
+   edges.forEach((v,i)=>{
+    const label=(v.margin||'Sprememba '+(i+1))+(v.place?.length?' · '+v.place.join(''):'')
+    button(label,()=>{index=i;switchField('place')}).setAttribute('aria-pressed',String(index===i))
+   })
+   if(edges.length<3&&edges.every(e=>defects.includes(e.margin))){
+    button('+ Dodaj spremembo',()=>{index=edges.length;edges.push({});switchField('place')})
+   }
+   if(edges.length>1||edge().margin||edge().place?.length)button('Odstrani izbrano',()=>{
+    edges.splice(index,1);if(!edges.length)edges.push({})
+    index=Math.max(0,index-1);switchField('place')
+   })
+  }
+  $('crownSummary').textContent=id!==4?'':[
+   'Zalivka '+(draft.sides?.join('')||''),
+   ...edges.filter(e=>e.margin).map(e=>e.margin+' '+(e.place?.join('')||'')),
+   secondary&&'Sum na sekundarni karies '+(caries.sides?.join('')||'')
+  ].filter(Boolean).join(' · ')
  }
+ const defects=['Previs','Robna špranja','Fraktura zalivke']
  function switchField(key){
+  if(key==='secondary'&&locked){
+   $('crownError').textContent='Na zobu je že vnesen sum na karies druge ali neopredeljene vrste. Preveri ga v razdelku »Sum na karies«. Obstoječi vnos ostaja shranjen.'
+   return
+  }
   field=key
   const property=id===3?'type':'margin'
   $('crownLabel').textContent=id===3?'Vrsta kariesa':'Rob zalivke'
   select.replaceChildren(new Option('—',''))
-  for(const item of fields.find(f=>f.key===property).items)select.add(new Option(item,item))
-  select.value=draft[property]||''
+  for(const value of fields.find(f=>f.key===property).items){
+   if(field==='place'&&edges.length>1&&(!defects.includes(value)||edges.some(e=>e!==edge()&&e.margin===value)))continue
+   select.add(new Option(value,value))
+  }
+  select.value=item()[property]||''
   select.onchange=()=>{
-   if(select.value)draft[property]=select.value
-   else delete draft[property]
+   if(select.value)item()[property]=select.value
+   else delete item()[property]
    paint()
   }
+  paint()
+ }
+ const depth=$('secondaryDepth')
+ depth.replaceChildren(new Option('Globina brez opisa',''))
+ for(const value of detailFields(t,3,caries).find(f=>f.key==='depth').items)depth.add(new Option(value,value))
+ depth.onchange=()=>{changed=true;if(depth.value)caries.depth=depth.value;else delete caries.depth}
+ $('secondaryCheck').onchange=()=>{
+  secondary=$('secondaryCheck').checked;changed=true
+  if(!secondary){delete caries.sides;delete caries.depth}
   paint()
  }
  for(const el of tabs.children)el.onclick=()=>switchField(el.dataset.edit)
@@ -100,13 +160,20 @@ function editCrown(id,field,save){
  $('crownCancel').onclick=()=>dialog.close()
  $('crownOK').onclick=()=>{
   if(t!==tooth)return dialog.close()
-  if(draft.place?.length&&['Brez vidne nepravilnosti','Ni ocenljivo'].includes(draft.margin)){
-   switchField('place')
-   $('crownError').textContent='Preveri oceno roba ali počisti mesto spremembe.'
-   return
+  if(id===4){
+   const invalid=edges.findIndex(e=>(e.place?.length&&!defects.includes(e.margin))||(edges.length>1&&!e.margin))
+   if(invalid>=0){
+    index=invalid;switchField('place')
+    $('crownError').textContent='Izberi vrsto spremembe ali odstrani nepopoln vnos.'
+    return
+   }
+   delete draft.margin;delete draft.place;delete draft.edges
+   if(edges[0].margin)draft.margin=edges[0].margin
+   if(edges[0].place?.length)draft.place=edges[0].place
+   if(edges.length>1)draft.edges=edges.slice(1)
   }
   dialog.close()
-  save(draft)
+  save(draft,id===4&&changed?(secondary?{...caries,type:'Sekundarni'}:null):undefined)
  }
  switchField(field)
  dialog.showModal()
