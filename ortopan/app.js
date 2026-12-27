@@ -1,5 +1,3 @@
-let tracking=false,restoring=false,historyIndex=0,lastEdit='',lastTime=0
-const snapshots=[],storeKey='ortopan21-active'
 const $=id=>document.getElementById(id)
 let tooth='',rows=[]
 const teeth='18 17 16 15 14 13 12 11 21 22 23 24 25 26 27 28 48 47 46 45 44 43 42 41 31 32 33 34 35 36 37 38'.split(' ')
@@ -231,6 +229,7 @@ $('general').onclick=$('region').onchange=()=>select('')
 $('prev').onclick=()=>moveRegion(-1)
 $('next').onclick=()=>moveRegion(1)
 function update(tags,landmarks=record()?.landmarks||{},finding,sites){
+ if(examIdentity.locked)return
  const secondary=finding?.[0]===4?finding[2]:undefined
  if(secondary!==undefined){
   tags=tags.filter(x=>x!==choices[3])
@@ -282,14 +281,18 @@ function toggleOption(name){
  if(single||exclusive.has(name))return update([name])
  update([...active.filter(x=>!exclusive.has(x)&&!(shades.includes(name)&&shades.includes(x))),name])
 }
+function statusOptions(k,dental,active){
+ const i=fields.indexOf(k)
+ return dental?choices:k===growthKey?anomalies:extraOptions(k)||(i>=0?(i<2?sinusTags:boneTags.filter((x,i)=>i<2||i>4||active.includes(x))):
+   k===regions[2]?['Brez posebnosti','Ni ocenljivo','Lokalizirana izguba kosti','Generalizirana izguba kosti','Razširjenosti ni mogoče oceniti']:k==='Kakovost posnetka'?['Ustrezna','Omejena','Neustrezna']:k==='Zaključek'?[]:['Brez posebnosti','Ni ocenljivo'])
+}
 let optionsKey=''
 function options(){
  const r=record(),active=r?.tags||[],box=$('options')
  const k=tooth?(isMilk(tooth)?'milk':'tooth'):key()
  if(k!==optionsKey){
   optionsKey=k
-  const list=tooth?choices:k===growthKey?anomalies:extraOptions(k)||(part()>=0?(part()<2?sinusTags:boneTags.filter((x,i)=>i<2||i>4||active.includes(x))):
-   k===regions[2]?['Brez posebnosti','Ni ocenljivo','Lokalizirana izguba kosti','Generalizirana izguba kosti','Razširjenosti ni mogoče oceniti']:k==='Kakovost posnetka'?['Ustrezna','Omejena','Neustrezna']:k==='Zaključek'?[]:['Brez posebnosti','Ni ocenljivo'])
+  const list=statusOptions(k,!!tooth,active)
   box.replaceChildren(...list.map((name,i)=>{
    const btn=document.createElement('button')
    if(isMilk(tooth)&&[6,7,10,12].includes(i))return null
@@ -378,90 +381,7 @@ function render(){
   if(el.firstChild.textContent!==value)setEntryText(el.firstChild,value)
  })
 }
-function todayLocal(){
- const now=new Date()
- return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-')
-}
-function formatDay(iso){
- if(!iso)return '—'
- const [year,month,day]=iso.split('-')
- return Number(day)+'. '+Number(month)+'. '+year
-}
-function caseData(){
- return {mode:mode(),age:$('age').value,chart:chartPending?chartBaseline:$('chartNumber').value.trim(),analysis:$('analysisDate').value,scan:$('scanDate').value}
-}
-function caseLines(){
- const {chart,analysis,scan}=caseData()
- return [caseLabel(caseData()),chart&&'Številka kartoteke: '+chart,'Datum analize: '+formatDay(analysis),scan&&'Datum posnetka: '+formatDay(scan)].filter(Boolean)
-}
-function checkDates(required=false){
- const {analysis,scan}=caseData()
- const problem=chartPending?'Pred izvozom potrdi spremembo kartoteke.':!$('age').validity.valid?'Preveri starost ob slikanju.':required&&!caseData().chart?'Vpiši številko kartoteke.':required&&!scan?'Vpiši datum posnetka.':!analysis||!$('analysisDate').validity.valid?'Preveri datum analize.':
-  scan&&!$('scanDate').validity.valid?'Preveri datum posnetka.':
-  scan&&scan>analysis?'Datum posnetka ne sme biti poznejši od datuma analize.':''
- $('dateProblem').textContent=problem
- $('dateProblem').hidden=!problem
- return !problem
-}
-function resetCaseData(){
- $('age').value='';$('dentitionMode').value='Stalna'
- $('chartNumber').value=''
- $('analysisDate').value=todayLocal()
- $('scanDate').value=''
- updateCaseData()
-}
-function updateCaseData(){
- checkDates()
- $('caseSummary').textContent=caseLines().join('   ·   ')
- clearTextExport()
-}
-let chartBaseline='',chartPending=false
-function anchorChart(value){
- chartBaseline=value.trim()
- chartPending=false
- $('chartDecision').hidden=true
- $('chartMessage').textContent=''
-}
-function editChart(commit){
- const value=$('chartNumber').value.trim()
- const hasExam=rows.length||written||confirmed.size||caseData().scan||caseData().age
- chartPending=!!(chartBaseline&&chartBaseline!==value&&hasExam)
- $('chartDecision').hidden=!chartPending
- if(chartPending){
-  $('chartMessage').textContent='Sprememba kartoteke '+chartBaseline+' → '+(value||'brez številke')+'. Ali popravljaš številko istega pacienta ali začenjaš nov pregled?'
-  $('chartNew').disabled=$('chartCorrect').disabled=!value
- }else if(commit||!hasExam)anchorChart(value)
- updateCaseData()
- if(!chartPending)remember('chartNumber')
-}
-$('chartNumber').oninput=()=>editChart(false)
-$('chartNumber').onchange=()=>editChart(true)
-$('chartNumber').onfocus=()=>{if(!chartPending)anchorChart($('chartNumber').value)}
-$('chartCancel').onclick=()=>{
- $('chartNumber').value=chartBaseline
- anchorChart(chartBaseline);updateCaseData()
-}
-$('chartCorrect').onclick=()=>{
- if(!chartPending||!$('chartNumber').value.trim())return
- anchorChart($('chartNumber').value);updateCaseData();remember()
-}
-$('chartNew').onclick=()=>{
- const next=$('chartNumber').value.trim()
- if(chartPending&&next&&confirm('Začnem pregled kartoteke '+next+'? Vsi prejšnji vnosi, potrditve in začasna kopija se izbrišejo.'))startCase(next)
-}
-for(const id of ['analysisDate','scanDate','age']){
- $(id).oninput=$(id).onchange=()=>{updateCaseData();remember(id)}
-}
-resetCaseData()
-$('newCase').onclick=()=>{
- if((rows.length||written||confirmed.size||childMode()||caseData().age||caseData().chart||caseData().scan||caseData().analysis!==todayLocal())&&!confirm('Izbrišem vse vnose in začnem nov pregled?'))return
- startCase('')
-}
-function startCase(chart){
- tracking=false;clearRecovery();anchorChart(chart);resetCaseData()
- $('chartNumber').value=chart;updateCaseData();resetTimer();confirmed.clear();setBrush(-1);$('reviewPanel').open=false;
- written=false;useProse(true);sourceVersion='';$('draft').value='';rows=[];previousArea=0;lastJoint=jointNames[0];$('region').selectedIndex=0;select('');refreshProse();syncReview();startHistory();window.scrollTo(0,0)
-}
+initCaseData()
 function reportTitle(){return confirmed.size===sections.length?'RTG izvid':'OSNUTEK · RTG izvid'}
 function summary(){return [reportTitle()+' · ROČNI PREGLED',...caseLines(),'',...exportLines()].join('\n')}
 function ready(notify=message=>alert(message),approve){
@@ -541,91 +461,4 @@ $('compact').onclick=()=>{
  $('compact').setAttribute('aria-pressed',String(small))
  $('compact').textContent=small?'Povečaj shemo':'Celotna shema'
 }
-
-// History belongs to the current examination only. Persist just the latest
-// snapshot when the user explicitly enables tab recovery.
-function snapshot(){
- return JSON.stringify({rows,meta:caseData(),checks:[...confirmed],
-  edit:written?{text:$('draft').value,source:sourceVersion}:null})
-}
-function historyButtons(){
- $('undo').disabled=historyIndex===0
- $('redo').disabled=historyIndex>=snapshots.length-1
-}
-function startHistory(){
- snapshots.splice(0,snapshots.length,snapshot())
- historyIndex=0;lastEdit='';tracking=true;historyButtons()
-}
-function clearRecovery(){
- $('recover').checked=false
- $('saveState').textContent='Brez začasne kopije. Osvežitev izbriše vnose.'
- try{sessionStorage.removeItem(storeKey)}catch{
-  $('saveState').textContent='Shramba zavihka ni dostopna. Pred zaprtjem izvozi izvid.'
- }
-}
-function persist(){
- if(!$('recover').checked)return
- try{
-  sessionStorage.setItem(storeKey,snapshots[historyIndex])
-  putText($('saveState'),'Začasna kopija v tem zavihku. Po delu jo izbriši z »Nov pregled«.')
- }catch{
-  clearRecovery()
-  $('saveState').textContent='Obnovitev ni na voljo. Pred osvežitvijo izvozi izvid.'
- }
-}
-function remember(group=''){
- if(!tracking||restoring)return
- if(group!=='chartNumber'&&!chartPending&&!chartBaseline)anchorChart($('chartNumber').value)
- const value=snapshot(),now=Date.now()
- if(value===snapshots[historyIndex])return
- snapshots.length=historyIndex+1
- if(group&&lastEdit===group&&now-lastTime<1200)snapshots[historyIndex]=value
- else snapshots.push(value)
- if(snapshots.length>51)snapshots.shift()
- historyIndex=snapshots.length-1;lastEdit=group;lastTime=now
- historyButtons();persist()
-}
-function restore(value){
- const data=JSON.parse(value)
- restoring=true
- try{
-  rows=data.rows
-  $('dentitionMode').value=data.meta.mode||'Stalna';$('age').value=data.meta.age||'';syncDentition()
-  anchorChart(data.meta.chart||'')
-  $('chartNumber').value=data.meta.chart
-  $('analysisDate').value=data.meta.analysis
-  $('scanDate').value=data.meta.scan
-  updateCaseData()
-  confirmed.clear()
-  for(const i of data.checks)confirmed.add(i)
-  fingerprints=scopeData(rows)
-  written=!!data.edit
-  sourceVersion=data.edit?.source||''
-  $('draft').value=data.edit?.text||''
-  reportState=''
-  setBrush(-1);select(isMilk(tooth)&&!visibleMilk().includes(tooth)?'':tooth)
-  $('action').textContent=''
-  lastEdit='';historyButtons()
- }finally{restoring=false}
-}
-$('undo').onclick=()=>{if(historyIndex>0){restore(snapshots[--historyIndex]);persist()}}
-$('redo').onclick=()=>{if(historyIndex<snapshots.length-1){restore(snapshots[++historyIndex]);persist()}}
-$('recover').onchange=()=>{
- if($('recover').checked)persist()
- else clearRecovery()
-}
-window.addEventListener('beforeunload',event=>{
- if(!$('recover').checked&&(rows.length||written||confirmed.size||childMode()||caseData().age||caseData().chart||caseData().scan||caseData().analysis!==todayLocal())){
-  event.preventDefault();event.returnValue=true
- }
-})
-$('recover').checked=false
-let savedCase
-try{savedCase=sessionStorage.getItem(storeKey)}catch{}
-if(savedCase){
- if(confirm('Obnovim začasni pregled iz tega zavihka? Preklic izbriše kopijo.')){
-  restore(savedCase);$('recover').checked=true
- }else clearRecovery()
-}
-savedCase=null
-startHistory();persist()
+initHistory()

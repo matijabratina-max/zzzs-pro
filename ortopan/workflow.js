@@ -52,6 +52,7 @@ function gridClick(t){
  select(t,brush)
 }
 function changeTooth(id,fast=false,advanced=false){
+ if(examIdentity.locked)return false
  const t=tooth,r=record(),tags=r?.tags||[],name=choices[id],remove=!advanced&&tags.includes(name)
  const msg=s=>{ $('action').textContent='Zob '+t+' · '+s;$('conflict').textContent=$('action').textContent }
  if(isMilk(t)&&[6,7,10,12].includes(id))return msg('Izbrana oznaka ni na voljo za mlečni zob.')
@@ -121,17 +122,19 @@ function gaps(){
  const filled=k=>byKey.get(k)?.lesions?.length||byKey.get(k)?.tags.length||byKey.get(k)?.n.trim()
  const absent=keys=>keys.filter(k=>!filled(k))
  const both=(all,keys)=>byKey.get(all)?.tags.length?[]:absent(keys)
- const unchecked=t=>!byKey.get(t)?.tags.length&&!byKey.get(t)?.dev
+ const unchecked=t=>!byKey.get(t)?.tags.length&&!hasDevelopment(byKey.get(t)?.dev)
  const missingMilk=visibleMilk().filter(unchecked)
  const incomplete=(mode()==='Mlečna'?primary:teeth).filter(unchecked)
  const mandible=[fields[5],fields[7]]
  const marks=k=>byKey.get(k)?.landmarks||{}
+ // Only a bilateral assessment covers both sides. Asymmetry alone is comparative.
+ const jointAssessment=byKey.get(regions[4])?.tags.some(x=>x==='Brez posebnosti'||x==='Ni ocenljivo')
  return [
   absent([regions[1]]),incomplete,
   incomplete.length||missingMilk.length?['zobni status']:[],absent([regions[2]]),both(regions[3],fields.slice(0,2)),
   mandible.filter(k=>!marks(k).canal),
   mandible.filter(k=>!marks(k).fm&&!marks(k).site),
-  both(regions[5],fields.slice(2)),both(regions[4],jointNames),rows.length?[]:['prvi vnos'],
+  both(regions[5],fields.slice(2)),jointAssessment?[]:absent(jointNames),rows.length?[]:['prvi vnos'],
   ...[0,2,4].map(i=>absent(otherRegions.slice(i,i+2))),mode()==='Mlečna'?[]:missingMilk,[],[],[],[]
  ]
 }
@@ -189,6 +192,7 @@ function warningsFor(data){
  }
  for(const r of data.filter(r=>r.t)){
   const ids=r.tags.map(x=>choices.indexOf(x)),t=r.t
+  if(r.dev&&!hasDevelopment(r.dev))errors.push('Zob '+t+' · razvojna ocena je prazna.')
   devWarnings(r,errors,warn)
   const rel=isMilk(t)?null:data.find(x=>x.key===fields[sideIndex[t[0]]])?.landmarks?.[t[1]]
   const err=conflict(t,ids,rel)

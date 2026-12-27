@@ -111,6 +111,7 @@ function noRoot(t){
  const r=rows.find(r=>r.t===t)
  return r?.dev?.bud==='Ni viden'||r?.tags.some(v=>['Manjka','Člen mostička','Implantat'].includes(v))
 }
+function relationRoots(upper,n){return upper&&n>=6?['Meziobukalna','Distobukalna','Palatinalna']:upper?['Bukalna','Palatinalna']:['Mezialna','Distalna']}
 function overlapEditor(){
  const el=$('relation'),t=tooth
  const hidden=!t||isMilk(t)||+t[1]<4
@@ -138,7 +139,7 @@ function overlapEditor(){
  }
  title.append(select);el.append(title)
  if(a[n]===course[0]){
- const names=upper&&n>=6?['Meziobukalna','Distobukalna','Palatinalna']:upper?['Bukalna','Palatinalna']:['Mezialna','Distalna']
+ const names=relationRoots(upper,n)
  const roots=a['root'+n]||[]
  const group=document.createElement('div')
  group.className='row'

@@ -1,13 +1,24 @@
-<!doctype html><html lang="sl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OrtoPan 3.0 | Programska validacija</title>
+<!doctype html><html lang="sl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OrtoPan 3.2 | Programska validacija</title>
 <style>
 *{box-sizing:border-box}body{background:#0d141e;color:#eef4fc;font:16px/1.6 system-ui;margin:0}main{max-width:780px;padding:24px;margin:auto}h1{font-size:clamp(25px,5vw,36px);line-height:1.2}h2{font-size:20px;margin-top:30px}small,p{color:#c3cede}b{color:#65e4cc}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}section div{background:#172737;border:1px solid #334455;padding:14px;border-radius:12px}section b{display:block;font-size:26px}li{margin:8px 0}aside{border-left:3px solid #ffcc80;padding:10px 15px;background:#282722;color:#ffdfaa} @media print{body,main,aside,small,p,b,section div{color:black;background:white}}
 table{border-collapse:collapse;width:100%;font-size:clamp(13px,3vw,16px)}th,td{text-align:right;border-bottom:1px solid #334455;padding:6px 3px}th:first-child{text-align:left}td{white-space:nowrap}</style>
-<main><small>OrtoPan 3.0 · Testna različica · 27. 12. 2026</small>
+<main><small>OrtoPan 3.2 · Testna različica · 27. 12. 2026</small>
 <h1>Programska validacija</h1>
 <p>Končni preizkusi na simuliranih podatkih so uspeli. V pregled niso bili vključeni posnetki ali podatki pacientov.</p>
-<section><div><b>10.000</b>različnih statusov</div><div><b>320.000</b>zobnih zapisov</div><div><b>289</b>parov oznak</div><div><b>340</b>preverjanj povezav s koreninami</div></section>
+<section><div><b>30.000</b>simuliranih statusov</div><div><b>1.040.000</b>zobnih zapisov</div><div><b>289</b>parov oznak</div><div><b>340</b>preverjanj povezav s koreninami</div></section>
+<h2>Preizkusi različice 3.2</h2>
+<p>Za vsako vrsto denticije smo pripravili 10.000 simuliranih statusov. Preverili smo, ali izvid pri izbranih ugotovitvah ohrani številko zoba in čeljust. Vzorci mlečne in mešane denticije vključujejo tudi razvojne ocene. Preizkusi ne zajemajo vseh kombinacij in prostega besedila.</p>
+<table><thead><tr><th>Denticija</th><th>Statusi</th><th>Zobni zapisi</th></tr></thead><tbody>
+<tr><td>Stalna</td><td>10.000</td><td>320.000</td></tr>
+<tr><td>Mlečna</td><td>10.000</td><td>200.000</td></tr>
+<tr><td>Mešana</td><td>10.000</td><td>520.000</td></tr></tbody></table>
+<p>Na dodatnih 1.000 primerih s 34.664 zobnimi zapisi so se besedilo izvida, panoramska shema in opozorila ujemali z različico 3.1.</p>
+<p>V Chromu smo preverili menjavo kartoteke pri mešani denticiji, brisanje starosti ob popravku datuma posnetka in preprečitev izvoza s prihodnjim datumom. Preizkus obnovitve je zajel tudi poškodovane zapise s praznimi razvojnimi ocenami. Safari in fizični iPhone še nista preizkušena.</p>
 <h2>Skladnost vnosov v različici 3.0</h2>
-<p>Za 10.000 različnih simuliranih statusov stalne denticije smo preverili vseh 32 številk zob oziroma njihov povzetek, izbrane besedne zveze, napake pri oznakah in oznake na grafiki. Vzorci so bili ustvarjeni z določenim začetnim številom, da lahko preizkus ponovimo. Ne zajemajo vseh kombinacij.</p>
+<h2>Kartoteka in pregled v različici 3.1</h2>
+<p>Preverili smo zaklep vnosa med spremembo kartoteke ali datuma posnetka, preklic, popravek datuma in začetek novega pregleda. Pri asimetriji kondilov smo preverili zahtevo po oceni obeh sklepov. Preizkus obnovitve je zajel veljaven zapis iz različice 3.0 in pet poškodovanih zapisov.</p>
+<h2>Povezava med zobom in ugotovitvijo</h2>
+<p>Pri 10.000 simuliranih statusih stalne denticije smo preverili povezave med oznakami zob in strukturiranimi ugotovitvami v izvidu (320.000 zapisov o zobeh). Preizkus je zaznal tako namerno zamenjavo zob 16 in 26 kot zamenjavo zalivke s prevleko. Vzorci so ponovljivi in zajemajo le del možnih kombinacij. Klinična validacija še ni opravljena.</p>
 <p>Posebej smo preverili neskladje med ploskvami zalivke in roba, nasprotujoče si ocene polnitev, preklic izbrisa povezanih podatkov ter opozorilo pri sekundarnem kariesu brez zalivke ali prevleke. Pri spremembi kartoteke smo preverili preklic, popravek istega pacienta, začetek novega pregleda, zgodovino in začasno kopijo.</p>
 <h2>Odzivnost različic 2.9 in 3.0</h2>
 <table><caption>Mediana časa obdelave enega vnosa v milisekundah</caption>

@@ -30,6 +30,9 @@ const adultFields=[
  ['position','Položaj',['Ektopičen','Retiniran','Transpozicija','Ni ocenljivo']],
  ['findings','Razvojne posebnosti',['Sum na agenezijo','Sum na hipodontijo','Motnja izraščanja podočnika','Resorpcija korenine sosednjega zoba'],true]
 ]
+function hasDevelopment(dev){
+ return !!dev&&Object.values(dev).some(value=>value?.length)
+}
 function devText(r){
  if(!r.dev)return ''
  const v=r.dev,out=[]
@@ -65,9 +68,9 @@ function devSet(k,val){
   if(!confirm('Odstranim tudi vneseni obseg resorpcije?')){renderDevelopment(true);return}
   delete v.extent
  }
- if(!r&&Object.keys(v).length)rows.push({key:tooth,t:tooth,tags:[],n:'',landmarks:{},dev:v})
+ if(!r&&hasDevelopment(v))rows.push({key:tooth,t:tooth,tags:[],n:'',landmarks:{},dev:v})
  else if(r){
-  if(Object.keys(v).length)r.dev=v
+  if(hasDevelopment(v))r.dev=v
   else delete r.dev
  }
  update(record()?.tags||[])
