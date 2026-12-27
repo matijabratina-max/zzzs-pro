@@ -151,6 +151,37 @@ function setupReview(){
   $('checklist').append(label)
  })
 }
+// The same checks cover inline edits, dialogs and recovered sessions.
+function detailProblems(id,v){
+ const errors=[]
+ if(id===4){
+  const used=new Set()
+  for(const edge of [v,...v.edges||[]]){
+   if(edge.place?.length&&!['Previs','Robna špranja','Fraktura zalivke'].includes(edge.margin))
+    errors.push('Izberi spremembo roba ali počisti njene ploskve.')
+   const outside=v.sides?.length&&edge.place?.filter(s=>!v.sides.includes(s))
+   if(outside?.length)errors.push((edge.margin||'Sprememba roba')+' · '+outside.join('')+' ni med ploskvami zalivke '+v.sides.join('')+'. Preveri obe oznaki.')
+   if(edge.margin&&used.has(edge.margin))errors.push('Za isto spremembo označi ploskve skupaj.')
+   used.add(edge.margin)
+  }
+ }
+ if(id===8){
+  for(const c of v.channels||[]){
+   const length=v['len'+c],hom=v['hom'+c]
+   const conflict=(v.lenSkupaj&&length&&v.lenSkupaj!==length)||
+    (v.homSkupaj&&hom&&v.homSkupaj!==hom)||
+    (v.lenSkupaj==='Brez vidne polnitve'&&hom)||(v.homSkupaj&&length==='Brez vidne polnitve')
+   if(conflict)errors.push('Skupna ocena se razlikuje od ocene za '+canalName(c)+'. Popravi ali počisti skupno oceno.')
+  }
+ }
+ return errors
+}
+function confirmHiddenDetails(t,id,old,next){
+ if(id!==8&&id!==10)return true
+ const allowed=new Set(detailFields(t,id,next).map(f=>f.key))
+ const lost=detailFields(t,id,old).filter(f=>old[f.key]?.length&&!allowed.has(f.key))
+ return !lost.length||confirm('Zob '+t+' · Odstranim tudi povezane podatke?\n'+lost.map(f=>f.title+' – '+old[f.key]).join('\n'))
+}
 function warningsFor(data){
  const warn=[],errors=[]
  for(const r of data)for(const [n,v] of (r.lesions||[]).entries()){
@@ -167,8 +198,13 @@ function warningsFor(data){
   if(bone?.shape==='Horizontalna'&&bone.defect&&bone.defect!=='Ni ocenljivo')warn.push('Zob '+t+' · preveri horizontalni vzorec ob vpisanem vertikalnem defektu.')
   if(bone?.defect&&bone.defect!=='Ni ocenljivo'&&[['mes','Mezialno'],['dist','Distalno']].some(([k,s])=>bone[k]==='0 %'&&[s,'Obojestransko'].includes(bone.defect)))warn.push('Zob '+t+' · preveri vertikalni defekt na strani z oceno 0 %.')
   if(bone?.mes==='0 %'&&bone.dist==='0 %')warn.push('Zob '+t+' · označena je izguba kosti, obe oceni pa sta 0 %. Preveri vnos.')
+  for(const id of [4,8])if(r.details?.[id]){
+   for(const issue of detailProblems(id,r.details[id]))errors.push('Zob '+t+' · '+issue)
+  }
+  if(r.details?.[3]?.type==='Sekundarni'&&!ids.includes(4)&&!ids.includes(5))
+   warn.push('Zob '+t+' · sum na sekundarni karies brez oznake zalivke ali prevleke. Preveri vnos.')
   const v=r.details?.[8]||{}
-  if(ids.includes(8)&&!v.lenSkupaj&&(!v.channels?.length||v.channels.some(c=>!v['len'+c])))warn.push('Zob '+t+' · manjka ocena dolžine polnitve.')
+  if(ids.includes(8)&&(v.channels?.length?v.channels.some(c=>!v['len'+c]):!v.lenSkupaj))warn.push('Zob '+t+' · manjka ocena dolžine polnitve.')
   if(ids.includes(9)&&!r.details?.[9]?.diam)warn.push('Zob '+t+' · manjka ocena premera periapikalne spremembe.')
  }
  for(const [k,parts] of [[regions[4],jointNames],[regions[3],fields.slice(0,2)],[regions[5],fields.slice(2)]]){

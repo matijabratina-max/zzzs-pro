@@ -171,6 +171,8 @@ function editCrown(id,field,save){
    if(edges[0].margin)draft.margin=edges[0].margin
    if(edges[0].place?.length)draft.place=edges[0].place
    if(edges.length>1)draft.edges=edges.slice(1)
+   const errors=detailProblems(4,draft)
+   if(errors.length){$('crownError').textContent=errors.join(' ');return}
   }
   dialog.close()
   save(draft,id===4&&changed?(secondary?{...caries,type:'Sekundarni'}:null):undefined)

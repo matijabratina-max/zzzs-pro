@@ -197,6 +197,9 @@ function editFinding(id,field,commit){
   if(tooth!==t)return dialog.close()
   const result={}
   for(const f of list())if(v[f.key]?.length)result[f.key]=v[f.key]
+  const problems=detailProblems(id,result)
+  if(problems.length){alert.textContent=problems.join(' ');return}
+  if(!confirmHiddenDetails(t,id,record()?.details?.[id]||{},result))return
   dialog.close();commit(result)
  }
  renderFields();p.open()

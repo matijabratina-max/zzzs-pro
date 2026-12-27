@@ -1,11 +1,24 @@
-<!doctype html><html lang="sl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OrtoPan 2.9 | Programska validacija</title>
+<!doctype html><html lang="sl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OrtoPan 3.0 | Programska validacija</title>
 <style>
 *{box-sizing:border-box}body{background:#0d141e;color:#eef4fc;font:16px/1.6 system-ui;margin:0}main{max-width:780px;padding:24px;margin:auto}h1{font-size:clamp(25px,5vw,36px);line-height:1.2}h2{font-size:20px;margin-top:30px}small,p{color:#c3cede}b{color:#65e4cc}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}section div{background:#172737;border:1px solid #334455;padding:14px;border-radius:12px}section b{display:block;font-size:26px}li{margin:8px 0}aside{border-left:3px solid #ffcc80;padding:10px 15px;background:#282722;color:#ffdfaa} @media print{body,main,aside,small,p,b,section div{color:black;background:white}}
 table{border-collapse:collapse;width:100%;font-size:clamp(13px,3vw,16px)}th,td{text-align:right;border-bottom:1px solid #334455;padding:6px 3px}th:first-child{text-align:left}td{white-space:nowrap}</style>
-<main><small>OrtoPan 2.9 · Testna različica · 27. 12. 2026</small>
+<main><small>OrtoPan 3.0 · Testna različica · 27. 12. 2026</small>
 <h1>Programska validacija</h1>
 <p>Končni preizkusi na simuliranih podatkih so uspeli. V pregled niso bili vključeni posnetki ali podatki pacientov.</p>
-<section><div><b>1.000</b>različnih statusov</div><div><b>32.000</b>zobnih zapisov</div><div><b>289</b>parov oznak</div><div><b>340</b>preverjanj povezav s koreninami</div></section>
+<section><div><b>10.000</b>različnih statusov</div><div><b>320.000</b>zobnih zapisov</div><div><b>289</b>parov oznak</div><div><b>340</b>preverjanj povezav s koreninami</div></section>
+<h2>Skladnost vnosov v različici 3.0</h2>
+<p>Za 10.000 različnih simuliranih statusov stalne denticije smo preverili vseh 32 številk zob oziroma njihov povzetek, izbrane besedne zveze, napake pri oznakah in oznake na grafiki. Vzorci so bili ustvarjeni z določenim začetnim številom, da lahko preizkus ponovimo. Ne zajemajo vseh kombinacij.</p>
+<p>Posebej smo preverili neskladje med ploskvami zalivke in roba, nasprotujoče si ocene polnitev, preklic izbrisa povezanih podatkov ter opozorilo pri sekundarnem kariesu brez zalivke ali prevleke. Pri spremembi kartoteke smo preverili preklic, popravek istega pacienta, začetek novega pregleda, zgodovino in začasno kopijo.</p>
+<h2>Odzivnost različic 2.9 in 3.0</h2>
+<table><caption>Mediana časa obdelave enega vnosa v milisekundah</caption>
+<thead><tr><th>Opravilo</th><th>2.9</th><th>3.0</th></tr></thead><tbody>
+<tr><th>Zalivka v stalni denticiji</th><td>19,60</td><td>24,35</td></tr>
+<tr><th>Stalni zob v mešani denticiji</th><td>21,45</td><td>21,20</td></tr>
+<tr><th>Mlečni zob v mešani denticiji</th><td>31,21</td><td>27,91</td></tr>
+<tr><th>Znak v opombi</th><td>0,64</td><td>0,63</td></tr>
+<tr><th>Dolžina polnitve kanala</th><td>1,61</td><td>1,71</td></tr>
+<tr><th>Znak v izvidu</th><td>0,14</td><td>0,18</td></tr></tbody></table>
+<p>Po ogrevanju smo izmenično izvedli štiri kroge v Node.js z jsdom. Pri vsakem opravilu smo zbrali od 20 do 40 meritev za vsako različico. Meritev zajema obdelavo vnosa brez izrisa zaslona. Zaradi nihanja v testnem okolju rezultate primerjajte le znotraj iste meritve.</p>
 <h2>Več ugotovitev pri zalivki v različici 2.9</h2>
 <p>Na isti zalivki MOD smo označili previs, robno špranjo, frakturo in sum na sekundarni karies. Preverili smo ločene ploskve, skupno shranjevanje, razveljavitev, preklic in odstranitev posamezne spremembe. Oba izvoza PDF smo preverili na primeru s previsom, robno špranjo in sumom na sekundarni karies.</p>
 <h2>Endodontski opis v različici 2.8</h2>

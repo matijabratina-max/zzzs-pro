@@ -109,15 +109,11 @@ function changeDetail(id,f,value){
    $('conflict').textContent='Najprej odstrani oznako »En kanal« ali posamezne poimenovane kanale.'
    return
   }
-  if(f.key==='channels'&&current.includes(value)&&(v['len'+value]||v['hom'+value])&&!confirm('Odstranim tudi opis za '+canalName(value)+'?'))return
   $('conflict').textContent=''
   value=f.items.filter(x=>x===value?!current.includes(x):current.includes(x))
  }
- if(id===10&&f.key==='defect'){
-  const lost=(v.depthM&&!['Mezialno','Obojestransko'].includes(value))||(v.depthD&&!['Distalno','Obojestransko'].includes(value))
-  if(lost&&!confirm('Sprememba mesta defekta bo odstranila pripadajočo globino. Nadaljujem?')){
-   $('details').dataset.sig='';renderDetails();return
-  }
+ if(!confirmHiddenDetails(tooth,id,v,{...v,[f.key]:value})){
+  $('details').dataset.sig='';renderDetails();return
  }
  if(value.length)v[f.key]=value
  else delete v[f.key]
