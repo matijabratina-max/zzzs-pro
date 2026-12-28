@@ -17,8 +17,8 @@ function app(){
   };
   const doc={getElementById:get,querySelectorAll:()=>[],addEventListener(){}};
   return new Function('document','window',js+
-    ';return {undo4,reset4,setFuture4,setMode4,changeClinical59,assess573,compared580,bulk4,tab,get:$,current573,proposed575,priceQuantities580,priceSet4,fixedScopeMatches580,bridgeSupport5,setBridgeSupport5,planBio5,quickRight5,openRights5,openPlan5,setBridgeBio573,editPlan575,setMode575,undoPlan575,resetPlan575,otherElements575,dentureSet4,resetRemPrice4,resetQuantities4,priceState:i=>({denture:denture4[i],milling:priceQuantities580(i)[5],clinical:clinicalOK5[i],confirmed:confirmed4[i],cost:cost[i]}),getSummary:()=>summary,'+
-    'confirm:()=>{bridgeBio573[0]=Object.fromEntries(arches[0].map((_,i)=>[i,"yes"]));clinicalOK5[0]=true;general53=true;confirmed4[0]=true;priceTotals4();},'+
+    ';return {undo4,reset4,setFuture4,setMode4,changeClinical59,assess573,compared580,bulk4,tab,get:$,current573,proposed575,priceQuantities580,priceSet4,fixedScopeMatches580,bridgeSupport5,setBridgeSupport5,planBio5,quickRight5,openRights5,openPlan5,setBridgeBio573,editPlan575,setMode575,undoPlan575,resetPlan575,otherElements575,dentureSet4,dentureCodeSet4,dentureCountSet4,rateSet4,resetRemPrice4,resetQuantities4,priceState:i=>({denture:denture4[i],milling:priceQuantities580(i)[5],clinical:clinicalOK5[i],confirmed:confirmed4[i],cost:cost[i]}),getSummary:()=>summary,'+
+    'confirm:(verify=true)=>{if(verify){const n=remDetails575(0).elements;dentureCount4[0]=String(n);dentureCode4[0]=n>10?"93007":"93006";}bridgeBio573[0]=Object.fromEntries(arches[0].map((_,i)=>[i,"yes"]));clinicalOK5[0]=true;general53=true;confirmed4[0]=true;priceTotals4();},'+
     'setPrices:(f,m)=>{rates4[0]=f;rates4[1]=f;denture4[0]=m;rates4[6]=10;},'+
     'setPont:(n,on)=>{plan[n]=on?"pont":"";price4();}};')(doc,{addEventListener(){},scrollTo(){}});
 
@@ -341,4 +341,76 @@ test('vrnitev na status in razveljavitev ne uporabita prejšnje klinične potrdi
   a.tab(0);a.reset4();a.openRights5();
   assert.equal(a.current573(0).c.missing.length,0);
   assert.doesNotMatch(a.getSummary(),/16, 15, 14/);
+});
+
+test('93006/93007: predlog iz sheme (10 ali 11) je informativen do izrecnega vnosa',()=>{
+  for(const extra of [0,1]){
+    const a=app();a.bulk4([12,22],true);a.tab(1);
+    if(extra)a.otherElements575(0,extra);
+    a.rateSet4(6,'75.69');a.priceSet4(0,5,'0');a.confirm(false);
+    assert.equal(a.priceState(0).denture,extra?257.62:192.22);
+    assert.match(a.get('priceTotal0').textContent,extra?/Snemna: 560.38.*Fiksna cenejša/:/Snemna: 494.98.*Snemna cenejša/);
+    assert.equal(a.get('priceApply0').disabled,true);
+    assert.match(a.get('priceWhy0').textContent,/dejansko število elementov/);
+    a.get('priceApply0').onclick();
+    assert.equal(a.current573(0).confirmedPrice,'?');
+    a.dentureCountSet4(0,String(10+extra));a.confirm(false);
+    assert.equal(a.get('priceApply0').disabled,true);
+    assert.match(a.get('priceWhy0').textContent,/Izrecno izberi šifro/);
+    a.dentureCodeSet4(0,extra?'93007':'93006');a.confirm(false);
+    assert.equal(a.get('priceApply0').disabled,false);
+    a.get('priceApply0').onclick();
+    assert.equal(a.current573(0).decision,extra?'fixed':'rem-all');
+  }
+});
+test('93006/93007: dejansko štetje sme odstopati od sheme, napačna šifra blokira prenos',()=>{
+  const a=app();a.bulk4([12,22],true);a.tab(1);a.rateSet4(6,'75.69');a.priceSet4(0,5,'0');
+  a.dentureCodeSet4(0,'93006');
+  for(const count of ['', '0','-1','10.5','NaN']){
+    a.dentureCountSet4(0,count);a.confirm(false);
+    assert.equal(a.get('priceApply0').disabled,true);
+  }
+  for(const count of ['9','10']){
+    a.dentureCountSet4(0,count);a.confirm(false);
+    assert.equal(a.get('priceApply0').disabled,false);
+  }
+  a.dentureCountSet4(0,'11');a.confirm(false);
+  assert.equal(a.get('priceApply0').disabled,true);
+  assert.match(a.get('priceWhy0').textContent,/se ne ujema/);
+  a.dentureCodeSet4(0,'93007');a.confirm(false);
+  assert.equal(a.get('priceApply0').disabled,false);
+  a.dentureSet4(0,'270.55');
+  assert.equal(a.get('priceApply0').disabled,true);
+  a.confirm(false);assert.equal(a.get('priceApply0').disabled,false);
+  a.dentureSet4(0,'0');a.confirm(false);assert.equal(a.get('priceApply0').disabled,true);
+});
+test('93006/93007: ureditev snemnega načrta, razveljavitev in ponastavitev zahtevajo ponovno izbiro',()=>{
+  const a=app();a.bulk4([12,22],true);a.tab(1);a.rateSet4(6,'75.69');a.priceSet4(0,5,'0');
+  a.dentureCountSet4(0,'10');a.dentureCodeSet4(0,'93006');a.dentureSet4(0,'180');a.confirm(false);
+  assert.equal(a.get('priceApply0').disabled,false);
+  a.otherElements575(0,1);a.tab(1);a.confirm(false);
+  assert.equal(a.priceState(0).denture,'180');
+  assert.equal(a.get('priceApply0').disabled,true);
+  assert.match(a.get('priceWhy0').textContent,/dejansko število elementov/);
+  a.dentureCountSet4(0,'11');a.dentureCodeSet4(0,'93007');a.confirm(false);
+  assert.equal(a.get('priceApply0').disabled,false);
+  a.undoPlan575(0,1);a.tab(1);a.confirm(false);
+  assert.equal(a.get('priceApply0').disabled,true);
+  a.dentureCountSet4(0,'10');a.dentureCodeSet4(0,'93006');a.confirm(false);
+  assert.equal(a.get('priceApply0').disabled,false);
+  a.resetRemPrice4(0);a.priceSet4(0,5,'0');a.confirm(false);
+  assert.equal(a.get('priceApply0').disabled,true);
+  assert.match(a.get('priceWhy0').textContent,/dejansko število elementov/);
+  a.dentureCountSet4(0,'10');a.dentureCodeSet4(0,'93006');a.confirm(false);
+  a.bulk4([11],true);a.tab(1);a.confirm(false);
+  assert.equal(a.get('priceApply0').disabled,true);
+});
+test('93006/93007: vmesnik pokaže dejanski vnos, izbiro in razlog blokade',()=>{
+  const a=app();a.bulk4([12,22],true);a.tab(1);
+  const html=a.get('price4').innerHTML;
+  assert.match(html,/id="dentureCount-0"[^>]+value=""[^>]+oninput="dentureCountSet4\(0,this.value\)"/);
+  assert.match(html,/id="denture93006-0" onclick="dentureCodeSet4\(0,'93006'\)"/);
+  assert.match(html,/id="denture93007-0" onclick="dentureCodeSet4\(0,'93007'\)"/);
+  assert.match(html,/id="dentureVerify-0" role="status"/);
+  assert.match(html,/Potrjujem izbrano šifro in točke proteze/);
 });
