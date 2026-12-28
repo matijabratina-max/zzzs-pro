@@ -86,10 +86,14 @@ for(const t of teeth){
  b.onclick=()=>gridClick(t)
  $('grid').append(b)
 }
-function paintTooth(b,t,r,relation=related(t)?.landmarks?.[t[1]]){
+function chartMarks(t,r,relation){
  const ids=(r?.tags||[]).map(name=>choices.indexOf(name)).sort((a,b)=>a-b)
  if(r?.n.trim())ids.push(17)
  if(relation===course[0])ids.push(upperArch(t)?18:19)
+ return ids
+}
+function paintTooth(b,t,r,relation=related(t)?.landmarks?.[t[1]]){
+ const ids=chartMarks(t,r,relation)
  const key=ids.join(',')
  const extra=JSON.stringify([r?.details,r?.dev,mode()])
  if(b.dataset.marks===key&&b.dataset.detail===extra)return
@@ -118,11 +122,10 @@ let previousArea=0
 function view(area){
  const joint=jointKeys.includes(key()),neck=otherRegions.includes(key())
  const anatomy=area||neck
- $('subnav').hidden=!anatomy&&!joint
  $('jointSection').hidden=!joint
  $('anatomy').hidden=!anatomy;$('dentition').hidden=anatomy||joint
  $('adjacent').hidden=!neck;$('mapPane').hidden=neck
- for(const [id,on] of [['teethTab',!anatomy&&!joint],['areaTab',anatomy||joint],['showMap',area],['showJoints',joint],['showNeck',neck]]){
+ for(const [id,on] of [['teethTab',!anatomy&&!joint],['areaTab',area],['showJoints',joint],['showNeck',neck]]){
  $(id).classList.toggle('on',on);pressed($(id),on)
  }
 }
@@ -340,10 +343,12 @@ function makeEntry(){
  const btn=document.createElement('button'),del=document.createElement('button')
  btn.className='record'
  btn.onclick=()=>{
+  if(!$('shade').hidden)displayReport(false,false,false)
   const r=rows[el.index]
   if(!r.t)$('region').value=r.key
   select(r.t)
-  $('formBox').scrollIntoView({block:'nearest'})
+  $('selected').focus({preventScroll:true})
+  $('formBox').scrollIntoView?.({block:'nearest'})
  }
  del.textContent='×'
  del.onclick=()=>{
@@ -360,6 +365,9 @@ function render(){
  invalidateReport(state)
  const list=$('list')
  $('count').textContent=rows.length
+ $('reportBadge').hidden=!rows.length
+ $('reportBadge').textContent=rows.length
+ $('reportToggle').setAttribute('aria-label','Izvid · število vnosov '+rows.length)
  if(!rows.length){
   list.innerHTML='<p>Izberi zob ali področje. Vsak vnos se sproti doda v izvid.</p>'
   return

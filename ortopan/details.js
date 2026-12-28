@@ -40,6 +40,17 @@ function canalDrawing(t,v={}){
 }
 // Fields are stored with the finding that owns them. Empty fields never enter the report.
 const mm=Array.from({length:20},(_,i)=>((i+1)/2).toLocaleString('sl-SI')+' mm')
+// Keep qualitative ranges separate from distances explicitly entered by the reader.
+const canalDistances=mm.map(value=>value+' pred apeksom')
+function distanceBeforeApex(value){
+ const i=canalDistances.indexOf(value)
+ return i<0?null:(i+1)/2
+}
+function compatibleLengths(overall,individual){
+ if(!overall||!individual||overall===individual)return true
+ const distance=distanceBeforeApex(individual)
+ return distance!==null&&overall===(distance<=2?'Do 2 mm pred apeksom':'Več kot 2 mm pred apeksom')
+}
 const percent=Array.from({length:21},(_,i)=>(i*5)+' %')
 function detailFields(t,id,values){
  const top=upperArch(t),n=isMilk(t)&&+t[1]>=4?6:+t[1],front=n<=3
@@ -65,7 +76,7 @@ function detailFields(t,id,values){
  const fields=[channels]
  for(const name of selected.length&&!values.lenSkupaj&&!values.homSkupaj?selected:['Skupaj',...selected]){
   const label=name==='Skupaj'?name:canalName(name)
-  fields.push(f('len'+name,label+' · dolžina',['Do apeksa','Do 2 mm pred apeksom','Več kot 2 mm pred apeksom','Preko apeksa','Brez vidne polnitve',unknown]))
+  fields.push(f('len'+name,label+' · dolžina',['Do apeksa','Do 2 mm pred apeksom','Več kot 2 mm pred apeksom','Preko apeksa','Brez vidne polnitve',unknown,...(name==='Skupaj'?[]:canalDistances)]))
   if(values['len'+name]!=='Brez vidne polnitve')fields.push(f('hom'+name,label+' · homogenost',['Homogena','Nehomogena',unknown]))
  }
  fields.push(f('extra','Dodatno',['Zatiček','Odlomljen instrument','Sum na neobdelan kanal','Sum na perforacijo'],true))

@@ -171,7 +171,7 @@ function detailProblems(id,v){
  if(id===8){
   for(const c of v.channels||[]){
    const length=v['len'+c],hom=v['hom'+c]
-   const conflict=(v.lenSkupaj&&length&&v.lenSkupaj!==length)||
+   const conflict=!compatibleLengths(v.lenSkupaj,length)||
     (v.homSkupaj&&hom&&v.homSkupaj!==hom)||
     (v.lenSkupaj==='Brez vidne polnitve'&&hom)||(v.homSkupaj&&length==='Brez vidne polnitve')
    if(conflict)errors.push('Skupna ocena se razlikuje od ocene za '+canalName(c)+'. Popravi ali počisti skupno oceno.')
@@ -249,9 +249,28 @@ function syncReview(toothNoteOnly=false){
   $('issues').hidden=!message
  }
 }
+function chartDifferences(){
+ const byKey=new Map(rows.map(r=>[r.key,r])),changed=[]
+ for(const [grid,keys] of [[$('grid'),teeth],[$('milkGrid'),visibleMilk()]]){
+  keys.forEach((t,i)=>{
+   const b=grid.children[i],r=byKey.get(t)
+   const relation=!isMilk(t)&&+t[1]>=4?byKey.get(fields[sideIndex[t[0]]])?.landmarks?.[t[1]]:null
+   if(b?.dataset.tooth!==t||b.dataset.marks!==chartMarks(t,r,relation).join(',')||
+      b.dataset.detail!==JSON.stringify([r?.details,r?.dev,mode()]))changed.push(t)
+  })
+ }
+ return changed
+}
 function checkExport(notify=message=>alert(message),approve){
  const {warn,errors}=warningsFor(rows)
  if(errors.length){notify(errors.join('\n'));return false}
+ const changed=chartDifferences()
+ if(changed.length)warn.push('Preveri neskladje med oznakami na shemi in vnosi – '+changed.join(', ')+'.')
+ const stored=rows.find(r=>r.key===regions[6])?.n
+ const manual=textMode&&written
+ const conclusion=manual?$('draft').value.split(/^\s*Zaključek\s*:?\s*$/im)[1]:stored
+ if(manual&&stored&&!conclusion?.trim())warn.push('V ročnem izvidu preveri, ali je zaključek še vključen.')
+ if(conclusion)warn.push(...conclusionIssues(narrative.proposal(),conclusion))
  const missing=sections.filter((s,i)=>!confirmed.has(i))
  if(missing.length)warn.unshift('Nepotrjena področja – '+missing.join(', ')+'.')
  if(textMode&&written&&$('draft').value!==narrative()){
@@ -271,12 +290,38 @@ function showTimer(){
  const s=Math.floor((elapsed+(clock===null?0:performance.now()-started))/1000)
  $('elapsed').textContent=[Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')
 }
+function closeWatch(){
+ $('timing').hidden=true
+ $('watchToggle').setAttribute('aria-expanded','false')
+}
+function watchState(){
+ const running=clock!==null
+ $('watchToggle').classList.toggle('running',running)
+ $('watchToggle').setAttribute('aria-label',running?'Štoparica – merjenje poteka':'Štoparica')
+ $('watchStatus').textContent=running?'Merjenje poteka':elapsed?'Merjenje ustavljeno':'Minute in sekunde'
+ showTimer()
+}
 function resetTimer(){
  clearInterval(clock);clock=null;elapsed=0
  $('timerBtn').textContent='Začni merjenje';$('timerReset').hidden=true
- showTimer()
+ watchState()
 }
 function setupTimer(){
+ const toggle=$('watchToggle'),box=$('watch')
+ toggle.onclick=()=>{
+  if(!$('timing').hidden)return closeWatch()
+  watchState()
+  $('timing').hidden=false
+  toggle.setAttribute('aria-expanded','true')
+ }
+ $('watchClose').onclick=()=>{closeWatch();toggle.focus()}
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!$('timing').hidden){event.preventDefault();closeWatch();toggle.focus()}
+ })
+ for(const type of ['click','focusin'])document.addEventListener(type,event=>{
+  if(!$('timing').hidden&&!box.contains(event.target))closeWatch()
+ })
+
  $('timerReset').onclick=resetTimer
  $('timerBtn').onclick=()=>{
   if(clock===null){
@@ -284,8 +329,9 @@ function setupTimer(){
    $('timerBtn').textContent='Ustavi merjenje';$('timerReset').hidden=false
   }else{
    elapsed+=performance.now()-started;clearInterval(clock);clock=null
-   $('timerBtn').textContent='Nadaljuj merjenje';showTimer()
+   $('timerBtn').textContent='Nadaljuj merjenje'
   }
+  watchState()
  }
 }
 
@@ -353,7 +399,6 @@ function setupExtraRegions(){
   }
  }
  $('showJoints').onclick=()=>chooseRegion(lastJoint)
- $('showMap').onclick=()=>activeArea(previousArea)
  $('showNeck').onclick=()=>chooseRegion(septum)
 }
 function jointGraphic(i,r){

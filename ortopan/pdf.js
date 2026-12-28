@@ -190,11 +190,19 @@ function presentReport(blob,analysis,plain){
  tip.textContent=appleMobile?(payload?'Izberi »Deli PDF«, nato »Shrani v Datoteke«.':'Izberi »Odpri PDF«, nato v predogledu »Deli« in »Shrani v Datoteke«.'):filename
  if(!appleMobile)download.click()
 }
+// Keep the same buttons and approval handlers when the drawer opens or closes.
 function placePDFNotice(plain){
  const box=$('pdfNotice')
- if(plain&&textMode)$('textPDF').after(box)
- else document.querySelector('header').after(box)
+ box.dataset.plain=String(plain)
+ const inline=plain&&textMode&&!$('reportDrawer').hidden
+ const anchor=inline?$('textPDF'):!$('shade').hidden?$('conclusionTools'):document.querySelector('header')
+ if(anchor.nextElementSibling!==box)anchor.after(box)
+ box.removeAttribute('inert')
  return box
+}
+window.syncPDFNotice=()=>{
+ const box=$('pdfNotice')
+ if(!box.hidden)placePDFNotice(box.dataset.plain==='true')
 }
 function showPDFReview(plain,messages,draft,signature){
  clearPDF()
@@ -206,8 +214,15 @@ function showPDFReview(plain,messages,draft,signature){
  back.textContent='Nadaljuj pregled'
  back.onclick=()=>{
   clearPDF()
-  const target=draft?$('reviewPanel'):$(plain?'textPDF':'downloadPDF')
-  if(draft)target.open=true
+  const target=draft?$('reviewPanel'):!$('shade').hidden&&!plain?
+   ($('changes').hidden?$('suggestConclusion'):$('keepText')):
+   $(plain&&textMode&&!$('reportDrawer').hidden?'textPDF':'downloadPDF')
+  if(draft){
+   if(!$('shade').hidden)displayReport(false,false,false)
+   showOverview(true)
+   target.open=true
+   window.scrollTo(0,0)
+  }
   target.scrollIntoView?.({block:'center'})
   ;(draft?target.querySelector('summary'):target).focus({preventScroll:true})
  }
@@ -246,7 +261,7 @@ async function prepareReport(plain=false,approval=null){
  }
  clearPDF()
  const id=revision,btn=$('downloadPDF'),box=$('pdfNotice'),textButton=$('textPDF')
- const inline=plain&&textMode
+ const inline=plain&&textMode&&!$('reportDrawer').hidden
  const trigger=inline?textButton:btn
  placePDFNotice(plain)
  btn.disabled=textButton.disabled=true;trigger.textContent='Pripravljam …'

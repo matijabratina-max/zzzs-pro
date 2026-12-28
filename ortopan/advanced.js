@@ -109,7 +109,8 @@ function editFinding(id,field,commit){
      const shift=(group.indexOf(k)-(group.length-1)/2)*5
      if(picker.key==='channels'){
       const len=v['len'+k]||v.lenSkupaj
-      const y=({'Do apeksa':12,'Do 2 mm pred apeksom':17,'Več kot 2 mm pred apeksom':24,'Preko apeksa':6})[len]||14
+      const distance=distanceBeforeApex(len)
+      const y=distance!==null?12+distance*3:({'Do apeksa':12,'Do 2 mm pred apeksom':17,'Več kot 2 mm pred apeksom':24,'Preko apeksa':6})[len]||14
       return '<path d="M'+(x+shift)+' 54 L'+(x+shift)+' '+y+'" fill="none" stroke="'+(active(picker).includes(k)?'#ffac77':'#97abba')+'" stroke-width="2.6" '+(!len||['Ni ocenljivo','Brez vidne polnitve'].includes(len)?'stroke-dasharray="3 2"':'')+'/>'
      }
      if(id===9&&active(picker).includes(k))return '<circle cx="'+x+'" cy="12" r="'+Math.min(11,5+(parseInt(v.diam)||0)/3)+'" fill="#ff717c44" stroke="#ff8f96"/>'

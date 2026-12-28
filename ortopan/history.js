@@ -9,6 +9,7 @@ function snapshot(){
 function historyButtons(){
  $('undo').disabled=historyIndex===0
  $('redo').disabled=historyIndex>=snapshots.length-1
+ $('intakeRedo').hidden=$('redo').disabled
 }
 function startHistory(){
  snapshots.splice(0,snapshots.length,snapshot())
@@ -72,6 +73,7 @@ function readRecovery(raw){
  const keys=new Set()
  for(const r of data.rows){
   check(object(r)&&string(r.n)&&unique(r.tags)&&!keys.has(r.key))
+  if(r.approvedFor!==undefined)check(r.key===regions[6]&&string(r.approvedFor)&&r.n.trim())
   keys.add(r.key)
   const i=fields.indexOf(r.key)
   check(r.t?r.key===r.t&&(teeth.includes(r.t)||primary.includes(r.t)):
@@ -136,6 +138,7 @@ function restore(value){
   $('scanDate').value=data.meta.scan
   examIdentity.commitAll()
   updateCaseData()
+  if(!$('analysis').hidden&&!checkDates(true))examPage(false)
   confirmed.clear()
   for(const i of data.checks)confirmed.add(i)
   fingerprints=scopeData(rows)
@@ -151,7 +154,12 @@ function restore(value){
 function stopHistory(){tracking=false;clearRecovery()}
 function initHistory(){
  $('undo').onclick=()=>{if(historyIndex>0){restore(snapshots[--historyIndex]);persist()}}
- $('redo').onclick=()=>{if(historyIndex<snapshots.length-1){restore(snapshots[++historyIndex]);persist()}}
+ $('redo').onclick=$('intakeRedo').onclick=()=>{
+  if(examIdentity.locked||historyIndex>=snapshots.length-1)return
+  restore(snapshots[++historyIndex])
+  persist()
+  if(!$('intake').hidden&&$('intakeRedo').hidden)$('beginAnalysis').focus()
+ }
  $('recover').onchange=()=>{
   if($('recover').checked)persist()
   else clearRecovery()

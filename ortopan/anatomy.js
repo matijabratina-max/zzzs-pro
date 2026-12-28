@@ -307,6 +307,28 @@ function renderJaw(){
 }
 function setupJaw(){
  const box=$('jawView'),wrap=$('jawScroll')
+ const panel=$('jawPanel'),expand=$('expandJaw')
+ function full(on){
+  panel.classList.toggle('expanded',on)
+  pressed(expand,on)
+  expand.title=on?'Zapri celozaslonsko shemo':'Celozaslonska shema'
+  expand.setAttribute('aria-label',expand.title)
+  for(const node of document.querySelectorAll('header,#analysis article > :not(#jawBlock),#reportDrawer,body>#pdfNotice')){
+   node.toggleAttribute('inert',on)
+  }
+  if(on){closeWatch();showOverview(false)}
+ }
+ expand.onclick=()=>full(!panel.classList.contains('expanded'))
+ $('legendToggle').onclick=()=>{
+  const info=$('jawInfo')
+  info.hidden=!info.hidden
+  $('legendToggle').setAttribute('aria-expanded',String(!info.hidden))
+ }
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&panel.classList.contains('expanded')&&!document.querySelector('dialog[open]')){
+   e.preventDefault();full(false);expand.focus()
+  }
+ })
  $('jawPanel').ontoggle=renderJaw
  $('jawLegend').textContent=jawCaption()
  function activate(e){
@@ -314,6 +336,7 @@ function setupJaw(){
   if(!target)return
   const id=target.dataset.jump,n=Number(id.match(/\d+$/)?.[0])
   if(id.startsWith('tooth')&&brush>=3&&window.editCrown){gridClick(String(n));return}
+  if(panel.classList.contains('expanded'))full(false)
   setBrush(-1)
   if(id.startsWith('tooth'))select(String(n))
   else if(id.startsWith('extra'))chooseRegion(extras[n])
