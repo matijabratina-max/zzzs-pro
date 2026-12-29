@@ -187,7 +187,8 @@ function printAreas(box){
 
 function key(){return tooth||$('region').value}
 function record(){return rows.find(r=>r.key===key())}
-function select(t,apply=-1){
+function select(t,apply=-1,focus=''){
+ structureFocus=focus
  clearMulti()
  $('conflict').textContent=''
  if(!t)setBrush(-1)
@@ -360,7 +361,7 @@ function makeEntry(){
  return el
 }
 function render(){
- syncDentition();badges();renderDevelopment();areaLabels();updateExtras();options();landmarks();overlapEditor();renderDetails();renderBones();renderJaw()
+ syncDentition();badges();renderDevelopment();areaLabels();updateExtras();options();landmarks();overlapEditor();renderDetails();renderBones();syncStructureTools();renderJaw()
  if(multiActive)syncMulti()
  const state=JSON.stringify([mode(),rows])
  if(reportState===state)return

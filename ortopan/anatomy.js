@@ -313,10 +313,10 @@ function renderJaw(){
   if(changed.size)fullJaw(true,changed)
  }
  lastTeeth=next
- const current=tooth?'tooth'+tooth:part()>=0?'area'+part():extras.includes(key())?'extra'+extras.indexOf(key()):key()===regions[2]?'overall':key()===regions[5]?'jaws':''
+ const current=structureFocus?structureFocus+part():tooth?'tooth'+tooth:part()>=0?'area'+part():extras.includes(key())?'extra'+extras.indexOf(key()):key()===regions[2]?'overall':key()===regions[5]?'jaws':''
  box.querySelectorAll('.active').forEach(el=>el.classList.remove('active'))
  if(current)box.querySelectorAll('[data-jump="'+current+'"]').forEach(el=>el.classList.add('active'))
- putText($('jawSelected'),key()===regions[0]?'Izberi zob ali področje':$('selected').textContent==='Splošni pregled'?key():$('selected').textContent)
+ putText($('jawSelected'),structureFocus?$('structureTools').getAttribute('aria-label'):key()===regions[0]?'Izberi zob ali področje':$('selected').textContent==='Splošni pregled'?key():$('selected').textContent)
 }
 function showAllJawLayers(){
  for(const input of $('layerMenu').querySelectorAll('input'))input.checked=true
@@ -386,6 +386,7 @@ function setupJaw(){
  function activate(e){
   const target=e.target.closest('[data-jump]')
   if(!target)return
+  const fromStructure=!$('structureTools').hidden
   const id=target.dataset.jump,n=Number(id.match(/\d+$/)?.[0])
   if(id.startsWith('tooth')&&brush>=0){gridClick(String(n));return}
   if(panel.classList.contains('expanded'))full(false)
@@ -393,9 +394,17 @@ function setupJaw(){
   if(id.startsWith('tooth'))select(String(n))
   else if(id.startsWith('extra'))chooseRegion(extras[n])
   else if(id==='overall'||id==='jaws')chooseRegion(regions[id==='overall'?2:5])
-  else activeArea(n)
+  else if(id.startsWith('fm')||id.startsWith('canal')){
+   $('region').value=fields[n]
+   select('',-1,id.startsWith('fm')?'fm':'canal')
+  }else activeArea(n)
   const field=id.startsWith('fm')?$('lmfm'):id.startsWith('canal')?$('lmcanal'):null
-  const dest=field||$('selected')
+  if(!$('structureTools').hidden){
+   if(field)field.focus({preventScroll:true})
+   return
+  }
+  if(fromStructure&&tooth)return
+  const dest=$('selected')
   dest.focus({preventScroll:true})
   dest.scrollIntoView?.({block:'center'})
  }

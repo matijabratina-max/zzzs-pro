@@ -25,14 +25,14 @@ header .release{background:#153938;color:var(--a);border-radius:5px;font:700 12p
 #action{padding:12px 16px;min-height:0;margin:0;font-size:13px;color:var(--m)}
 #jawScroll{background:#10161e}
 #jawView [data-jump^=tooth]{cursor:pointer}
-article:has(#dentition[hidden]) :is(#toolRail,#action){display:none}
+#toolRail.structure ~ #jawBlock #action{display:none}
 @media(min-width:941px){
- #analysis article:has(#dentition:not([hidden])){display:grid;grid-template-columns:clamp(218px,17vw,262px) minmax(0,1fr);column-gap:16px;align-items:start}
+ #analysis article{display:grid;grid-template-columns:clamp(218px,17vw,262px) minmax(0,1fr);column-gap:16px;align-items:start}
  #toolRail{grid-column:1;grid-row:1/7}
  #analysis article>:not(#toolRail){grid-column:2;min-width:0}
 }
 @media(max-width:1210px){
- #analysis.pinned article:has(#dentition:not([hidden])){display:block}
+ #analysis.pinned article{display:block}
 }
 @media(max-width:1210px){
  .pinned #toolRail{top:0;padding:0}
@@ -95,10 +95,10 @@ header button:hover:not(:disabled):not(#reportToggle){background:#213348}
 #analysis:has(.expanded) #statusLine{display:none}
 #analysis.pinned #reportDrawer{height:calc(100dvh - 78px - env(safe-area-inset-bottom))}
 @media(min-width:941px){
- #analysis:not(.pinned) article:has(#toolRail.folded):has(#dentition:not([hidden])){grid-template-columns:64px minmax(0,1fr)}
+ #analysis:not(.pinned) article:has(#toolRail.folded:not(.structure)){grid-template-columns:64px minmax(0,1fr)}
 }
 @media(min-width:1211px){
- #analysis.pinned article:has(#toolRail.folded):has(#dentition:not([hidden])){grid-template-columns:64px minmax(0,1fr)}
+ #analysis.pinned article:has(#toolRail.folded:not(.structure)){grid-template-columns:64px minmax(0,1fr)}
 }
 @media(min-width:941px){
  #toolRail.folded:has(#foldRail) h2>span,#toolRail.folded h2>svg{display:none}
@@ -232,4 +232,30 @@ body:has(#multiBar:not([hidden])){padding-bottom:calc(180px + env(safe-area-inse
  #jawZoom{flex-basis:100%}
  #jawSelected{order:0;flex:1;font-size:12px}
  #layerMenu{top:96px}
+}
+
+/* Contextual findings follow the selected anatomy. */
+#toolRail.structure :is(#foldRail,h2>svg){display:none}
+#toolRail.structure h2 #railHeading{display:inline}
+#structureTools{padding:9px;display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+#structureTools strong{padding:5px 9px 10px;color:var(--a);font-size:14px;line-height:1.45}
+#structureTools button{border:1px solid transparent;background:transparent;padding:8px;font-size:14px;line-height:1.35;text-align:left;font-weight:400;min-height:37px}
+#structureTools button span{width:18px;flex:none;text-align:center;color:var(--tone);font-weight:600;font-size:16px}
+#structureTools button:hover{background:#1c2d42}
+#structureTools button.on{color:var(--tone);border-color:color-mix(in srgb,var(--tone) 35%,transparent);background:color-mix(in srgb,var(--tone) 12%,transparent);box-shadow:inset 3px 0 var(--tone)}
+#structureTools button[data-option]+button:not([data-option]){border-top:1px solid var(--l);margin-top:5px}
+#structureTools label{padding:4px 6px;font-size:13px;min-width:0}
+#structureTools select{width:100%;margin-top:3px;padding:8px 5px;font-size:14px;text-overflow:ellipsis}
+@media(max-width:940px){
+ #structureTools{display:flex;align-items:center;overflow-x:auto;padding:6px;gap:4px}
+ #structureTools>*{flex:none}
+ #structureTools strong{max-width:155px;padding:4px 8px;font-size:13px}
+ #structureTools button{min-height:42px}
+ #structureTools label{width:210px}
+ #structureTools select{font-size:16px}
+}
+@media(min-width:941px) and (max-width:1210px){
+ .pinned #structureTools{display:flex;align-items:center;overflow-x:auto}
+ .pinned #structureTools>*{flex:none}
+ .pinned #structureTools label{width:210px}
 }

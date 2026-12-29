@@ -27,6 +27,101 @@ function setBrush(i){
  $('action').textContent=i<0?'Izberi oznako ali zob. Za več zob uporabi Ctrl + klik, ⌘ + klik ali gumb »Več zob«.':'Označuješ • '+choices[i]+'. Ponovni dotik odstrani oznako.'
  $('grid').classList.toggle('painting',i>=0)
 }
+// The side panel shares the original form controls and their validation.
+let structureFocus=''
+function syncStructureTools(){
+ const rail=$('toolRail'),panel=$('structureTools'),area=part()
+ const active=!tooth&&key()!==regions[0]&&key()!==regions[6]
+ const side=area===5?'desno':'levo'
+ const title=structureFocus?(structureFocus==='fm'?'Foramen mentale':'Mandibularni kanal')+' · '+side:key()
+ $('brushes').hidden=active
+ panel.hidden=!active
+ rail.classList.toggle('structure',active)
+ putText($('railHeading'),active?'Ugotovitve':'Orodja')
+ if(!active){
+  if(panel.childElementCount){panel.replaceChildren();panel.dataset.context='';rail.scrollTop=0}
+  return
+ }
+ const tags=[...$('options').children]
+ const context=JSON.stringify([key(),structureFocus,tags.map(b=>b.textContent)])
+ if(panel.dataset.context!==context){
+  panel.dataset.context=context
+  panel.replaceChildren()
+  rail.scrollTop=panel.scrollLeft=0
+  const heading=document.createElement('strong')
+  heading.textContent=title
+  panel.setAttribute('aria-label',title)
+  panel.append(heading)
+  function add(label,icon,color,handler){
+   const b=document.createElement('button'),mark=document.createElement('span')
+   b.type='button'
+   b.style.setProperty('--tone',color)
+   mark.setAttribute('aria-hidden','true')
+   mark.textContent=icon
+   b.append(mark,label)
+   b.onclick=handler
+   panel.append(b)
+   return b
+  }
+  function show(focus){
+   structureFocus=focus
+   syncStructureTools();renderJaw()
+   panel.querySelector('select,button')?.focus({preventScroll:true})
+  }
+  if(structureFocus){
+   const ids=structureFocus==='fm'?['fm','site','height']:['canal',8,7,6,5,4]
+   for(const id of ids){
+    const original=$('lm'+id)
+    const label=document.createElement('label'),input=original.cloneNode(true)
+    input.removeAttribute('id')
+    input.dataset.landmark=original.id
+    input.onchange=()=>{
+     const control=$(input.dataset.landmark)
+     control.value=input.value
+     control.onchange()
+     input.value=control.value
+     input.focus({preventScroll:true})
+    }
+    label.append(original.parentElement.firstChild.textContent,input)
+    panel.append(label)
+   }
+   add(fields[area],'←','#80c6ff',()=>show(''))
+  }else{
+   tags.forEach((source,i)=>{
+    const normal=i===0&&key()!==growthKey,unknown=source.textContent==='Ni ocenljivo'
+    const b=add(source.textContent,normal?'✓':unknown?'?':'○',normal?'#67dfb2':unknown?'#b9b1ef':'#ffc076',()=>source.click())
+    b.dataset.option=i
+   })
+   if(area===0||area===1){
+    add('Lega sprememb','◎','#80c6ff',()=>$('sinus'+(area?'Left':'Right')).click())
+    add('Odnos do korenin','↘','#80c6ff',()=>reveal($('landmarks')))
+   }
+   if(jawSide(area)){
+    add('Foramen mentale','◎','#80c6ff',()=>show('fm'))
+    add('Mandibularni kanal','∿','#80c6ff',()=>show('canal'))
+   }
+   if(area>=2)add('Kostne spremembe','↘','#80c6ff',()=>reveal($('bones')))
+   add('Dopiši opis','✎','#80c6ff',()=>reveal($('note')))
+  }
+  function reveal(el){
+   el.scrollIntoView?.({block:'center'})
+   ;(el.querySelector('button:not(:disabled),select:not(:disabled)')||el).focus({preventScroll:true})
+  }
+ }
+ for(const button of panel.querySelectorAll('[data-option]')){
+  const source=tags[button.dataset.option],on=source.classList.contains('on')
+  pressed(button,on)
+  button.classList.toggle('on',on)
+  if(button.firstChild.textContent==='○'||button.firstChild.textContent==='●')
+   button.firstChild.textContent=on?'●':'○'
+ }
+ for(const input of panel.querySelectorAll('[data-landmark]')){
+  const original=$(input.dataset.landmark)
+  input.value=original.value
+  input.disabled=original.disabled
+ }
+}
+
 function setupWorkflow(){
  const groups={0:'Osnovni status',3:'Konservativa',5:'Protetika',8:'Endodontija',10:'Parodontologija',12:'Druge ugotovitve'}
  const symbols={
@@ -160,6 +255,7 @@ function setupMulti(){
  menu.onchange=()=>setBrush(Number(menu.value))
  $('multiToggle').onclick=()=>{
   if(multiActive)return cancelMulti()
+  if($('dentition').hidden||!$('structureTools').hidden)$('teethTab').click()
   multiActive=true
   detailOnNext=false
   syncMulti()
@@ -173,7 +269,7 @@ function setupMulti(){
   e.preventDefault()
   e.stopPropagation()
   if(e.repeat)return
-  if($('dentition').hidden)$('teethTab').click()
+  if($('dentition').hidden||!$('structureTools').hidden)$('teethTab').click()
   const t=el.dataset.tooth||el.dataset.jump.slice(5)
   multiActive=true
   detailOnNext=false
