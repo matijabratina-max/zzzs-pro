@@ -295,6 +295,17 @@ function lesionText(v,index,i){
 function boneLines(r){
  return (r.lesions||[]).map((v,n)=>lesionText(v,r.lesions.length>1?n:null,fields.indexOf(r.key)))
 }
+function addBoneFinding(density,scroll=true){
+ if(part()<2||examIdentity.locked)return false
+ if(record()?.tags.some(x=>exclusive.has(x))&&!confirm('Odstranim dosedanjo oceno področja in dodam spremembo?'))return false
+ const target=record()||{key:key(),t:'',n:'',tags:[],landmarks:{}}
+ if(!record())rows.push(target)
+ target.tags=target.tags.filter(x=>!exclusive.has(x)&&x!==density)
+ target.lesions=[...(target.lesions||[]),{density}]
+ render()
+ if(scroll)$('bones').querySelector('fieldset:last-child')?.scrollIntoView?.({block:'nearest'})
+ return true
+}
 function renderBones(){
  const root=$('bones'),i=part(),r=record(),items=r?.lesions||[]
  const sig=i<2?'off':JSON.stringify([i,items])
@@ -314,15 +325,7 @@ function renderBones(){
  const schema=lesionFields(i)
  for(const density of schema[0][2]){
   const btn=make(add,'button','+ '+density.replace('Kostna sprememba neopredeljenega videza','Neopredeljena sprememba'))
-  btn.onclick=()=>{
-   if(record()?.tags.some(x=>exclusive.has(x))&&!confirm('Odstranim dosedanjo oceno področja in dodam spremembo?'))return
-   const target=record()||{key:key(),t:'',n:'',tags:[],landmarks:{}}
-   if(!record())rows.push(target)
-   target.tags=target.tags.filter(x=>!exclusive.has(x)&&x!==density)
-   target.lesions=[...(target.lesions||[]),{density}]
-   render()
-   root.querySelector('fieldset:last-child')?.scrollIntoView?.({block:'nearest'})
-  }
+  btn.onclick=()=>addBoneFinding(density)
  }
  items.forEach((v,n)=>{
   const box=make(root,'fieldset')
@@ -342,7 +345,10 @@ function renderBones(){
     if(k==='note')label.className='wide'
    }
    input.value=v[k]||''
+   const group=values?buttonField(title,input):null
+   if(group)label.replaceWith(group)
    input[values?'onchange':'oninput']=()=>{
+    group?.sync()
     const active=record().lesions
     if(input.value)active[n][k]=input.value
     else delete active[n][k]

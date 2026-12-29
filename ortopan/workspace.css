@@ -244,18 +244,81 @@ body:has(#multiBar:not([hidden])){padding-bottom:calc(180px + env(safe-area-inse
 #structureTools button:hover{background:#1c2d42}
 #structureTools button.on{color:var(--tone);border-color:color-mix(in srgb,var(--tone) 35%,transparent);background:color-mix(in srgb,var(--tone) 12%,transparent);box-shadow:inset 3px 0 var(--tone)}
 #structureTools button[data-option]+button:not([data-option]){border-top:1px solid var(--l);margin-top:5px}
-#structureTools label{padding:4px 6px;font-size:13px;min-width:0}
-#structureTools select{width:100%;margin-top:3px;padding:8px 5px;font-size:14px;text-overflow:ellipsis}
 @media(max-width:940px){
  #structureTools{display:flex;align-items:center;overflow-x:auto;padding:6px;gap:4px}
  #structureTools>*{flex:none}
  #structureTools strong{max-width:155px;padding:4px 8px;font-size:13px}
  #structureTools button{min-height:42px}
- #structureTools label{width:210px}
- #structureTools select{font-size:16px}
 }
 @media(min-width:941px) and (max-width:1210px){
  .pinned #structureTools{display:flex;align-items:center;overflow-x:auto}
  .pinned #structureTools>*{flex:none}
- .pinned #structureTools label{width:210px}
+}
+
+/* Findings use the same pressed state in the rail and the detailed form. */
+#structureTools button[data-option],:is(#structureTools,#landmarks,#bones) .choiceButtons button{
+ border:1px solid #34495e;background:#182839;border-radius:8px;
+ font-size:13px;font-weight:450;line-height:1.35;min-height:36px;padding:7px 9px;
+ text-align:left;white-space:normal;overflow-wrap:anywhere
+}
+#structureTools button[data-option]{margin-block:1px}
+.choiceButtons{display:flex;flex-wrap:wrap;align-content:flex-start;gap:5px;min-width:0;--tone:#65e4cc}
+.choiceButtons b{flex-basis:100%;font-size:13px;line-height:1.45;color:#bed1df;padding:4px 0}
+#structureTools .choiceButtons{padding:4px 0 8px}
+#structureTools .choiceButtons:not(.regionNumbers) button{flex:1 1 auto;justify-content:center;text-align:center}
+#structureTools .regionNumbers button{flex:1 1 0;justify-content:center;padding:6px 2px;position:relative}
+.regionNumbers button.recorded:after{content:'';position:absolute;bottom:2px;height:4px;width:4px;border-radius:50%;background:#65e4cc}
+:is(#structureTools,#landmarks,#bones) button[aria-pressed=true]:is([data-option],.choiceButtons button){
+ color:var(--tone);border-color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,#102131);box-shadow:inset 3px 0 var(--tone)
+}
+:is(#structureTools,#landmarks,#bones) .choiceButtons button:disabled{opacity:.42;cursor:not-allowed}
+:is(#structureTools,#landmarks,#bones) .choiceButtons button:focus-visible,#structureTools button:focus-visible{outline:2px solid white;outline-offset:1px}
+@media(hover:hover){
+ :is(#structureTools,#landmarks,#bones) .choiceButtons button:enabled:hover,#structureTools button[data-option]:hover{border-color:var(--tone)}
+}
+#landmarks .choiceButtons{grid-column:1/-1}
+@media(max-width:940px){
+ #structureTools button[data-option]{min-height:43px}
+}
+@media(max-width:1210px){
+ #analysis.pinned #structureTools:has(.choiceButtons){display:grid;max-height:34dvh;overflow-y:auto;overscroll-behavior:contain}
+ #analysis.pinned #structureTools .choiceButtons{width:auto}
+}
+@media(max-width:940px){
+ #structureTools:has(.choiceButtons){display:grid;max-height:34dvh;overflow-y:auto;overscroll-behavior:contain}
+ #structureTools:has(.choiceButtons) strong{max-width:none;padding:2px 6px}
+ #structureTools .choiceButtons{padding:0 3px 4px}
+ #structureTools .choiceButtons button{min-height:42px}
+}
+
+/* Dedicated sinus and jaw chart */
+#mapTools{padding:8px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+#mapTools>span{padding:12px 8px 3px;text-transform:uppercase;letter-spacing:1.2px;font-size:11px;font-weight:650}
+#mapTools>span:first-child{padding-top:3px}
+#mapTools button{background:#172737;border:1px solid #2f4355;font-weight:450;text-align:left;font-size:13px;line-height:1.35;min-height:36px;padding:7px 9px}
+#mapTools button:before{content:'';flex:none;width:8px;height:8px;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--tone)}
+#mapTools button.on,#mapTools button:hover{border-color:var(--tone)}
+#mapTools button.on{background:color-mix(in srgb,var(--tone) 12%,#102131);color:var(--tone);box-shadow:inset 3px 0 var(--tone)}
+#mapTools button.on:before{background:var(--tone)}
+#mapAction{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:48px;margin:12px 0;padding:7px 12px;border:1px solid #294655;border-radius:10px;background:#10232e;color:var(--a);font-size:14px}
+#stopAreaTool{font-size:13px;padding:7px 10px;flex:none}
+#mapPane:has(#mapAction:not([hidden])) #map{max-height:min(46vh,510px);margin:7px auto 12px}
+#mapPane #map [aria-disabled=true]{opacity:.36;cursor:not-allowed}
+#mapPane #map [aria-disabled=true] path{stroke:var(--tone,#8ba3bb);stroke-width:2}
+#mapPane #map g.applied path{fill:#17514e;stroke:var(--a);stroke-width:3}
+#mapPane #map g.applied text{fill:#bdfdf2}
+#mapPane #map g:not([aria-disabled=true]):is(:hover,:focus-visible) path{stroke:white;stroke-width:4}
+#areaButtons button.applied{background:#17514e;border-color:var(--a)}
+#areaButtons button:disabled{opacity:.42;cursor:not-allowed}
+#mapTools button:focus-visible{outline:2px solid white}
+@media(max-width:940px){
+ #mapTools{display:flex;overflow-x:auto;align-items:center}
+ #mapTools>*{flex:none}
+ #mapTools button{min-height:44px}
+ #mapTools>span{padding:4px 6px}
+ #mapAction{font-size:13px}
+}
+@media(max-width:1210px){
+ .pinned #mapTools{display:flex;overflow-x:auto;align-items:center}
+ .pinned #mapTools>*{flex:none}
 }

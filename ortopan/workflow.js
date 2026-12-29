@@ -31,10 +31,16 @@ function setBrush(i){
 let structureFocus=''
 function syncStructureTools(){
  const rail=$('toolRail'),panel=$('structureTools'),area=part()
+ if($('jawBlock').hidden){
+  $('brushes').hidden=panel.hidden=true
+  rail.classList.add('structure')
+  putText($('railHeading'),'Oznake')
+  return
+ }
  const active=!tooth&&key()!==regions[0]&&key()!==regions[6]
  if(!active&&panel.hidden&&!rail.classList.contains('structure'))return
- const side=area===5?'desno':'levo'
- const title=structureFocus?(structureFocus==='fm'?'Foramen mentale':'Mandibularni kanal')+' · '+side:key()
+ const side=area===5||area===0?'desno':'levo'
+ const title=structureFocus?(structureFocus==='fm'?'Foramen mentale':structureFocus==='roots'?'Dno sinusa':'Mandibularni kanal')+' · '+side:key()
  $('brushes').hidden=active
  panel.hidden=!active
  rail.classList.toggle('structure',active)
@@ -48,7 +54,7 @@ function syncStructureTools(){
  if(panel.dataset.context!==context){
   panel.dataset.context=context
   panel.replaceChildren()
-  rail.scrollTop=panel.scrollLeft=0
+  rail.scrollTop=panel.scrollTop=panel.scrollLeft=0
   const heading=document.createElement('strong')
   heading.textContent=title
   panel.setAttribute('aria-label',title)
@@ -67,24 +73,55 @@ function syncStructureTools(){
   function show(focus){
    structureFocus=focus
    syncStructureTools();renderJaw()
-   panel.querySelector('select,button')?.focus({preventScroll:true})
+   panel.querySelector('button:not(:disabled)')?.focus({preventScroll:true})
   }
   if(structureFocus){
-   const ids=structureFocus==='fm'?['fm','site','height']:['canal',8,7,6,5,4]
+   const ids=structureFocus==='fm'?['fm','site','height']:structureFocus==='canal'?['canal']:[]
    for(const id of ids){
-    const original=$('lm'+id)
-    const label=document.createElement('label'),input=original.cloneNode(true)
-    input.removeAttribute('id')
-    input.dataset.landmark=original.id
-    input.onchange=()=>{
-     const control=$(input.dataset.landmark)
-     control.value=input.value
-     control.onchange()
-     input.value=control.value
-     input.focus({preventScroll:true})
+    const group=choiceButtons($('lm'+id).closest('.choiceButtons').getAttribute('aria-label'),()=>$('lm'+id))
+    group.dataset.landmark='lm'+id
+    panel.append(group)
+   }
+   if(structureFocus!=='fm'){
+    const numbers=document.createElement('div')
+    numbers.className='choiceButtons regionNumbers'
+    numbers.setAttribute('role','group')
+    numbers.setAttribute('aria-label','Izberi regijo FDI')
+    const caption=document.createElement('b')
+    caption.textContent='Regija FDI'
+    numbers.append(caption)
+    panel.append(numbers)
+    const q=area<2?area+1:jawSide(area)
+    const order=q===1||q===4?[8,7,6,5,4]:[4,5,6,7,8]
+    let selected=order.find(n=>!$('lm'+n).disabled)||order[0]
+    const buttons=order.map(n=>{
+     const b=document.createElement('button')
+     b.type='button'
+     b.textContent=String(q)+n
+     b.onclick=()=>{selected=n;numbers.sync()}
+     numbers.append(b)
+     return b
+    })
+    let choices
+    numbers.sync=()=>{
+     order.forEach((n,i)=>{
+      const b=buttons[i],control=$('lm'+n)
+      b.disabled=control.disabled
+      b.classList.toggle('recorded',!!control.value)
+      b.classList.toggle('on',n===selected)
+      pressed(b,n===selected)
+      b.title=control.value||'Brez vnosa'
+      b.setAttribute('aria-label','Regija '+b.textContent+' · '+b.title)
+     })
+     if(choices?.dataset.region!==String(selected)){
+      choices?.remove()
+      choices=choiceButtons('Odnos · '+q+selected,()=>$('lm'+selected))
+      choices.dataset.region=selected
+      numbers.after(choices)
+     }else choices.sync()
     }
-    label.append(original.parentElement.firstChild.textContent,input)
-    panel.append(label)
+    numbers.dataset.landmark='regions'
+    numbers.sync()
    }
    add(fields[area],'←','#80c6ff',()=>show(''))
   }else{
@@ -95,7 +132,7 @@ function syncStructureTools(){
    })
    if(area===0||area===1){
     add('Lega sprememb','◎','#80c6ff',()=>$('sinus'+(area?'Left':'Right')).click())
-    add('Odnos do korenin','↘','#80c6ff',()=>reveal($('landmarks')))
+    add('Odnos do korenin','◎','#80c6ff',()=>show('roots'))
    }
    if(jawSide(area)){
     add('Foramen mentale','◎','#80c6ff',()=>show('fm'))
@@ -116,11 +153,7 @@ function syncStructureTools(){
   if(button.firstChild.textContent==='○'||button.firstChild.textContent==='●')
    button.firstChild.textContent=on?'●':'○'
  }
- for(const input of panel.querySelectorAll('[data-landmark]')){
-  const original=$(input.dataset.landmark)
-  input.value=original.value
-  input.disabled=original.disabled
- }
+ for(const group of panel.querySelectorAll('[data-landmark]'))group.sync()
 }
 
 function setupWorkflow(){

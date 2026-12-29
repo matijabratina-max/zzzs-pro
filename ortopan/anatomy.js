@@ -332,7 +332,7 @@ function renderJaw(){
   if(changed.size)fullJaw(true,changed)
  }
  lastTeeth=next
- const current=structureFocus?structureFocus+part():tooth?'tooth'+tooth:part()>=0?'area'+part():extras.includes(key())?'extra'+extras.indexOf(key()):key()===regions[2]?'overall':key()===regions[5]?'jaws':''
+ const current=structureFocus&&structureFocus!=='roots'?structureFocus+part():tooth?'tooth'+tooth:part()>=0?'area'+part():extras.includes(key())?'extra'+extras.indexOf(key()):key()===regions[2]?'overall':key()===regions[5]?'jaws':''
  const targets=jawTargets.get(current)||[]
  if(highlighted!==targets){
   for(const el of highlighted)el.classList.remove('active')
@@ -424,7 +424,7 @@ function setupJaw(){
   }else activeArea(n)
   const field=id.startsWith('fm')?$('lmfm'):id.startsWith('canal')?$('lmcanal'):null
   if(!$('structureTools').hidden){
-   if(field)field.focus({preventScroll:true})
+   if(field)$('structureTools').querySelector('button:not(:disabled)')?.focus({preventScroll:true})
    return
   }
   if(fromStructure&&tooth)return
@@ -445,6 +445,11 @@ function setupJaw(){
   }
  }
  $('backJaw').onclick=()=>{
+  if($('jawBlock').hidden){
+   $('mapPane').scrollIntoView?.({block:'start'})
+   $('shape'+part())?.focus({preventScroll:true})
+   return
+  }
   $('jawPanel').open=true;renderJaw()
   $('jawPanel').scrollIntoView?.({block:'start'})
   box.querySelector('.active[tabindex]')?.focus({preventScroll:true})

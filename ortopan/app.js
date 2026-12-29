@@ -116,12 +116,108 @@ const upper='M87 101 Q115 115 189 121 L253 127 L253 184 Q162 182 107 164 Q85 155
 const lower='M24 64 Q36 50 48 73 L62 127 Q65 144 78 109 Q90 146 84 177 L104 202 Q165 218 253 216 L253 281 L119 268 Q54 265 42 204Z'
 const shapes=[sinus,sinus,upper,'M259 128 Q320 132 381 128 L381 184 Q320 190 259 184Z',upper,lower,'M259 216 Q320 220 381 216 L381 282 Q320 299 259 282Z',lower]
 const points=[[211,68],[429,68],[176,151],[320,155],[464,151],[176,242],[320,251],[464,242]]
+// The dedicated area tab paints one finding on multiple compatible regions.
+// Direct access from the panorama keeps the original area-specific controls.
+let areaTool=''
+function areaAllows(i,name){
+ return !name||(i<2?sinusTags:boneTags).includes(name)
+}
+function areaMarked(r,name){
+ return !!name&&!!(r?.tags.includes(name)||r?.lesions?.some(v=>v.density===name))
+}
+function syncAreaPalette(){
+ const mapMode=$('jawBlock').hidden
+ $('mapTools').hidden=$('mapAction').hidden=!mapMode
+ if(!mapMode)areaTool=''
+ for(const button of $('mapTools').querySelectorAll('button')){
+  const on=button.value===areaTool
+  pressed(button,on)
+  button.classList.toggle('on',on)
+ }
+ fields.forEach((key,i)=>{
+  const blocked=!areaAllows(i,areaTool)
+  const marked=areaMarked(rows.find(r=>r.key===key),areaTool)
+  const shape=$('shape'+i),button=$('area'+i)
+  button.disabled=blocked
+  shape.setAttribute('aria-disabled',String(blocked))
+  for(const node of [shape,button]){
+   node.classList.toggle('applied',marked)
+   pressed(node,areaTool?marked:part()===i)
+  }
+ })
+ if(mapMode){
+  const scope=areaAllows(0,areaTool)&&areaAllows(2,areaTool)?'sinusa in čeljusti':areaAllows(0,areaTool)?'samo sinusa':'samo čeljusti'
+  putText($('mapHint'),areaTool?areaTool+' · '+scope:'Izberi oznako ali klikni področje za podrobnosti.')
+  $('stopAreaTool').hidden=!areaTool
+ }
+}
+function initAreaPalette(){
+ const panel=$('mapTools')
+ const common=sinusTags.filter(t=>boneTags.includes(t))
+ function group(title,color,items){
+  const heading=document.createElement('span')
+  heading.textContent=title
+  heading.style.color=color
+  panel.append(heading)
+  for(const name of items){
+   const b=document.createElement('button')
+   b.type='button'
+   b.value=name
+   b.textContent=name||'Izberi področje'
+   b.style.setProperty('--tone',color)
+   b.onclick=()=>{areaTool=areaTool===name?'':name;syncAreaPalette()}
+   panel.append(b)
+  }
+ }
+ group('Skupne oznake','#65e4cc',['',...common])
+ group('Sinusa','#80c6ff',sinusTags.filter(t=>!common.includes(t)))
+ group('Čeljustni kosti','#ffc076',boneTags.filter(t=>!common.includes(t)))
+ $('stopAreaTool').onclick=()=>{areaTool='';syncAreaPalette()}
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&areaTool&&!e.defaultPrevented&&$('shade').hidden&&$('overview').hidden&&$('timing').hidden&&!document.querySelector('dialog[open]')){
+   e.preventDefault()
+   $('stopAreaTool').click()
+  }
+ })
+}
+function paintArea(i){
+ const name=areaTool
+ if(!name)return activeArea(i)
+ if(examIdentity.locked||!areaAllows(i,name))return
+ const r=rows.find(row=>row.key===fields[i])
+ const matching=r?.lesions?.filter(v=>v.density===name)||[]
+ const removing=areaMarked(r,name)
+ const density=boneTags.slice(2,5).includes(name)
+ if(matching.length>1){
+  activeArea(i)
+  putText($('mapHint'),fields[i]+' · Več enakih sprememb. Odstrani posamezno spremembo v podrobnostih.')
+  $('bones').scrollIntoView?.({block:'center'})
+  return
+ }
+ const lostSite=Object.keys(r?.sinusSites||{}).some(tag=>tag===name||exclusive.has(name)||
+  (['Delna zasenčitev','Popolna zasenčitev'].includes(name)&&['Delna zasenčitev','Popolna zasenčitev'].includes(tag)))
+ const lostFinding=!removing&&exclusive.has(name)&&r?.tags.some(t=>!exclusive.has(t))
+ if((lostSite||lostFinding||matching.some(v=>Object.keys(v).length>1))&&
+   !confirm(fields[i]+' · Odstranim dosedanje ugotovitve ali podrobnosti, ki jih ta sprememba nadomesti?'))return
+ activeArea(i)
+ if(density&&matching.length){
+  r.lesions=r.lesions.filter(v=>v.density!==name)
+  if(!r.lesions.length)delete r.lesions
+  update(r.tags.filter(t=>t!==name))
+ }else if(density&&!removing){
+  if(!addBoneFinding(name,false))return
+ }else toggleOption(name)
+ const applied=areaMarked(record(),name)
+ if(applied!==removing)putText($('mapHint'),fields[i]+' · '+name+(applied?' · oznaka dodana':' · oznaka odstranjena'))
+}
+
 const activeArea=i=>{ $('region').value=fields[i];select('') }
 for(const name of fields)$('region').add(new Option(name,name))
 let previousArea=0
 function view(area){
  const joint=jointKeys.includes(key()),neck=otherRegions.includes(key())
  const anatomy=area||neck
+ if(!area)$('jawBlock').hidden=false
  $('jointSection').hidden=!joint
  $('anatomy').hidden=!anatomy;$('dentition').hidden=anatomy||joint
  $('adjacent').hidden=!neck;$('mapPane').hidden=neck
@@ -129,7 +225,14 @@ function view(area){
  $(id).classList.toggle('on',on);pressed($(id),on)
  }
 }
-$('areaTab').onclick=()=>activeArea(previousArea)
+initAreaPalette()
+$('areaTab').onclick=()=>{
+ $('jawBlock').hidden=true
+ areaTool=''
+ activeArea(previousArea)
+ $('toolRail').scrollTop=$('mapTools').scrollLeft=0
+ window.scrollTo(0,0)
+}
 $('teethTab').onclick=()=>{$('region').selectedIndex=0;select('')}
 function putText(el,value){
  if(el.textContent!==value)el.textContent=value
@@ -170,8 +273,8 @@ fields.forEach((name,i)=>{
  btn.id='area'+i
  btn.innerHTML='<span>'+labels[i]+'</span><small></small>'
  $('areaButtons').append(btn)
- btn.onclick=$('shape'+i).onclick=()=>activeArea(i)
- $('shape'+i).onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activeArea(i)}}
+ btn.onclick=$('shape'+i).onclick=()=>paintArea(i)
+ $('shape'+i).onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)paintArea(i)}}
 })
 function printAreas(box){
  if(!rows.some(r=>fields.includes(r.key)))return
@@ -362,7 +465,9 @@ function makeEntry(){
  return el
 }
 function render(){
- syncDentition();badges();renderDevelopment();areaLabels();updateExtras();options();landmarks();overlapEditor();renderDetails();renderBones();syncStructureTools();renderJaw()
+ syncDentition();badges();renderDevelopment();areaLabels()
+ if($('jawBlock').hidden||!$('mapTools').hidden)syncAreaPalette()
+ updateExtras();options();landmarks();overlapEditor();renderDetails();renderBones();syncStructureTools();renderJaw()
  const state=JSON.stringify([mode(),rows])
  if(reportState===state)return
  invalidateReport(state)

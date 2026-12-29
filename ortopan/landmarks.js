@@ -1,3 +1,49 @@
+// The same validated field can be operated from the form or the tool rail.
+function choiceButtons(title,source){
+ const group=document.createElement('div')
+ group.className='choiceButtons'
+ group.setAttribute('role','group')
+ group.setAttribute('aria-label',title)
+ const caption=document.createElement('b')
+ caption.textContent=title
+ group.append(caption)
+ const buttons=[]
+ for(const option of source().options){
+  if(!option.value)continue
+  const b=document.createElement('button')
+  b.type='button'
+  b.value=option.value
+  b.textContent=option.textContent
+  b.onclick=()=>{
+   const control=source()
+   if(!control||control.disabled)return
+   if(control.value===b.value&&control.options[0].value)return
+   control.value=control.value===b.value?'':b.value
+   control.onchange()
+   if(group.isConnected)group.sync()
+   else if(control.id)$(control.id)?.closest('.choiceButtons')?.querySelectorAll('button')[buttons.indexOf(b)]?.focus({preventScroll:true})
+  }
+  buttons.push(b)
+  group.append(b)
+ }
+ group.sync=()=>{
+  const control=source()
+  for(const b of buttons){
+   const on=control.value===b.value
+   pressed(b,on)
+   b.classList.toggle('on',on)
+   b.disabled=control.disabled
+  }
+ }
+ group.sync()
+ return group
+}
+function buttonField(title,control){
+ const group=choiceButtons(title,()=>control)
+ control.hidden=true
+ group.append(control)
+ return group
+}
 const jawSide=i=>i===5?4:i===7?3:0
 const levels=['Nad nivojem apeksa','V nivoju apeksa','Pod nivojem apeksa','Ni ocenljivo']
 const course=['Projekcijsko prekrivanje s korenino','V projekciji apeksa','Pod apeksom','Ob spodnjem robu mandibule','Ni ocenljivo']
@@ -27,13 +73,13 @@ function setLandmark(k,v){
  if(k==='fm'&&v==='Ni ocenljivo'){delete obj.site;delete obj.height}
  if(k==='site'&&v==='Ni ocenljivo')delete obj.height
  if(k==='canal'&&v==='Ni ocenljivo')for(const n of [8,7,6,5,4]){delete obj[n];delete obj['root'+n]}
- const lost=Object.keys(before).filter(x=>x!==k&&!(x in obj))
- if(lost.length&&!confirm('S spremembo bodo odstranjeni povezani vnosi ('+lost.map(x=>/^\d$/.test(x)?'zob '+jawSide(part())+x:x==='site'?'regija':x==='height'?'višina':'oznaka korenine').join(', ')+'). Nadaljujem?')){
+ const lost=Object.keys(before).filter(x=>x!==String(k)&&!(x in obj))
+ if(lost.length&&!confirm('S spremembo bodo odstranjeni povezani vnosi ('+lost.map(x=>/^\d$/.test(x)?'zob '+(part()<2?part()+1:jawSide(part()))+x:x==='site'?'regija':x==='height'?'višina':'oznaka korenine').join(', ')+'). Nadaljujem?')){
   $('lm'+k).value=before[k]||''
   return
  }
  update(record()?.tags||[],obj)
- $('lm'+k)?.focus({preventScroll:true})
+
 }
 function landmarks(){
  const q=jawSide(part()),panel=$('landmarks'),a=record()?.landmarks||{}
@@ -49,10 +95,11 @@ function landmarks(){
  l.textContent=title;el.append(l);panel.append(el);return el
  }
  function add(parent,k,title,values,off=false){
- const l=document.createElement('label'),s=document.createElement('select')
- l.textContent=title;s.id='lm'+k;s.add(new Option('—',''))
+ const s=document.createElement('select')
+ s.id='lm'+k;s.add(new Option('—',''))
  for(const val of values)s.add(new Option(val,val))
- s.value=a[k]||'';s.disabled=off;s.onchange=()=>setLandmark(k,s.value);l.append(s);parent.append(l)
+ s.value=a[k]||'';s.disabled=off;s.onchange=()=>setLandmark(k,s.value)
+ parent.append(buttonField(title,s))
  }
  if(sinus){
  const side=part()+1
