@@ -18,7 +18,7 @@ let brush=-1,detailOnNext=false
 function setBrush(i){
  brush=i
  detailOnNext=false
- for(const btn of $('brushes').children) {
+ for(const btn of $('brushes').querySelectorAll('button')) {
   const active=+btn.dataset.id===i
   btn.classList.toggle('on',active)
   btn.setAttribute('aria-pressed',String(active))
@@ -27,11 +27,60 @@ function setBrush(i){
  $('grid').classList.toggle('painting',i>=0)
 }
 function setupWorkflow(){
- for(const i of [-1,1,4,5,8,7,3,9,10,16,0,2,6,11,12,13,14,15]){
+ const groups={0:'Osnovni status',3:'Konservativa',5:'Protetika',8:'Endodontija',10:'Parodontologija',12:'Druge ugotovitve'}
+ const symbols={
+  0:'M4 12L10 18L20 6',
+  1:'M6 6L18 18M18 6L6 18',
+  2:'M4 20L20 4',
+  3:'M12 4C3-1 1 7 4 12C6 15 5 22 8 22S9 13 12 13S13 22 16 22S18 15 20 12C23 5 20 0 12 4ZM14 7a2 2 0 1 1 4 0a2 2 0 1 1-4 0',
+  4:'M12 4C3-1 1 7 4 12C6 15 5 22 8 22S9 13 12 13S13 22 16 22S18 15 20 12C23 5 20 0 12 4ZM7 3L9 9H15L17 3',
+  5:'M3 6L7 10L12 4L17 10L21 6L19 17H5ZM6 20H18',
+  6:'M2 8Q6 3 10 8H14Q18 3 22 8V16H2ZM8 10V16M16 10V16',
+  7:'M5 3H19V8H5ZM8 8L10 21H14L16 8M7 13L17 11M8 17L16 15',
+  8:'M12 4C3-1 1 7 4 12C6 15 5 22 8 22S9 13 12 13S13 22 16 22S18 15 20 12C23 5 20 0 12 4ZM8 6L12 10L16 6M12 10V13',
+  9:'M12 4C3-1 1 7 4 12C6 15 5 22 8 22S9 13 12 13S13 22 16 22S18 15 20 12C23 5 20 0 12 4ZM12 19a3 3 0 1 1 6 0a3 3 0 1 1-6 0',
+  10:'M3 9L8 12L12 9L16 12L21 9V19H3ZM6 15h1M13 16h1M17 14h1',
+  11:'M5 20L12 7L19 20M12 3V7M10 17H14',
+  12:'M12 4C3-1 1 7 4 12C6 15 5 22 8 22S9 13 12 13S13 22 16 22S18 15 20 12C23 5 20 0 12 4Z',
+  13:'M5 4H19L15 9L13 19Q12 23 11 19L9 9Z',
+  14:'M4 5H20L16 12Q10 10 14 16L12 21Z',
+  15:'M12 4C3-1 1 7 4 12C6 15 5 22 8 22S9 13 12 13S13 22 16 22S18 15 20 12C23 5 20 0 12 4ZM13 3L10 8L14 9L11 14',
+  16:'M3 16L6 12L9 16L13 10L17 14L21 11V19H3Z',
+ }
+ function symbol(path){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('viewBox','0 0 24 24')
+  svg.setAttribute('aria-hidden','true')
+  const line=document.createElementNS(svg.namespaceURI,'path')
+  line.setAttribute('d',path)
+  svg.append(line)
+  return svg
+ }
+ $('toolRail').querySelector('h2').prepend(symbol('M4 5H20M4 12H20M4 19H20M8 3V7M16 10V14M10 17V21'))
+ for(const [id,path] of Object.entries({
+  teethTab:'M12 4C3-1 1 7 4 12C6 15 5 22 8 22S9 13 12 13S13 22 16 22S18 15 20 12C23 5 20 0 12 4Z',
+  areaTab:'M3 5L6 4L8 14Q12 18 16 14L18 4L21 5L19 17Q12 24 5 17Z',
+  showJoints:'M4 20L5 12Q5 8 9 9L12 11Q16 14 12 16L11 21M3 5Q8 1 15 7L21 9',
+  showNeck:'M6 2Q17 3 15 11Q14 17 21 20M7 7L12 8L11 12L6 11ZM5 14L10 15L9 20L4 19Z',
+ }))$(id).prepend(symbol(path))
+ const groupColors={0:'#67dfb2',3:'#70b8ff',5:'#f5c565',8:'#ff9e65',10:'#c19bff',12:'#ff858e'}
+ let tone='var(--a)'
+ for(const i of [-1,0,1,2,3,4,5,6,7,8,9,10,11,16,12,13,14,15]){
+  if(groups[i]){
+   const heading=document.createElement('span')
+   tone=groupColors[i]
+   heading.style.color=tone
+   heading.textContent=groups[i]
+   $('brushes').append(heading)
+  }
   const btn=document.createElement('button')
   btn.dataset.id=i
   if(i>=3)btn.dataset.surface=i
   btn.textContent=i<0?'Izberi zob':choices[i]
+  btn.title=btn.textContent
+  btn.setAttribute('aria-label',btn.textContent)
+  btn.style.setProperty('--mark',tone)
+  btn.prepend(symbol(i<0?'M4 3L20 12L13 14L10 21Z':symbols[i]))
   btn.onclick=()=>setBrush(i===brush?-1:i)
   $('brushes').append(btn)
  }
@@ -243,6 +292,14 @@ function syncReview(toothNoteOnly=false){
  putText($('reviewCount'),confirmed.size+' / '+sections.length)
  if($('bar').value!==confirmed.size)$('bar').value=confirmed.size
  const {warn,errors}=warningsFor(rows)
+ const total=mode()==='Mlečna'?primary.length:teeth.length+visibleMilk().length
+ putText($('teethDone'),(total-missing[1].length-missing[13].length)+'/'+total)
+ putText($('checksDone'),confirmed.size+'/'+sections.length)
+ $('smallProgress').max=sections.length
+ $('smallProgress').value=confirmed.size
+ putText($('entryTotal'),String(rows.length))
+ putText($('issueTotal'),String(errors.length+warn.length))
+ $('jumpIssues').disabled=!(errors.length+warn.length)
  const message=[...errors,...warn].join('\n')
  if($('issues').textContent!==message){
   $('issues').textContent=message
@@ -369,7 +426,7 @@ function extraNarrative(r){
   const prefix='V projekciji karotidne bifurkacije '+side
   if(tags.length)out.push(prefix+({'Vidna kalcinacija':' je vidna kalcinacija','Sum na kalcinacijo':' je prisoten sum na kalcinacijo','Brez vidnih kalcinacij':' ni vidnih kalcinacij'})[tags[0]])
  }else if(tags.includes('Brez posebnosti')){
-  out.push(normal[i]||(i===8?'Kostne strukture obeh čeljustnih sklepov so brez vidnih posebnosti':'Kostne strukture '+(i===6?'desnega':'levega')+' čeljustnega sklepa so brez vidnih posebnosti'))
+  out.push(normal[i]||(i===8?'Levi in desni TMS sta brez posebnosti':'Kostne strukture '+(i===6?'desnega':'levega')+' čeljustnega sklepa so brez vidnih posebnosti'))
  }else if(i===0&&tags.length){
   out.push('Nosni pretin '+['je odklonjen v desno','je odklonjen v levo','ima odklon v obliki črke S'][extraTags[0].indexOf(tags[0])])
  }else if(i===8&&tags.length)out.push('Vidna je asimetrija mandibularnih kondilov')

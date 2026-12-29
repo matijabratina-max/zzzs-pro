@@ -18,7 +18,16 @@ function conclusionInputs(data){
    const development=dev.position||dev.resorption==='Patološka'||dev.bud==='Ni viden'||
     ['Perzistentni mlečni zob','Prezgodnja izguba'].includes(dev.presence)||
     dev.findings?.some(x=>x!=='Kovinska pediatrična prevleka')
-   if(tags.length||development)selected.push({...r,n:'',tags,dev:development?r.dev:undefined})
+   if(tags.length||development){
+    // Omit only explicitly homogeneous fillings reaching the apex from the proposal.
+    // Keep unassessed channels and the original channel list in the full report.
+    let details=d
+    if(tags.includes(choices[8])&&v.channels?.length){
+     const channels=v.channels.filter(c=>v['len'+c]!=='Do apeksa'||v['hom'+c]!=='Homogena')
+     if(channels.length&&channels.length<v.channels.length)details={...d,8:{...v,channels}}
+    }
+    selected.push({...r,n:'',tags,details,treatedContext:r.tags.includes(choices[8]),dev:development?r.dev:undefined})
+   }
    continue
   }
   const tags=r.tags.filter(t=>!['Brez posebnosti','Brez vidnih kalcinacij','Ustrezna'].includes(t))
@@ -39,10 +48,20 @@ function conclusionInputs(data){
 
 // Compare only recognisable terms. A freely reworded conclusion can be valid.
 function conclusionIssues(proposal,text){
- if(!proposal||!text.trim()||text.trim()===proposal)return []
+ if(!text.trim())return []
+ const seen=new Map(),warnings=[]
+ text.split('\n').forEach((line,i)=>{
+  const key=line.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.]$/,'')
+  if(!key)return
+  if(seen.has(key))warnings.push('Preveri ponovitev v vrsticah '+seen.get(key)+' in '+(i+1)+'.')
+  else seen.set(key,i+1)
+ })
+ if(!proposal||text.trim()===proposal)return warnings
+ const changes=reportDifferences(proposal,text).filter(label=>attributeRules.some(([name])=>name===label)||['mere','stran','ploskve in korenine','zanikanje','povezavo med ugotovitvami in mesti v izvidu'].includes(label))
+ if(changes.length)warnings.push('Glede na predlog preveri '+changes.join(', ')+'.')
  const lines=text.split(/\n/),missing=new Set(),certainty=new Set()
  const terms=[[/čeljusti (desno|levo|spredaj)/i,'sprememba čeljustnice'],
-  [/zasenčit/i,'zasenčitev sinusa'],[/zadebelitev sluznice/i,'zadebelitev sluznice'],
+  [/zasenčit/i,'zasenčitev sinusa'],[/zadebelit(ev|ve) sluznice/i,'zadebelitev sluznice'],
   [/osteofit/i,'osteofit'],[/zaostala korenina/i,'zaostala korenina'],
   [/periapikal/i,'periapikalna sprememba'],[/fraktur/i,'fraktura'],
   [/resorpcij/i,'resorpcija'],[/karies/i,'karies'],[/furkacij/i,'furkacija'],
@@ -66,7 +85,9 @@ function conclusionIssues(proposal,text){
    }
   }
  }
- return [missing.size&&'Preveri morebitne izpuste v zaključku – '+[...missing].join(', ')+'.',
+ const quality=proposal.match(/^Kakovost posnetka je (omejena|neustrezna)/im)?.[0]
+ if(quality&&!text.toLowerCase().includes(quality.toLowerCase()))warnings.push('Preveri oceno kakovosti posnetka v zaključku.')
+ return [...warnings,missing.size&&'Preveri morebitne izpuste v zaključku – '+[...missing].join(', ')+'.',
   certainty.size&&'Preveri, ali je ohranjen sum – '+[...certainty].join(', ')+'.'].filter(Boolean)
 }
 

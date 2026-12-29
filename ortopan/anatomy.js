@@ -118,7 +118,20 @@ function fullJaw(interactive=false,changed=null){
  const badge=(x,y,name,c,w)=>'<rect x="'+(x-w/2)+'" y="'+(y-15)+'" width="'+w+'" height="30" rx="12" fill="#102030" stroke="'+c+'" stroke-width="1.4"/>'+txt(x,y+5,name,c,16)
  const surface=(id,art)=>interactive?'<g data-jump="'+id+'">'+art+'</g>':''
  const hit=(id,label,art)=>interactive?'<g data-jump="'+id+'" tabindex="0" role="button" aria-label="'+label+'"><title>'+label+'</title>'+art+'</g>':art
- const grad=(k,a,b)=>'<linearGradient id="'+uid+k+'" x2="0" y2="1"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>'
+ // The interactive palette is independent of the print and PDF artwork.
+ const palette={
+  bg:['#0c1829','#101f32','#091625'],
+  bone:['#20384d','#344f64','#263f56'],
+  air:['#101a32','#1c2a45','#252f50'],
+  root:['#617c95','#92abc0','#bfd1df','#91aabe','#5b7791'],
+  enamel:['#94aec7','#d6e5f1','#f5fafc','#c9dcea']
+ }
+ function grad(k,a,b){
+  const stops=interactive?palette[k]:[a,b]
+  const horizontal=interactive&&k==='root'
+  return '<linearGradient id="'+uid+k+'" x2="'+(horizontal?1:0)+'" y2="'+(horizontal?0:1)+'">'+
+   stops.map((c,i)=>'<stop '+(i?'offset="'+i/(stops.length-1)+'" ':'')+'stop-color="'+c+'"/>').join('')+'</linearGradient>'
+ }
  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" font-family="sans-serif" font-weight="600" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round"><defs>'+
  grad('bg','#101e30','#091522')+grad('bone','#233b50','#39566b')+grad('air','#102033','#21304c')+grad('root','#3a5369','#92acbe')+grad('enamel','#8098ad','#d6e2eb')+
  '<pattern id="'+uid+'lace" width="56" height="44" patternUnits="userSpaceOnUse"><path d="M0 9L18 2L38 19L56 9M18 2L11 31L34 44L38 19L11 31L0 21M34 44L56 21" fill="none" stroke="#b3d4e4" opacity=".11"/></pattern></defs><rect width="1200" height="620" rx="22" fill="'+url('bg')+'"/>'
@@ -172,7 +185,7 @@ function fullJaw(interactive=false,changed=null){
      marker=rel==='Ni ocenljivo'?txt(x,apex,'?',color,21):path('M'+(x-14)+' '+level+'h28',color,4)
      if(idx===0)marker+=oval(x,apex+(up?8:-8),17,14,color,'none',2.4)
     }
-    const ink=r?.tags.length?tone(r):rel||r?finding:'#bdced9'
+    const ink=r?.tags.length?tone(r):rel||r?finding:interactive?'#e1ebf5':'#bdced9'
     const numY=y+(up?-10:11)
     const back='<rect class="target" x="'+(x-width*.46)+'" y="'+(top+(up?0:-20))+'" width="'+width*.92+'" height="'+(height+20)+'" rx="10" fill="transparent"/>'
     const art=back+toothArt+marker+txt(x,numY+6,t,ink,18)
@@ -305,7 +318,46 @@ function renderJaw(){
  if(current)box.querySelectorAll('[data-jump="'+current+'"]').forEach(el=>el.classList.add('active'))
  putText($('jawSelected'),key()===regions[0]?'Izberi zob ali področje':$('selected').textContent==='Splošni pregled'?key():$('selected').textContent)
 }
+function showAllJawLayers(){
+ for(const input of $('layerMenu').querySelectorAll('input'))input.checked=true
+ updateJawLayers()
+}
+function updateJawLayers(){
+ let hidden=0
+ for(const input of $('layerMenu').querySelectorAll('input')){
+  $('jawView').classList.toggle('hide-'+input.value,!input.checked)
+  if(!input.checked)hidden++
+ }
+ $('hiddenCount').hidden=!hidden
+ $('hiddenCount').textContent=String(hidden)
+ $('showLayers').disabled=!hidden
+ const label=hidden?'Sloji sheme · skrito '+hidden+' od 6':'Sloji sheme'
+ $('layerToggle').title=label
+ $('layerToggle').setAttribute('aria-label',label)
+}
+function setupJawLayers(){
+ const menu=$('layerMenu'),toggle=$('layerToggle')
+ function show(open){
+  menu.hidden=!open
+  toggle.setAttribute('aria-expanded',String(open))
+  if(open)menu.querySelector('input').focus({preventScroll:true})
+ }
+ toggle.onclick=()=>show(menu.hidden)
+ $('closeLayers').onclick=()=>{show(false);toggle.focus()}
+ $('showLayers').onclick=()=>{showAllJawLayers();menu.querySelector('input').focus()}
+ menu.onchange=updateJawLayers
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!menu.hidden){
+   e.preventDefault();e.stopImmediatePropagation();show(false);toggle.focus()
+  }
+ },true)
+ for(const event of ['click','focusin'])document.addEventListener(event,e=>{
+  if(!menu.hidden&&!menu.contains(e.target)&&!toggle.contains(e.target))show(false)
+ })
+ showAllJawLayers()
+}
 function setupJaw(){
+ setupJawLayers()
  const box=$('jawView'),wrap=$('jawScroll')
  const panel=$('jawPanel'),expand=$('expandJaw')
  function full(on){
@@ -335,7 +387,7 @@ function setupJaw(){
   const target=e.target.closest('[data-jump]')
   if(!target)return
   const id=target.dataset.jump,n=Number(id.match(/\d+$/)?.[0])
-  if(id.startsWith('tooth')&&brush>=3&&window.editCrown){gridClick(String(n));return}
+  if(id.startsWith('tooth')&&brush>=0){gridClick(String(n));return}
   if(panel.classList.contains('expanded'))full(false)
   setBrush(-1)
   if(id.startsWith('tooth'))select(String(n))

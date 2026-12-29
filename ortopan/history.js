@@ -7,8 +7,8 @@ function snapshot(){
   edit:written?{text:$('draft').value,source:sourceVersion}:null})
 }
 function historyButtons(){
- $('undo').disabled=historyIndex===0
- $('redo').disabled=historyIndex>=snapshots.length-1
+ $('backStep').disabled=$('undo').disabled=historyIndex===0
+ $('forwardStep').disabled=$('redo').disabled=historyIndex>=snapshots.length-1
  $('intakeRedo').hidden=$('redo').disabled
 }
 function startHistory(){
@@ -16,6 +16,7 @@ function startHistory(){
  historyIndex=0;lastEdit='';tracking=true;historyButtons()
 }
 function clearRecovery(){
+ $('storageLabel').textContent='Samo v pomnilniku'
  $('recover').checked=false
  $('saveState').textContent='Brez začasne kopije. Osvežitev izbriše vnose.'
  try{sessionStorage.removeItem(storeKey)}catch{
@@ -26,6 +27,7 @@ function persist(){
  if(!$('recover').checked)return
  try{
   sessionStorage.setItem(storeKey,snapshots[historyIndex])
+  putText($('storageLabel'),'Začasna kopija')
   putText($('saveState'),'Začasna kopija v tem zavihku. Po delu jo izbriši z »Nov pregled«.')
  }catch{
   clearRecovery()
@@ -169,6 +171,7 @@ function initHistory(){
    event.preventDefault();event.returnValue=true
   }
  })
+ $('storageLabel').textContent='Samo v pomnilniku'
  $('recover').checked=false
  let savedCase
  try{savedCase=sessionStorage.getItem(storeKey)}catch{}

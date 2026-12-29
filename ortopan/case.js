@@ -65,7 +65,7 @@ function setupOverview(){
   if(e.key==='Escape'&&!panel.hidden&&!$('guide').open){e.preventDefault();dismiss()}
  })
  for(const type of ['click','focusin'])document.addEventListener(type,e=>{
-  if(panel.hidden||!e.target.isConnected||panel.contains(e.target)||toggle.contains(e.target)||$('guide').contains(e.target))return
+  if(panel.hidden||!e.target.isConnected||panel.contains(e.target)||toggle.contains(e.target)||e.target.closest?.('#checkShortcut,#jumpChecks,#jumpStorage')||$('guide').contains(e.target))return
   showOverview(false)
  })
  $('growth').addEventListener('click',()=>showOverview(false))
@@ -106,9 +106,11 @@ function setupReportDrawer(){
 }
 function examPage(analysis){
  displayReport(false,false,false)
+ $('shortcuts').hidden=$('caseShortcut').hidden=!analysis
+ if(!analysis)$('toothMatrix').open=false
  $('reportToggle').hidden=!analysis
  showOverview(false)
- $('overviewToggle').hidden=!analysis
+ $('checkShortcut').hidden=$('overviewToggle').hidden=!analysis
  closeWatch()
  $('intake').hidden=analysis
  $('analysis').hidden=$('exportTools').hidden=!analysis
@@ -118,6 +120,8 @@ function examPage(analysis){
 }
 function updateCaseData(){
  const {chart,scan}=caseData()
+ $('currentId').textContent='Kartoteka '+chart
+ $('currentScan').textContent='Posnetek · '+formatDay(scan)
  $('examLabel').textContent='Kartoteka '+chart+' · '+formatDay(scan)
 
  conclusionReview.sync()
@@ -127,7 +131,37 @@ function updateCaseData(){
 }
 // Only committed identifiers are used by history, recovery, printing and exports.
 let examIdentity
+function setupWorkspace(){
+ $('caseShortcut').onclick=()=>$('editExam').click()
+ $('backStep').onclick=()=>$('undo').click()
+ $('forwardStep').onclick=()=>$('redo').click()
+ $('foldRail').onclick=()=>{
+  const folded=$('toolRail').classList.toggle('folded')
+  const label=folded?'Razširi orodja':'Strni orodja'
+  $('foldRail').setAttribute('aria-label',label)
+  $('foldRail').title=label
+ }
+ $('jumpTeeth').onclick=()=>{
+  if($('dentition').hidden)$('teethTab').click()
+  $('toothMatrix').open=true
+  $('toothMatrix').querySelector('summary').focus()
+  $('toothMatrix').scrollIntoView?.({block:'center'})
+ }
+ $('jumpReport').onclick=()=>displayReport(true,$('analysis').classList.contains('pinned'))
+ $('jumpIssues').onclick=()=>$('issues').scrollIntoView?.({block:'center'})
+ function toolsAt(id){
+  window.scrollTo(0,0)
+  showOverview(true)
+  if(id==='reviewPanel')$(id).open=true
+  const dest=id==='reviewPanel'?$(id).querySelector('summary'):$(id)
+  dest.focus({preventScroll:true})
+  dest.scrollIntoView?.({block:'nearest'})
+ }
+ $('checkShortcut').onclick=$('jumpChecks').onclick=()=>toolsAt('reviewPanel')
+ $('jumpStorage').onclick=()=>toolsAt('recover')
+}
 function initCaseData(){
+ setupWorkspace()
  setupOverview()
  setupReportDrawer()
  $('beginAnalysis').onclick=()=>{
@@ -241,6 +275,7 @@ function initCaseData(){
  }
 }
 function startCase(chart,scan=''){
+ showAllJawLayers()
  stopHistory();resetCaseData()
  $('chartNumber').value=chart;$('scanDate').value=scan;examIdentity.commitAll();updateCaseData();resetTimer();confirmed.clear();setBrush(-1);$('reviewPanel').open=false;
  written=false;useProse(true);sourceVersion='';$('draft').value='';rows=[];previousArea=0;lastJoint=jointNames[0];$('region').selectedIndex=0;select('');refreshProse();syncReview();startHistory();examPage(false)

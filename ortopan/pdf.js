@@ -195,7 +195,7 @@ function placePDFNotice(plain){
  const box=$('pdfNotice')
  box.dataset.plain=String(plain)
  const inline=plain&&textMode&&!$('reportDrawer').hidden
- const anchor=inline?$('textPDF'):!$('shade').hidden?$('conclusionTools'):document.querySelector('header')
+ const anchor=inline?$('textPDF'):!$('reportDrawer').hidden?$('exportTools'):document.querySelector('header')
  if(anchor.nextElementSibling!==box)anchor.after(box)
  box.removeAttribute('inert')
  return box
