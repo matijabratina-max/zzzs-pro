@@ -274,6 +274,7 @@ $('note').oninput=()=>{
 }
 $('erase').onclick=()=>{if(record()&&confirm('Počistim vnos za '+key()+'?')){delete record().dev;delete record().lesions;$('note').value='';update([],{})}}
 function toggleOption(name){
+ if(multiActive)return
  if(tooth){setBrush(-1);changeTooth(choices.indexOf(name));return}
  const active=record()?.tags||[],k=key()
  const single=k!==growthKey&&part()<0&&(!extras.includes(k)||k===septum||carotids.includes(k)||k===regions[4])
@@ -362,7 +363,6 @@ function makeEntry(){
 }
 function render(){
  syncDentition();badges();renderDevelopment();areaLabels();updateExtras();options();landmarks();overlapEditor();renderDetails();renderBones();syncStructureTools();renderJaw()
- if(multiActive)syncMulti()
  const state=JSON.stringify([mode(),rows])
  if(reportState===state)return
  invalidateReport(state)

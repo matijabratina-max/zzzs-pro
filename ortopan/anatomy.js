@@ -166,7 +166,7 @@ function fullJaw(interactive=false,changed=null){
      let pairArt=tile(child,m,childIDs,center,y+dy*(erupted?81:12),true)
      pairArt+=tile(t,r,(r?.tags||[]).map(v=>choices.indexOf(v)),adult,y+dy*(erupted?12:81),false)
      if(n>=4&&lm[n]===course[0])pairArt+=oval(x,adult+dy*10,13,9,finding,'none',2.4).replace('<ellipse ','<ellipse pointer-events="none" ')
-     if(changed)jawNodes.get('pair'+t).innerHTML=pairArt
+     if(changed)updatePair(t,pairArt)
      else dentition+=interactive?'<g data-pair="'+t+'">'+pairArt+'</g>':pairArt
      continue
     }
@@ -286,24 +286,43 @@ function overviewFigure(){
  return ['Panoramska shema',fullJaw(false),jawCaption()]
 }
 let lastJaw='',lastTeeth=new Map()
-const jawNodes=new Map()
+const jawNodes=new Map(),jawTargets=new Map()
+let highlighted=[]
+function resetJawIndex(){
+ jawNodes.clear()
+ jawTargets.clear()
+ highlighted=[]
+}
+function indexJawTarget(node){
+ const id=node.dataset.jump
+ if(!jawTargets.has(id))jawTargets.set(id,[])
+ jawTargets.get(id).push(node)
+}
+function updatePair(t,art){
+ const pair=jawNodes.get('pair'+t)
+ pair.innerHTML=art
+ for(const child of pair.children)if(child.dataset.jump)jawTargets.set(child.dataset.jump,[child])
+}
 function jawCaption(){
  return (visibleMilk().length?'Vijolične številke – mlečni zobje. Modre številke – stalni nasledniki. NV – zametek ni viden. Črtkane prazne obrobe prikazujejo neocenjena mesta. ':'')+overviewCaption
 }
 function renderJaw(){
  putText($('jawLegend'),jawCaption())
  const panel=$('jawPanel'),box=$('jawView')
- if(!panel.open){lastJaw='';lastTeeth.clear();jawNodes.clear();if(box.firstChild)box.replaceChildren();return}
+ if(!panel.open){lastJaw='';lastTeeth.clear();resetJawIndex();if(box.firstChild)box.replaceChildren();return}
  const milk=visibleMilk()
  const sig=JSON.stringify([mode(),milk,rows.filter(r=>!r.t).map(r=>[r.key,r.tags,r.landmarks,r.lesions?.length,r.sinusSites])])
  const next=new Map(rows.filter(r=>r.t).map(r=>[r.t,JSON.stringify([r.tags,r.details,r.dev])]))
  if(lastJaw!==sig||!box.firstChild){
   box.innerHTML=fullJaw(true)
   lastJaw=sig
-  jawNodes.clear()
-  for(const node of box.querySelectorAll('[data-pair],[data-jump^="tooth"]')){
+  resetJawIndex()
+  for(const node of box.querySelectorAll('[data-pair],[data-jump]')){
    if(node.hasAttribute('data-pair'))jawNodes.set('pair'+node.dataset.pair,node)
-   else if(!node.parentElement.hasAttribute('data-pair'))jawNodes.set(node.dataset.jump,node)
+   else {
+    indexJawTarget(node)
+    if(node.dataset.jump.startsWith('tooth')&&!node.parentElement.hasAttribute('data-pair'))jawNodes.set(node.dataset.jump,node)
+   }
   }
  }else{
   const changed=new Set()
@@ -314,8 +333,13 @@ function renderJaw(){
  }
  lastTeeth=next
  const current=structureFocus?structureFocus+part():tooth?'tooth'+tooth:part()>=0?'area'+part():extras.includes(key())?'extra'+extras.indexOf(key()):key()===regions[2]?'overall':key()===regions[5]?'jaws':''
- box.querySelectorAll('.active').forEach(el=>el.classList.remove('active'))
- if(current)box.querySelectorAll('[data-jump="'+current+'"]').forEach(el=>el.classList.add('active'))
+ const targets=jawTargets.get(current)||[]
+ if(highlighted!==targets){
+  for(const el of highlighted)el.classList.remove('active')
+  for(const el of targets)el.classList.add('active')
+  highlighted=targets
+ }
+ if(multiActive)syncMulti()
  putText($('jawSelected'),structureFocus?$('structureTools').getAttribute('aria-label'):key()===regions[0]?'Izberi zob ali področje':$('selected').textContent==='Splošni pregled'?key():$('selected').textContent)
 }
 function showAllJawLayers(){

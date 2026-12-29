@@ -188,6 +188,7 @@ function editCrown(id,field,save){
  const selector='#grid [data-tooth],#milkGrid [data-tooth],#jawView [data-jump^="tooth"],#options [data-surface],#brushes [data-surface],#shape0,#shape1,#area0,#area1,[data-jump="area0"],[data-jump="area1"]'
  const target=e=>e.target.closest?.(selector)
  function advanced(el){
+  if(multiActive&&el.closest('#brushes')){setBrush(Number(el.dataset.id));return}
   const area=el.dataset.jump||el.id
   if(/^(area|shape)[01]$/.test(area)){
    const side=Number(area.slice(-1))

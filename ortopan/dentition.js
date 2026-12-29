@@ -68,6 +68,12 @@ function devSet(k,val){
   if(!confirm('Odstranim tudi vneseni obseg resorpcije?')){renderDevelopment(true);return}
   delete v.extent
  }
+ const problem=newDevelopmentError(tooth,r?.tags||[],v,r)
+ if(problem){
+  $('conflict').textContent='Zob '+tooth+' · '+problem
+  renderDevelopment(true)
+  return
+ }
  if(!r&&hasDevelopment(v))rows.push({key:tooth,t:tooth,tags:[],n:'',landmarks:{},dev:v})
  else if(r){
   if(hasDevelopment(v))r.dev=v
@@ -162,20 +168,33 @@ function syncDentition(){
  for(const i of confirmed)if(i>=sections.length)confirmed.delete(i)
  $('checklist').replaceChildren();setupReview()
 }
-function devWarnings(r,errors,warn){
- const v=r.dev||{},t=r.t
+// The same rules guard edits and validate previously saved examinations.
+function developmentErrors(t,tags,v={}){
+ const errors=[]
  const absent=['Izpadel','Prezgodnja izguba'].includes(v.presence)
- const err=s=>errors.push('Zob '+t+' · '+s)
- if(r.tags.includes('Manjka')&&isMilk(t)&&(v.pulp||v.findings||v.resorption))err('Preveri podrobnosti pri manjkajočem mlečnem zobu.')
+ const err=s=>errors.push(s)
+ if(tags.includes('Manjka')&&isMilk(t)&&(v.pulp||v.findings||v.resorption))err('Preveri podrobnosti pri manjkajočem mlečnem zobu.')
  if(v.bud==='Ni viden'&&related(t)?.landmarks?.[t[1]])err('Zametek ni viden, vnesen pa je odnos korenin.')
  if(v.bud==='Viden'&&v.eruption==='Izrasel')err('Preveri hkratno izbiro zametka in izraslega zoba.')
- if(v.root&&['⅓','⅔','½','Začetek razvoja'].includes(v.root)&&v.apex==='Zaprt')warn.push('Zob '+t+' · preveri stopnjo razvoja korenine in zaprt apeks.')
- if(absent&&(r.tags.some(x=>x!=='Manjka')||v.resorption||v.pulp||v.findings))err('Preveri ugotovitve pri odsotnem mlečnem zobu.')
- if(r.tags.includes('Manjka')&&['Prisoten','Perzistentni mlečni zob'].includes(v.presence))err('Zob je označen kot prisoten in manjkajoč.')
- if(v.bud==='Ni viden'&&(v.crown||v.root||v.apex||v.eruption||v.direction||v.position||r.tags.some(x=>!['Ni ocenljivo','Manjka'].includes(x))))err('Zametek ni viden. Preveri razvojne in zobne vnose.')
- if(r.tags.includes('Manjka')&&(v.bud==='Viden'||v.eruption))err('Preveri hkratno oznako »Manjka« in razvoj zoba.')
+ if(absent&&(tags.some(x=>x!=='Manjka')||v.resorption||v.pulp||v.findings))err('Preveri ugotovitve pri odsotnem mlečnem zobu.')
+ if(tags.includes('Manjka')&&['Prisoten','Perzistentni mlečni zob'].includes(v.presence))err('Zob je označen kot prisoten in manjkajoč.')
+ if(v.bud==='Ni viden'&&(v.crown||v.root||v.apex||v.eruption||v.direction||v.position||tags.some(x=>!['Ni ocenljivo','Manjka'].includes(x))))err('Zametek ni viden. Preveri razvojne in zobne vnose.')
+ if(tags.includes('Manjka')&&(v.bud==='Viden'||v.eruption))err('Preveri hkratno oznako »Manjka« in razvoj zoba.')
  if(v.bud==='Viden'&&v.findings?.includes('Sum na agenezijo'))err('Vidni zametek in sum na agenezijo sta v neskladju.')
- if(v.eruption==='Izrasel'&&(v.position==='Retiniran'||r.tags.includes('Retiniran')))err('Preveri izraščanje in retencijo.')
+ if(v.eruption==='Izrasel'&&(v.position==='Retiniran'||tags.includes('Retiniran')))err('Preveri izraščanje in retencijo.')
+ return errors
+}
+function newDevelopmentError(t,tags,dev,previous){
+ if(!dev)return ''
+ const next=developmentErrors(t,tags,dev)
+ if(!next.length)return ''
+ const old=previous?.dev?developmentErrors(t,previous.tags,previous.dev):[]
+ return next.find(message=>!old.includes(message))||''
+}
+function devWarnings(r,errors,warn){
+ const v=r.dev||{},t=r.t
+ for(const message of developmentErrors(t,r.tags,v))errors.push('Zob '+t+' · '+message)
+ if(v.root&&['⅓','⅔','½','Začetek razvoja'].includes(v.root)&&v.apex==='Zaprt')warn.push('Zob '+t+' · preveri stopnjo razvoja korenine in zaprt apeks.')
  if(v.presence==='Perzistentni mlečni zob'&&r.tags.includes('Brez posebnosti'))warn.push('Zob '+t+' · preveri splošno oceno perzistentnega zoba.')
 }
 function caseLabel(meta){

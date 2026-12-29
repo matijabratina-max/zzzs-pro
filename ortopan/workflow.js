@@ -18,7 +18,7 @@ let brush=-1,detailOnNext=false
 function setBrush(i){
  brush=i
  detailOnNext=false
- if(multiActive)syncMulti()
+ if(multiActive)syncMultiControls()
  for(const btn of $('brushes').querySelectorAll('button')) {
   const active=+btn.dataset.id===i
   btn.classList.toggle('on',active)
@@ -32,6 +32,7 @@ let structureFocus=''
 function syncStructureTools(){
  const rail=$('toolRail'),panel=$('structureTools'),area=part()
  const active=!tooth&&key()!==regions[0]&&key()!==regions[6]
+ if(!active&&panel.hidden&&!rail.classList.contains('structure'))return
  const side=area===5?'desno':'levo'
  const title=structureFocus?(structureFocus==='fm'?'Foramen mentale':'Mandibularni kanal')+' · '+side:key()
  $('brushes').hidden=active
@@ -186,7 +187,7 @@ function setupWorkflow(){
  setupTimer()
 }
 // Selection is transient. Only a confirmed batch enters the examination history.
-const multiTeeth=new Set()
+const multiTeeth=new Set(),multiNodes=new Map()
 let multiActive=false
 function clearMulti(){
  if(!multiActive)return
@@ -194,19 +195,33 @@ function clearMulti(){
  multiTeeth.clear()
  syncMulti()
 }
-function syncMulti(){
- $('multiBar').hidden=!multiActive
- pressed($('multiToggle'),multiActive)
- $('multiProblem').hidden=true
- for(const el of document.querySelectorAll('#jawView [data-jump^="tooth"],#grid [data-tooth],#milkGrid [data-tooth]')){
-  const t=el.dataset.tooth||el.dataset.jump.slice(5)
-  const picked=multiTeeth.has(t)
+function paintMulti(t){
+ const picked=multiTeeth.has(t)
+ for(const el of [multiNodes.get(t),...(jawTargets.get('tooth'+t)||[])]){
+  if(!el)continue
   el.classList.toggle('picked',picked)
   if(multiActive)pressed(el,picked)
   else if(el.dataset.tooth)pressed(el,t===tooth)
   else el.removeAttribute('aria-pressed')
  }
- if(!multiActive)return
+}
+// Pair the grid with the indexed SVG targets on entry and after a redraw.
+function syncMulti(){
+ $('multiBar').hidden=!multiActive
+ $('formBox').hidden=multiActive
+ pressed($('multiToggle'),multiActive)
+ if(multiActive){
+  multiNodes.clear()
+  for(const id of ['grid','milkGrid']){
+   for(const el of $(id).children)multiNodes.set(el.dataset.tooth,el)
+  }
+ }
+ for(const t of multiNodes.keys())paintMulti(t)
+ if(!multiActive){multiNodes.clear();return}
+ syncMultiControls()
+}
+function syncMultiControls(){
+ $('multiProblem').hidden=true
  $('multiTool').value=String(brush)
  $('multiCount').textContent='Izbor ('+multiTeeth.size+')'
  $('multiNumbers').textContent=multiTeeth.size?[...multiTeeth].sort().join(', '):'Klikni ali tapni zobe'
@@ -215,14 +230,14 @@ function syncMulti(){
 function applyMulti(){
  if(!multiActive||examIdentity.locked||!multiTeeth.size||brush<0)return
  const name=choices[brush],updates=[],errors=[]
- const available=new Set(activeTeeth())
+ const available=new Set(activeTeeth()),byTooth=new Map(rows.map(r=>[r.t,r]))
  for(const t of multiTeeth){
-  const r=rows.find(item=>item.t===t)
+  const r=byTooth.get(t)
   if(r?.tags.includes(name))continue
   const tags=[...(r?.tags||[]),name]
   const reason=!available.has(t)?'Zob ni več prikazan.':
    isMilk(t)&&[6,7,10,12].includes(brush)?'Oznaka ni na voljo za mlečni zob.':
-   conflict(t,tags.map(tag=>choices.indexOf(tag)),related(t)?.landmarks?.[t[1]])
+   conflict(t,tags.map(tag=>choices.indexOf(tag)),related(t)?.landmarks?.[t[1]])||newDevelopmentError(t,tags,r?.dev,r)
   if(reason)errors.push('Zob '+t+' · '+reason)
   else updates.push({r,t,tags})
  }
@@ -274,7 +289,8 @@ function setupMulti(){
   multiActive=true
   detailOnNext=false
   if(!multiTeeth.delete(t))multiTeeth.add(t)
-  syncMulti()
+  if(!multiNodes.size)syncMulti()
+  else {paintMulti(t);syncMultiControls()}
  }
  for(const id of ['grid','milkGrid','jawView']){
   $(id).addEventListener('click',pick,true)
@@ -304,7 +320,7 @@ function gridClick(t){
  select(t,brush)
 }
 function changeTooth(id,fast=false,advanced=false){
- if(examIdentity.locked)return false
+ if(examIdentity.locked||multiActive)return false
  const t=tooth,r=record(),tags=r?.tags||[],name=choices[id],remove=!advanced&&tags.includes(name)
  const msg=s=>{ $('action').textContent='Zob '+t+' · '+s;$('conflict').textContent=$('action').textContent }
  if(isMilk(t)&&[6,7,10,12].includes(id))return msg('Izbrana oznaka ni na voljo za mlečni zob.')
@@ -319,7 +335,7 @@ function changeTooth(id,fast=false,advanced=false){
   }
  }
  if(!remove){
-  const error=conflict(t,next.map(x=>choices.indexOf(x)),related(t)?.landmarks?.[t[1]])
+  const error=conflict(t,next.map(x=>choices.indexOf(x)),related(t)?.landmarks?.[t[1]])||newDevelopmentError(t,next,r?.dev,r)
   if(error)return msg(error)
  }
  if(remove&&Object.keys(r?.details?.[id]||{}).length&&!confirm('Zob '+t+' – odstranim »'+name+'« in vnesene podrobnosti?'))return
