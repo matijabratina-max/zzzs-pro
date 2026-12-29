@@ -703,39 +703,98 @@ function setupExtraRegions(){
    const title=document.createElement('span')
    title.textContent=k===regions[4]?'Primerjava obeh sklepov':k
    b.append(title,document.createElement('small'))
-   b.onclick=()=>chooseRegion(k)
+   b.onclick=()=>extraTarget(k)
    $(holder).append(b)
   }
  }
- $('showJoints').onclick=()=>chooseRegion(lastJoint)
- $('showNeck').onclick=()=>chooseRegion(septum)
+ $('showJoints').onclick=()=>openMap(lastJoint)
+ $('showNeck').onclick=()=>openMap(septum)
+}
+// Fixed geometry only. User-entered notes and measurements use textContent.
+function sketchPath(d,stroke,width=1.5,fill='none',opacity=1){
+ return '<path d="'+d+'" stroke="'+stroke+'" stroke-width="'+width+'" fill="'+fill+'" opacity="'+opacity+'" stroke-linecap="round" stroke-linejoin="round"/>'
+}
+function neckGraphic(i,r){
+ const tags=r?.tags||[],has=t=>tags.includes(t)
+ const line=sketchPath,bone='#8aa8be',rim='#c2dae6',shade='#314c63',accent='#ffc076'
+ const ink=!r?'#8fc7e8':has('Ni ocenljivo')?'#c9acff':has('Brez posebnosti')||has('Brez vidnih kalcinacij')?'#65e4cc':accent
+ const mirror=art=>'<g transform="translate(144 0) scale(-1 1)">'+art+'</g>'
+ const pair=art=>art+mirror(art)
+ let art=''
+ if(i<2){
+  const half=line('M69 6 Q56 8 51 24 C46 37 31 44 31 61 Q31 76 48 78 L72 76',bone,2,shade)+
+   line('M69 12 C65 20 57 29 54 41 Q52 48 42 57 Q33 72 56 70 L72 68',bone,1,'#112538')+
+   line('M34 22 C17 23 10 39 15 56 Q19 69 29 68 M38 12 L25 13 L14 7',bone,1.3,'none',.55)
+  const turbinate=line('M43 56 C46 47 62 47 59 57 C58 63 49 63 51 58 M51 41 C54 34 64 32 62 39 Q61 43 57 41',i?ink:bone,2.1,shade)
+  const septal=has('Odklon v desno')?'Q49 42 72 71':has('Odklon v levo')?'Q95 42 72 71':has('Odklon v obliki črke S')?'C45 34 99 43 72 71':'L72 71'
+  const cloud=line('M67 28 Q62 43 44 57 Q32 70 67 67Z','none',0,accent,.48)
+  art=pair(half)+pair(turbinate)+(has('Zasenčitev desno')?cloud:'')+(has('Zasenčitev levo')?mirror(cloud):'')+
+   line('M72 6 '+septal,i?rim:ink,3.4)+line('M65 76 L72 70 L79 76',rim,1.8)
+ }else if(i===2){
+  art=line('M56 3 Q44 43 57 81 M96 3 Q85 40 95 81',bone,1.4)
+  for(let n=0;n<4;n++){
+   const shift=[3,0,1,6][n]
+   art+='<g transform="translate('+shift+' '+(4+20*n)+') rotate('+(6-4*n)+' 72 8)">'+
+    line('M51 5 L39 4 L25 10 L42 12 L48 17 L55 13 M87 6 L94 2 L105 8 L94 16 L87 13',bone,1.25,shade)+
+    line('M55 1 Q71 4 87 1 L87 15 Q70 13 54 16 L56 9Z',ink,1.7,shade)+
+    line('M60 6 L82 5 M60 11 L81 10',rim,has('Skleroza')?2.3:1,'none',.58)+
+    (has('Osteofiti')&&n>0?line('M86 10 L94 16 L86 15',accent,1.6,accent):'')+'</g>'
+  }
+ }else{
+  art=pair(line('M32 6 Q41 20 49 24 C51 46 41 65 13 78 M42 4 Q57 17 72 18',bone,1.7)+
+   line('M43 8 Q45 43 22 74 Q46 69 60 41 L56 18Z',i===3?ink:bone,1.2,shade,.65)+
+   line('M58 31 Q47 51 48 73 M58 77 L28 81',bone,1.3))+
+   line('M63 27 Q72 32 81 27 L79 43 L65 43Z',bone,1.6,shade)+
+   [48,55,62,69,76].map(y=>line('M65 '+y+' q7 3 14 0',bone,1.5)).join('')
+  if(i===3){
+   const flecks=line('M35 51 l1 1 M40 56 l1 0 M39 49 l1 0',accent,3.3)
+   art+=(has('Kalcinacije desno')?flecks:'')+(has('Kalcinacije levo')?mirror(flecks):'')
+  }else{
+   const trunk='M35 78 C36 59 40 48 36 35 Q30 21 24 6 M37 39 Q44 24 47 8'
+   const artery=line(trunk,ink,8)+line(trunk,'#1c344b',4.4)+
+    (has('Vidna kalcinacija')||has('Sum na kalcinacijo')?'<circle cx="37" cy="38" r="13" stroke="#ffe0a6" stroke-width="2" fill="none"'+(has('Sum na kalcinacijo')?' stroke-dasharray="3 4"':'')+'/>':'')
+   art+=i===5?mirror(artery):artery
+  }
+ }
+ return '<svg aria-hidden="true" viewBox="0 0 144 86">'+art+'</svg>'
 }
 function jointGraphic(i,r){
- const tags=r?.tags||[],color=!r?'#8697ae':tags.includes('Ni ocenljivo')?'#ccbbff':tags.includes('Brez posebnosti')?'#65e4cc':'#ffc076'
- const top=tags.includes('Sploščitev')?'Q42 47 54 47 L95 47 Q109 47 109 58':'C37 31 108 29 109 58'
- return '<svg viewBox="0 0 160 110" aria-hidden="true"><g transform="'+(i?'translate(160 0) scale(-1 1)':'translate(0 0)')+'"><path d="M12 37 Q28 41 43 27 Q78 1 112 31 Q129 49 150 35" fill="none" stroke="#718aa2" stroke-width="8" stroke-linecap="round"/><path d="M44 105 Q61 85 42 68 Q35 61 39 53 '+top+' Q109 69 95 78 Q86 91 120 105" stroke="'+color+'" stroke-width="3" fill="#24394d"/>'+
- (tags.includes('Osteofit')?'<path d="M106 52 L125 58 L105 66" fill="#ffc076"/>':'')+
- (tags.includes('Subhondralna skleroza')?'<path d="M52 56 Q73 48 94 56" fill="none" stroke="#ffdfa1" stroke-width="6"/>':'')+
- (tags.includes('Erozija')?'<path d="M62 36 L68 51 L78 36" stroke="#ffc076" fill="#141e2b" stroke-width="2"/>':'')+'</g></svg>'
+ const has=t=>r?.tags.includes(t),flat=has('Sploščitev'),line=sketchPath
+ const tone=!r?'#acc9db':has('Ni ocenljivo')?'#ccbaff':has('Brez posebnosti')?'#65e4cc':'#ffc076'
+ const roof='M7 39 C24 44 29 38 41 26 C54 13 81 11 96 24 C109 37 109 45 124 43 Q139 41 151 29'
+ const crown=flat?'Q38 50 49 50 L89 50 Q100 50 103 62':has('Spremenjena oblika')?'C38 36 51 44 62 39 C72 34 76 48 87 46 Q101 45 103 62':'C40 36 87 27 103 62'
+ const outline='M39 106 Q58 86 43 72 Q36 65 39 58 '+crown+' Q104 71 91 78 Q80 88 113 106'
+ const bone='#36546b',light='#d3e6ee',amber='#ffbf66'
+ let art=line(roof+' L153 13 Q122 29 103 12 Q67 -7 33 14 L7 21Z','#7594aa',1.3,bone)+
+  line(roof,'#b7d1df',3.3)+line('M15 31 Q26 33 36 21 M50 13 Q71 3 91 14 M110 28 Q124 41 142 28','#86a7bc',1.4)+
+  line(outline,tone,2.8,bone)+
+  line('M48 102 Q63 86 50 72 M102 104 Q73 87 88 74 M54 64 Q74 74 78 92 M88 59 Q65 72 61 95 M54 82 L84 68 M64 95 L88 80',light,1.2,'none',.48)+
+  line(flat?'M45 57 L94 57':'M46 59 Q68 31 95 60',has('Subhondralna skleroza')?'#ffe5ac':light,has('Subhondralna skleroza')?6:1.6)
+ if(has('Osteofit'))art+=line('M99 55 Q106 64 118 63 Q110 72 100 71',amber,2.4,'#aa7540')
+ if(has('Erozija'))art+=line(flat?'M58 48 L63 56 L69 48':'M58 40 L64 48 L72 38',amber,2.4,'#132436')
+ if(has('Prekinitev kortikale'))art+=line('M42 54 L48 61 L38 67','#132436',4.5)
+ return '<svg viewBox="0 0 160 110" aria-hidden="true"><g transform="'+(i?'translate(160 0) scale(-1 1)':'translate(0 0)')+'">'+art+'</g></svg>'
 }
 const extraState=[]
 function updateExtras(){
  extras.forEach((k,i)=>{
   const b=$('extra'+i),r=rows.find(x=>x.key===k),sel=key()===k
-  pressed(b,sel);b.classList.toggle('on',sel)
+  if(!$('jawBlock').hidden)pressed(b,sel)
+  b.classList.toggle('on',sel&&!areaTool)
   const signature=JSON.stringify([!!r,r?.tags])
   if(extraState[i]===signature)return
   extraState[i]=signature
   const state=r?.tags[0]
   b.lastChild.textContent=r?r.tags.join(' · ')||'Opis':'Brez vnosa'
   b.lastChild.style.color=!r?'':state==='Ni ocenljivo'?'#ccbaff':['Brez posebnosti','Brez vidnih kalcinacij'].includes(state)?'#65e4cc':'#ffc076'
-  if(jointNames.includes(k)){
-   b.querySelector('svg')?.remove();b.insertAdjacentHTML('afterbegin',jointGraphic(i-6,r))
+  if(k!==regions[4]){
+   b.querySelector('svg')?.remove()
+   b.insertAdjacentHTML('afterbegin',jointNames.includes(k)?jointGraphic(i-6,r):neckGraphic(i,r))
   }
  })
 }
 function moveRegion(direction){
- const items=jointKeys.includes(key())?jointKeys:[...fields,...otherRegions]
+ const items=jointKeys.includes(key())?jointKeys:!$('jawBlock').hidden?[...fields,...otherRegions]:otherRegions.includes(key())?otherRegions:fields
  const i=items.indexOf(key())
  if(i>=0)chooseRegion(items[(i+items.length+direction)%items.length])
  else {const list=activeTeeth();select(list[(list.indexOf(tooth)+list.length+direction)%list.length])}

@@ -304,10 +304,10 @@ body:has(#multiBar:not([hidden])){padding-bottom:calc(180px + env(safe-area-inse
 #stopAreaTool{font-size:13px;padding:7px 10px;flex:none}
 #mapPane:has(#mapAction:not([hidden])) #map{max-height:min(46vh,510px);margin:7px auto 12px}
 #mapPane #map [aria-disabled=true]{opacity:.36;cursor:not-allowed}
-#mapPane #map [aria-disabled=true] path{stroke:var(--tone,#8ba3bb);stroke-width:2}
-#mapPane #map g.applied path{fill:#17514e;stroke:var(--a);stroke-width:3}
+#mapPane #map [aria-disabled=true]>path{stroke:var(--tone,#8ba3bb);stroke-width:2}
+#mapPane #map g.applied>path{fill:#17514e;stroke:var(--a);stroke-width:3}
 #mapPane #map g.applied text{fill:#bdfdf2}
-#mapPane #map g:not([aria-disabled=true]):is(:hover,:focus-visible) path{stroke:white;stroke-width:4}
+#mapPane #map g:not([aria-disabled=true]):is(:hover,:focus-visible)>path{stroke:white;stroke-width:4}
 #areaButtons button.applied{background:#17514e;border-color:var(--a)}
 #areaButtons button:disabled{opacity:.42;cursor:not-allowed}
 #mapTools button:focus-visible{outline:2px solid white}
@@ -321,4 +321,18 @@ body:has(#multiBar:not([hidden])){padding-bottom:calc(180px + env(safe-area-inse
 @media(max-width:1210px){
  .pinned #mapTools{display:flex;overflow-x:auto;align-items:center}
  .pinned #mapTools>*{flex:none}
+}
+
+/* Findings on TMS, nasal and neck structures */
+#extraButtons svg{display:block;width:100%;height:clamp(48px,8vh,84px);margin:0 auto 6px;color:#90bddd}
+.extraGrid button{display:block;width:100%;min-width:0}
+.extraGrid button:disabled{opacity:.4;cursor:not-allowed}
+.extraGrid button.applied{background:#17514e;border-color:var(--a);box-shadow:inset 0 0 0 1px var(--a)}
+#extraButtons button.applied svg{color:var(--a)}
+.extraGrid button:focus-visible{outline:2px solid white;outline-offset:2px}
+#mapHint{overflow-wrap:anywhere}
+@media(max-width:600px){
+ #mapAction{flex-wrap:wrap}
+ #mapHint{flex:1 1 155px}
+ #extraButtons button{font-size:14px}
 }

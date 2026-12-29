@@ -216,7 +216,10 @@ function editSinus(side){
  function paint(){
   art.replaceChildren();form.replaceChildren()
   const diagram=add(art,'div','','sinusMap')
-  diagram.innerHTML='<svg viewBox="0 0 310 180"><path d="M22 60 Q30 16 104 15 Q170 2 254 26 Q299 40 286 116 Q283 161 230 152 Q192 140 149 161 Q98 179 51 149 Q12 126 22 60Z" transform="'+(side?'translate(310 0) scale(-1 1)':'')+'" fill="#263e55" stroke="#a8c9dd" stroke-width="3"/></svg>'
+  const draftSites=Object.fromEntries(tags.filter(t=>sites[t]?.length).map(t=>[t,sites[t]]))
+  const flip=side?'translate(406 0) scale(-1 1)':'translate(0 0)'
+  diagram.innerHTML='<svg viewBox="112 7 182 114" aria-hidden="true"><g transform="'+flip+'">'+
+   sketchPath(sinus,'#a8c9dd',1.8,'#263e55')+regionArt(side,{tags,sinusSites:draftSites},'')+'</g></svg>'
   for(const [name,x,y] of [['zgoraj',50,22],['ob dnu',50,77],['lateralno',20,49],['medialno',80,49],['centralno',50,49]]){
    const b=button(diagram,name,()=>{
     const old=sites[current]||[]

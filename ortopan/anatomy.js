@@ -220,23 +220,33 @@ function fullJaw(interactive=false,changed=null){
   svg+=surface('area'+(side?4:2),flip(path(maxilla,'none',0,'transparent')))
   const flat=joint?.tags.includes('Sploščitev')
   const condyle=flat?'M125 131 Q97 100 118 91 L167 91 Q191 97 169 132':'M125 131 C63 77 206 57 169 132'
-  let j=path('M90 90 Q135 34 192 82','#8ca8b7',5)+path(condyle,tone(joint),4,url('bone'))
+  let j=path('M88 89 Q103 92 116 78 Q139 56 166 75 Q185 96 205 79','#8ca8b7',5)+path(condyle,tone(joint),4,url('bone'))
+  j+=path(flat?'M119 100 L164 100':'M117 106 Q135 78 165 100','#95b3c5',2)
+  if(joint?.tags.includes('Prekinitev kortikale'))j+=path('M112 100 L119 107 L112 116','#102030',6)
   if(joint?.tags.includes('Osteofit'))j+=path('M174 101L193 114L173 114',finding,3,'#845827')
   if(joint?.tags.includes('Erozija'))j+=path('M132 85L143 97L151 84',finding,4,'#102030')
   if(joint?.tags.includes('Subhondralna skleroza'))j+=path('M127 102Q144 92 162 101','#f8e1ae',6)
   svg+=hit('extra'+(6+side),jointNames[side],flip(j)+badge(X(147),53,'TMS '+short,tone(joint),85))
   const sinusD='M282 101 C299 68 390 67 448 83 Q487 95 478 150 Q472 181 427 170 Q394 156 369 166 Q312 177 286 148 Q273 131 282 101Z'
   let air=path(sinusD,tone(sinus,'#968cba'),3,sinus?.tags.includes('Popolna zasenčitev')?'#69533e':url('air'))
-  if(sinus?.tags.includes('Zadebeljena sluznica'))air+=path('M296 142 Q317 167 370 155 T462 155',finding,7)
-  if(sinus?.tags.includes('Kupolasta zasenčitev'))air+=path('M305 157 Q335 104 365 165',finding,2,'#705440')
+  air+=path('M298 97 Q339 65 447 91 M292 139 Q317 169 366 159 T461 158','#839db3',1.8)
+  const walls={'ob dnu':'M296 142 Q317 167 370 155 T462 155',zgoraj:'M299 97 Q350 66 449 92',lateralno:'M295 101 Q278 121 297 143',medialno:'M458 98 Q480 114 468 146'}
+  for(const zone of sinus?.sinusSites?.['Zadebeljena sluznica']||[]){
+   if(walls[zone])air+=path(walls[zone],finding,6)
+  }
+  if(sinus?.sinusSites?.['Kupolasta zasenčitev']?.includes('ob dnu'))air+=path('M342 166 Q369 133 396 162',finding,2,'#705440')
   if(sinus?.tags.includes('Nivo tekočine'))air+=path('M287 141H470',finding,3)
   const markedZones=new Set(Object.values(sinus?.sinusSites||{}).flat())
   for(const [zone,x,y] of [['lateralno',299,124],['medialno',461,124],['ob dnu',378,155],['zgoraj',378,86],['centralno',378,139]]){
    if(markedZones.has(zone))air+=oval(x,y,5,5,'#fff1c9',finding,1)
   }
   svg+=hit('area'+side,fields[side],flip(air)+txt(X(378),125,'Sinus '+short,tone(sinus),20))
-  const car=path('M38 492Q60 441 48 406L32 366M48 406L67 359',tone(artery,'#546d80'),6)
-  svg+=hit('extra'+(4+side),carotids[side],flip(car+(artery?.tags.some(x=>x.includes('kalcinacij')&&!x.startsWith('Brez'))?oval(50,413,6,9,finding,'#c78149'):''))+badge(X(83),509,'Karotidna '+short,tone(artery),136))
+  const bifurcation='M38 492 C39 456 59 434 48 406 L32 366 M48 406 Q60 392 67 359'
+  let car=path(bifurcation,tone(artery,'#546d80'),10)+path(bifurcation,'#162b40',5)
+  if(artery?.tags.includes('Vidna kalcinacija')||artery?.tags.includes('Sum na kalcinacijo')){
+   car+=oval(48,406,15,15,finding,'none',3).replace('/>',artery.tags.includes('Sum na kalcinacijo')?' stroke-dasharray="4 4"/>':'/>')
+  }
+  svg+=hit('extra'+(4+side),carotids[side],flip(car)+badge(X(83),509,'Karotidna '+short,tone(artery),136))
   const z=zones(side?3:4).indexOf(a.site)
   const fx=z>=0&&z<=6?600-(offset[3+Math.floor(z/2)]+offset[3+Math.ceil(z/2)])/2:440
   const fy=({0:417,1:437,2:462})[levels.indexOf(a.height)]||456
@@ -307,6 +317,8 @@ function jawCaption(){
  return (visibleMilk().length?'Vijolične številke – mlečni zobje. Modre številke – stalni nasledniki. NV – zametek ni viden. Črtkane prazne obrobe prikazujejo neocenjena mesta. ':'')+overviewCaption
 }
 function renderJaw(){
+ // Returning to the panorama reconciles its signature. Export uses fullJaw(false).
+ if($('jawBlock').hidden)return
  putText($('jawLegend'),jawCaption())
  const panel=$('jawPanel'),box=$('jawView')
  if(!panel.open){lastJaw='';lastTeeth.clear();resetJawIndex();if(box.firstChild)box.replaceChildren();return}
@@ -446,8 +458,10 @@ function setupJaw(){
  }
  $('backJaw').onclick=()=>{
   if($('jawBlock').hidden){
-   $('mapPane').scrollIntoView?.({block:'start'})
-   $('shape'+part())?.focus({preventScroll:true})
+   const target=part()>=0?$('shape'+part()):$('extra'+extras.indexOf(key()))
+   const focus=target?.disabled?$('stopAreaTool'):target
+   focus?.scrollIntoView?.({block:'center'})
+   focus?.focus({preventScroll:true})
    return
   }
   $('jawPanel').open=true;renderJaw()
