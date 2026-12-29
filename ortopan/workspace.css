@@ -199,3 +199,37 @@ header button:hover:not(:disabled):not(#reportToggle){background:#213348}
  #jawSelected{order:0;flex:1;font-size:12px;text-align:left;padding-left:6px}
  #layerMenu{top:96px}
 }
+
+/* Shared selection for the panorama and tooth grids */
+#jawTools #multiToggle{width:auto;display:flex;gap:6px;align-items:center;justify-content:center;padding:0 10px;color:#c1d3e2;font-weight:400}
+#jawTools #multiToggle[aria-pressed=true]{color:var(--a);background:#123d40;border-color:var(--a)}
+#jawView [data-jump].picked .target{fill:#4ee4cb;fill-opacity:.24;stroke:#51f3d9;stroke-width:2.6}
+#jawView [data-jump].picked>text{fill:#73ffdf}
+#grid button.picked,#milkGrid button.picked{background:#154c50;outline:2px solid #51f3d9;outline-offset:-2px}
+#jawBlock:has(.picked) #jawView .active:not(.picked) .target{fill:transparent;stroke:none}
+#jawBlock:has(.picked) #jawView .active:not(.picked){filter:none}
+#analysis:has(#multiBar:not([hidden])) #statusLine{display:none}
+#multiBar{position:fixed;z-index:25;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding:9px 2% calc(9px + env(safe-area-inset-bottom));background:#142534;border-top:1px solid #427974;box-shadow:0 -6px 24px #020b1640}
+#multiBar>*{margin:0;min-height:40px}
+#multiInfo{display:flex;align-items:center;gap:10px;max-width:42vw;font-size:14px}
+#multiCount{white-space:nowrap}
+#multiNumbers,#multiProblem{max-height:62px;overflow:auto;line-height:1.55}
+#multiProblem{flex-basis:100%;text-align:center;color:#ffca91;min-height:0}
+#multiBar select{width:auto;max-width:240px;font-size:16px}
+body:has(#multiBar:not([hidden])){padding-bottom:calc(180px + env(safe-area-inset-bottom))}
+#jawPanel.expanded:has(#multiBar:not([hidden])){padding-bottom:170px}
+@media(max-width:1060px){
+ #jawTools #multiToggle span,#jawTools #layerToggle span{display:none}
+ #jawTools #multiToggle,#jawTools #layerToggle{width:42px;padding:0}
+}
+@media(max-width:850px){
+ #multiBar{gap:6px}
+ #multiInfo{max-width:100%;flex-basis:100%;min-height:24px}
+ #multiBar select{flex:1}
+ #multiBar button{font-size:13px;padding:6px 8px}
+}
+@media(max-width:560px){
+ #jawZoom{flex-basis:100%}
+ #jawSelected{order:0;flex:1;font-size:12px}
+ #layerMenu{top:96px}
+}

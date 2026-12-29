@@ -105,6 +105,7 @@ function setupReportDrawer(){
  })
 }
 function examPage(analysis){
+ clearMulti()
  displayReport(false,false,false)
  $('shortcuts').hidden=$('caseShortcut').hidden=!analysis
  if(!analysis)$('toothMatrix').open=false

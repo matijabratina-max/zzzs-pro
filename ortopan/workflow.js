@@ -18,12 +18,13 @@ let brush=-1,detailOnNext=false
 function setBrush(i){
  brush=i
  detailOnNext=false
+ if(multiActive)syncMulti()
  for(const btn of $('brushes').querySelectorAll('button')) {
   const active=+btn.dataset.id===i
   btn.classList.toggle('on',active)
   btn.setAttribute('aria-pressed',String(active))
  }
- $('action').textContent=i<0?'Izberi oznako in nato zobe ali odpri posamezen zob za podrobnosti.':'Označuješ • '+choices[i]+'. Ponovni dotik odstrani oznako.'
+ $('action').textContent=i<0?'Izberi oznako ali zob. Za več zob uporabi Ctrl + klik, ⌘ + klik ali gumb »Več zob«.':'Označuješ • '+choices[i]+'. Ponovni dotik odstrani oznako.'
  $('grid').classList.toggle('painting',i>=0)
 }
 function setupWorkflow(){
@@ -85,9 +86,115 @@ function setupWorkflow(){
   $('brushes').append(btn)
  }
  setBrush(-1)
+ setupMulti()
  syncDentition()
  setupTimer()
 }
+// Selection is transient. Only a confirmed batch enters the examination history.
+const multiTeeth=new Set()
+let multiActive=false
+function clearMulti(){
+ if(!multiActive)return
+ multiActive=false
+ multiTeeth.clear()
+ syncMulti()
+}
+function syncMulti(){
+ $('multiBar').hidden=!multiActive
+ pressed($('multiToggle'),multiActive)
+ $('multiProblem').hidden=true
+ for(const el of document.querySelectorAll('#jawView [data-jump^="tooth"],#grid [data-tooth],#milkGrid [data-tooth]')){
+  const t=el.dataset.tooth||el.dataset.jump.slice(5)
+  const picked=multiTeeth.has(t)
+  el.classList.toggle('picked',picked)
+  if(multiActive)pressed(el,picked)
+  else if(el.dataset.tooth)pressed(el,t===tooth)
+  else el.removeAttribute('aria-pressed')
+ }
+ if(!multiActive)return
+ $('multiTool').value=String(brush)
+ $('multiCount').textContent='Izbor ('+multiTeeth.size+')'
+ $('multiNumbers').textContent=multiTeeth.size?[...multiTeeth].sort().join(', '):'Klikni ali tapni zobe'
+ $('multiApply').disabled=!multiTeeth.size||brush<0
+}
+function applyMulti(){
+ if(!multiActive||examIdentity.locked||!multiTeeth.size||brush<0)return
+ const name=choices[brush],updates=[],errors=[]
+ const available=new Set(activeTeeth())
+ for(const t of multiTeeth){
+  const r=rows.find(item=>item.t===t)
+  if(r?.tags.includes(name))continue
+  const tags=[...(r?.tags||[]),name]
+  const reason=!available.has(t)?'Zob ni več prikazan.':
+   isMilk(t)&&[6,7,10,12].includes(brush)?'Oznaka ni na voljo za mlečni zob.':
+   conflict(t,tags.map(tag=>choices.indexOf(tag)),related(t)?.landmarks?.[t[1]])
+  if(reason)errors.push('Zob '+t+' · '+reason)
+  else updates.push({r,t,tags})
+ }
+ if(errors.length||!updates.length){
+  $('multiProblem').textContent=errors.length?'Brez sprememb. '+errors.join(' '):'Vsi izbrani zobje že imajo to oznako.'
+  $('multiProblem').hidden=false
+  return
+ }
+ for(const {r,t,tags} of updates){
+  if(r)r.tags=tags
+  else rows.push({key:t,t,n:'',tags,landmarks:{}})
+ }
+ const changed=updates.map(u=>u.t).sort().join(', ')
+ clearMulti()
+ setBrush(-1)
+ render()
+ $('action').textContent=name+' · dodano na zobeh '+changed
+}
+function cancelMulti(){
+ clearMulti()
+ setBrush(-1)
+}
+function setupMulti(){
+ const menu=$('multiTool')
+ menu.add(new Option('Izberi oznako','-1'))
+ for(const button of $('brushes').querySelectorAll('button')){
+  const id=Number(button.dataset.id)
+  if(id>=0)menu.add(new Option(choices[id],String(id)))
+ }
+ menu.onchange=()=>setBrush(Number(menu.value))
+ $('multiToggle').onclick=()=>{
+  if(multiActive)return cancelMulti()
+  multiActive=true
+  detailOnNext=false
+  syncMulti()
+ }
+ $('multiCancel').onclick=cancelMulti
+ $('multiApply').onclick=applyMulti
+ function pick(e){
+  if(examIdentity.locked||(!multiActive&&!e.ctrlKey&&!e.metaKey))return
+  const el=e.target.closest('[data-tooth],[data-jump^="tooth"]')
+  if(!el)return
+  e.preventDefault()
+  e.stopPropagation()
+  if(e.repeat)return
+  if($('dentition').hidden)$('teethTab').click()
+  const t=el.dataset.tooth||el.dataset.jump.slice(5)
+  multiActive=true
+  detailOnNext=false
+  if(!multiTeeth.delete(t))multiTeeth.add(t)
+  syncMulti()
+ }
+ for(const id of ['grid','milkGrid','jawView']){
+  $(id).addEventListener('click',pick,true)
+  $(id).addEventListener('keydown',e=>{
+   if(e.key==='Enter'||e.key===' ')pick(e)
+  },true)
+ }
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||!multiActive||!$('layerMenu').hidden||!$('shade').hidden||
+     !$('overview').hidden||!$('timing').hidden||document.querySelector('dialog[open]'))return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  cancelMulti()
+ },true)
+}
+
 function gridClick(t){
  if(brush<0)return select(tooth===t?'':t)
  if(detailOnNext){
