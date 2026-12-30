@@ -8,11 +8,19 @@ function formatDay(iso){
  return Number(day)+'. '+Number(month)+'. '+year
 }
 function caseData(){
- return {mode:mode(),age:$('age').value,chart:examIdentity.value('chartNumber'),analysis:$('analysisDate').value,scan:examIdentity.value('scanDate')}
+ return {clinic:$('clinic').value.trim(),readerName:$('readerName').value.trim(),
+  mode:mode(),age:$('age').value,chart:examIdentity.value('chartNumber'),analysis:$('analysisDate').value,scan:examIdentity.value('scanDate')}
+}
+function hasCaseInput(){
+ const {clinic,readerName,age,chart,scan,analysis}=caseData()
+ return Boolean(exam.rows.length||written||confirmed.size||childMode()||clinic||readerName||age||chart||scan||analysis!==todayLocal())
+}
+function providerLines({clinic,readerName}){
+ return [clinic&&'Ambulanta: '+clinic,readerName&&'Zdravnik, ki odčitava RTG: '+readerName].filter(Boolean)
 }
 function caseLines(meta=caseData()){
  const {chart,analysis,scan}=meta
- return [caseLabel(meta),chart&&'Številka kartoteke: '+chart,'Datum analize: '+formatDay(analysis),scan&&'Datum posnetka: '+formatDay(scan)].filter(Boolean)
+ return [...providerLines(meta),caseLabel(meta),chart&&'Številka kartoteke: '+chart,'Datum analize: '+formatDay(analysis),scan&&'Datum posnetka: '+formatDay(scan)].filter(Boolean)
 }
 function dateIssue(analysis,scan){
  const today=todayLocal()
@@ -35,6 +43,7 @@ function checkDates(required=false){
  return !problem
 }
 function resetCaseData(){
+ $('clinic').value=$('readerName').value=''
  $('age').value='';$('dentitionMode').value='Stalna'
  $('chartNumber').value=''
  $('analysisDate').value=todayLocal()
@@ -105,6 +114,7 @@ function setupReportDrawer(){
  })
 }
 function examPage(analysis){
+ hideToothPreview()
  toolLayout.close()
  clearMulti()
  displayReport(false,false,false)
@@ -267,12 +277,12 @@ function initCaseData(){
    commitAll
   }
  })()
- for(const id of ['analysisDate','age']){
+ for(const id of ['analysisDate','age','clinic','readerName']){
   $(id).oninput=$(id).onchange=()=>{updateCaseData();remember(id)}
  }
  resetCaseData()
  $('newCase').onclick=()=>{
-  if((exam.rows.length||written||confirmed.size||childMode()||caseData().age||caseData().chart||caseData().scan||caseData().analysis!==todayLocal())&&!confirm('Izbrišem vse vnose in začnem nov pregled?'))return
+  if(hasCaseInput()&&!confirm('Izbrišem vse vnose in začnem nov pregled?'))return
   startCase('')
  }
 }

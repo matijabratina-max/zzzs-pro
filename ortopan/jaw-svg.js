@@ -220,7 +220,7 @@ function jawSvg(rows,milk,childModeActive,interactive=false,changed=null){
  const oval=(x,y,a,b,c,fill='none',w=2)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+b+'" stroke="'+c+'" stroke-width="'+w+'" fill="'+fill+'"/>'
  const badge=(x,y,name,c,w)=>'<rect x="'+(x-w/2)+'" y="'+(y-15)+'" width="'+w+'" height="30" rx="12" fill="#102030" stroke="'+c+'" stroke-width="1.4"/>'+txt(x,y+5,name,c,16)
  const surface=(id,art)=>interactive?'<g data-jump="'+id+'">'+art+'</g>':''
- const hit=(id,label,art)=>interactive?'<g data-jump="'+id+'" tabindex="0" role="button" aria-label="'+label+'"><title>'+label+'</title>'+art+'</g>':art
+ const hit=(id,label,art)=>interactive?'<g data-jump="'+id+'" tabindex="0" role="button" aria-label="'+label+'">'+(id.startsWith('tooth')?'':'<title>'+label+'</title>')+art+'</g>':art
  const offset=[0,19,55,94,135,178,231,290,346]
  const bend=n=>Math.round(334-52*(offset[n]/346)**2)
  let overlay='',dentition='',labels=''
@@ -287,21 +287,22 @@ function jawSvg(rows,milk,childModeActive,interactive=false,changed=null){
  // The interactive palette is independent of the print and PDF artwork.
  const palette={
   bg:['#0c1829','#101f32','#091625'],
-  bone:['#20384d','#344f64','#263f56'],
-  air:['#101a32','#1c2a45','#252f50'],
-  root:['#617c95','#92abc0','#bfd1df','#91aabe','#5b7791'],
-  enamel:['#94aec7','#d6e5f1','#f5fafc','#c9dcea']
+  bone:['#233d53','#314c60','#203b51'],
+  air:['#0d192b','#12233b','#283957'],
+  root:['#6689a4','#aec8d7','#d7e4ea','#a1bdcf','#5a7d95'],
+  enamel:['#97b3c5','#d5e5ee','#f5fafc','#e0ecf1','#a7bfd1']
  }
  function grad(k,a,b){
   const stops=interactive?palette[k]:[a,b]
-  const horizontal=interactive&&k==='root'
+  const horizontal=interactive&&(k==='root'||k==='enamel')
   return '<linearGradient id="'+uid+k+'" x2="'+(horizontal?1:0)+'" y2="'+(horizontal?0:1)+'">'+
    stops.map((c,i)=>'<stop '+(i?'offset="'+i/(stops.length-1)+'" ':'')+'stop-color="'+c+'"/>').join('')+'</linearGradient>'
  }
  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" font-family="sans-serif" font-weight="600" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round"><defs>'+
  grad('bg','#101e30','#091522')+grad('bone','#233b50','#39566b')+grad('air','#102033','#21304c')+grad('root','#3a5369','#92acbe')+grad('enamel','#8098ad','#d6e2eb')+
- '<pattern id="'+uid+'lace" width="56" height="44" patternUnits="userSpaceOnUse"><path d="M0 9L18 2L38 19L56 9M18 2L11 31L34 44L38 19L11 31L0 21M34 44L56 21" fill="none" stroke="#b3d4e4" opacity=".11"/></pattern></defs><rect width="1200" height="620" rx="22" fill="'+url('bg')+'"/>'
- const bone=d=>path(d,'#6d8ca2',2.4,url('bone'))+path(d,'none',0,url('lace'))
+ '<pattern id="'+uid+'lace" width="56" height="44" patternUnits="userSpaceOnUse"><path d="M0 12Q13 17 18 6T37 10T56 12M0 32Q14 39 19 27T38 26T56 32M10 0Q15 16 9 24T10 44M33 0Q28 12 35 18T33 44M50 0Q46 18 51 24T50 44M13 16L21 23M37 33L47 40" fill="none" stroke="#b3d4e4" opacity=".11"/></pattern></defs><rect width="1200" height="620" rx="22" fill="'+url('bg')+'"/>'
+ const bone=d=>path(d,'none',0,url('bone'))+path(d,'none',0,url('lace'))+
+  path(d.slice(0,-1),'#6d8ca2',2.4)
  const mid=by.get(septum),nose=by.get(otherRegions[1])
  const deviation=mid?.tags.includes(extraTags[0][0])?-28:mid?.tags.includes(extraTags[0][1])?28:0
  for(const side of [0,1]){
@@ -319,6 +320,10 @@ function jawSvg(rows,milk,childModeActive,interactive=false,changed=null){
   const ramus='M600 541 C455 541 288 517 179 466 C130 442 118 407 121 341 L132 172 Q134 142 122 120 Q111 99 143 96 Q178 95 172 125 Q166 174 195 179 Q216 183 239 138 Q255 120 249 158 Q235 199 237 239 Q235 316 271 341 Q396 393 600 406Z'
   const maxilla='M600 72 Q427 40 315 76 Q248 103 240 173 Q236 223 280 238 Q418 262 600 272Z'
   svg+=flip(bone(ramus)+bone(maxilla)+path('M138 159 Q149 203 186 202T229 174M143 222 Q157 249 189 256L215 309','#7593a7',3)+path('M138 354 C139 435 188 452 238 470 Q395 523 600 528','#91b2c5',5))
+  // A soft inner cortex stays below the interactive areas and finding marks.
+  const cortex='M131 356C133 427 181 451 241 472Q393 524 600 530'
+  svg+=flip(path(cortex,'#a4c6da',11,'none','opacity=".13"')+
+   path('M155 188C155 282 164 364 251 408Q333 452 421 465','#759cb5',8,'none','opacity=".12"'))
   svg+=surface('area'+jaw,flip(path(ramus,'none',0,'transparent')))
   svg+=surface('area'+(side?4:2),flip(path(maxilla,'none',0,'transparent')))
   const flat=joint?.tags.includes('Sploščitev')
@@ -330,10 +335,12 @@ function jawSvg(rows,milk,childModeActive,interactive=false,changed=null){
   if(joint?.tags.includes('Erozija'))j+=path('M132 85L143 97L151 84',finding,4,'#102030')
   if(joint?.tags.includes('Subhondralna skleroza'))j+=path('M127 102Q144 92 162 101','#f8e1ae',6)
   svg+=hit('extra'+(6+side),jointNames[side],flip(j)+badge(X(147),53,'TMS '+short,tone(joint),85))
-  const sinusD='M282 101 C299 68 390 67 448 83 Q487 95 478 150 Q472 181 427 170 Q394 156 369 166 Q312 177 286 148 Q273 131 282 101Z'
+  const sinusD='M282 105C300 78 349 67 391 73C425 78 466 77 476 103C485 121 483 152 465 165C450 177 428 171 411 166C392 161 382 166 364 170C337 177 307 166 291 150C279 137 273 120 282 105Z'
   let air=path(sinusD,tone(sinus,'#968cba'),3,sinus?.tags.includes('Popolna zasenčitev')?'#69533e':url('air'))
-  air+=path('M298 97 Q339 65 447 91 M292 139 Q317 169 366 159 T461 158','#839db3',1.8)
-  const walls={'ob dnu':'M296 142 Q317 167 370 155 T462 155',zgoraj:'M299 97 Q350 66 449 92',lateralno:'M295 101 Q278 121 297 143',medialno:'M458 98 Q480 114 468 146'}
+  air+=path('M293 105C329 76 370 77 392 80Q445 85 459 96 M289 131Q296 152 326 160','#839db3',1.65)
+  const floor='M296 145C325 171 350 166 370 161S395 155 419 162Q458 174 471 147'
+  air+=path(floor,'#9babc7',1.6)
+  const walls={'ob dnu':floor,zgoraj:'M298 101Q343 68 398 81Q440 84 455 93',lateralno:'M295 101 Q278 121 297 143',medialno:'M458 98 Q480 114 468 146'}
   for(const zone of sinus?.sinusSites?.['Zadebeljena sluznica']||[]){
    if(walls[zone])air+=path(walls[zone],finding,6)
   }
@@ -355,9 +362,9 @@ function jawSvg(rows,milk,childModeActive,interactive=false,changed=null){
   const fy=({0:417,1:437,2:462})[levels.indexOf(a.height)]||456
   const channel=a.canal==='Ni ocenljivo'?unknown:a.canal?'#66c9ef':'#8faaba'
   const fmColor=a.fm==='Ni ocenljivo'||a.site==='Ni ocenljivo'?unknown:a.fm||a.site||a.height?'#ffd180':muted
-  const channelPath='M185 252C154 321 192 392 261 425Q324 461 '+fx+' '+fy
+  const channelPath='M185 252C163 316 184 386 260 423C318 451 '+(fx-41)+' '+(fy+9)+' '+fx+' '+fy
   const unknownLine='stroke-dasharray="6 7"'
-  const line=path(channelPath,'transparent',30)+path(channelPath,'#0e2234',13)+path(channelPath,channel,6,'none',a.canal==='Jasno viden'?'':unknownLine)
+  const line=path(channelPath,'transparent',30)+path(channelPath,channel,15,'none','opacity=".45"')+path(channelPath,'#10273b',11)+path(channelPath,channel,4,'none',a.canal==='Jasno viden'?'':unknownLine)
   overlay+=hit('canal'+jaw,'Mandibularni kanal '+short,flip(line)+badge(X(158),333,'Kanal '+short,channel,94))
   overlay+=hit('fm'+jaw,'Foramen mentale '+short,flip(oval(fx,fy,12,8,fmColor,'#112432',4))+badge(X(fx),fy+28,'FM '+short,fmColor,72))
   drawSide(side,X,s,a)
@@ -374,8 +381,8 @@ function jawSvg(rows,milk,childModeActive,interactive=false,changed=null){
  for(const d of [-1,1])cavity+=path('M'+(600+65*d)+' 119q'+(-37*d)+' -19 '+(-37*d)+' 2t'+(32*d)+' 11','#6a8a9e',7)
  svg+=hit('extra1',otherRegions[1],cavity+badge(600,24,'Nosna votlina',tone(nose),148))
  const sept='M600 45'+shift
- svg+=hit('extra0','Nosni pretin',path(sept,'transparent',32)+path(sept,tone(mid),5)+badge(600,milk.length?151:167,'Pretin',tone(mid),85))
- for(const [i,y] of [[3,milk.length?186:203],[6,507]]){
+ svg+=hit('extra0','Nosni pretin',path(sept,'transparent',32)+path(sept,tone(mid),5)+badge(600,milk.length?151:148,'Pretin',tone(mid),85))
+ for(const [i,y] of [[3,milk.length?186:183],[6,507]]){
   const r=by.get(fields[i]),count=r?.lesions?.length
   labels+=hit('area'+i,fields[i],badge(600,y,(i===3?'Zgoraj':'Spodaj')+' spredaj'+(count?' · K × '+count:''),tone(r),count?205:150))
  }

@@ -1,6 +1,7 @@
 // Resolve every figure synchronously before loading fonts or decoding images.
 function pdfSnapshot(plain=false){
  const data=exportSnapshot()
+ data.providerHeader=providerLines(data.meta)
  if(plain)return {...data,figures:[]}
  const byKey=new Map(exam.rows.map(r=>[r.key,r]))
  const figures=[],used=new Set()

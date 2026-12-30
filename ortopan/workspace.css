@@ -166,13 +166,15 @@ header button:hover:not(:disabled):not(#reportToggle){background:#213348}
 #jawView path[stroke="#91b2c5"]{stroke-width:3.4;stroke:#94b1c6}
 #jawView pattern path{opacity:.065}
 #jawView [data-jump^="tooth"] path[stroke="#8299af"]{stroke:#9cb7ce;stroke-width:1.35}
-#jawView [data-jump^="tooth"] path[fill="#506b81"]{fill:#4b6580;fill-opacity:.76}
+#jawView [data-jump^="tooth"] path[fill="#506b81"]{fill:#405d74;fill-opacity:.9}
 #jawView [data-jump^="tooth"] path[stroke="#e1ebee"]{stroke:#fff;stroke-opacity:.82;stroke-width:1}
 #jawView [data-jump]{transition:filter .13s ease}
 #jawView [data-jump]:hover,#jawView [data-jump]:focus-visible{filter:drop-shadow(0 0 4px #55efd89c) brightness(1.12)}
 #jawView [data-jump].active{filter:drop-shadow(0 0 3px #55efd866)}
 #jawView [data-jump]:is(:focus-visible,.active) .target{stroke:#52dcc3;stroke-width:2;fill:#52dcc3;fill-opacity:.11}
-#jawView [data-jump]:hover .target{fill:#52dcc3;fill-opacity:.09;stroke:#52dcc390}
+#jawView [data-jump]:hover:not(.active) .target{fill:#52dcc3;fill-opacity:.08;stroke:#52dcc390}
+#jawView [data-jump^="tooth"].active .target{stroke:#62f5d6;stroke-width:2.4;fill:#1dd1ba;fill-opacity:.16}
+#jawView [data-jump^="tooth"]:focus-visible .target{stroke:#c8fff4;stroke-width:2.6}
 #jawView [data-jump].active>text[fill="#e1ebf5"]{fill:#68f2d9}
 #jawView.hide-sinus :is([data-jump=area0],[data-jump=area1]),
 #jawView.hide-nose :is([data-jump=extra0],[data-jump=extra1]),
@@ -383,3 +385,33 @@ body:has(#multiBar:not([hidden])){padding-bottom:calc(180px + env(safe-area-inse
  #analysis.pinned #toolRail.editing{max-height:55dvh}
 }
 #toolRail.editing h2 #railHeading{display:none!important}
+
+#toothPreview{position:fixed;z-index:1450;pointer-events:none;box-sizing:border-box;width:max-content;max-width:min(330px,calc(100vw - 16px));padding:13px 15px;border:1px solid #415667;border-radius:13px;background:#142332;color:#eef6ff;box-shadow:0 10px 32px #02091166;text-align:left;font:14px/1.45 system-ui,sans-serif}
+#toothPreview strong{color:#69e4cd;font-size:15px}
+#toothPreview ul{list-style:none;padding:0;margin:8px 0 10px;overflow:hidden;max-height:48dvh}
+#toothPreview li{position:relative;padding-left:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+#toothPreview li+li{margin-top:6px}
+#toothPreview li:before{content:'';position:absolute;left:0;top:.47em;width:7px;height:7px;background:var(--dot);border-radius:50%}
+#toothPreview small{display:block;color:#b1c6d6;padding-top:8px;border-top:1px solid #344858;font-size:12px}
+@media print{#toothPreview{display:none!important}}
+
+#toolRail .toolKey{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px}
+.toolKey label{display:flex;align-items:center;justify-content:space-between;flex:1;gap:4px;color:var(--m);font-size:12px}
+#toolRail .toolKey input{box-sizing:border-box;width:40px;height:34px;padding:0;margin:0;text-align:center;border:1px solid #405265;border-radius:7px;background:#0d1822;color:var(--a);font:bold 16px system-ui}
+#toolRail .toolKey input:focus{outline:2px solid var(--a)}
+#toolRail .toolKey button{justify-content:center;width:34px;height:34px;min-height:0;padding:0;font-size:19px}
+.toolKey small{flex-basis:100%;font-size:12px;color:#ffcb86}
+.toolKey small:empty{display:none}
+#toolRail button[data-shortcut]::after{content:attr(data-shortcut);margin-left:auto;flex:none;border:1px solid currentColor;border-radius:5px;padding:2px 4px;min-width:12px;text-align:center;opacity:.85;font:600 11px/1.2 system-ui}
+@media(min-width:941px){#toolRail.folded:not(.structure) #brushes button[data-shortcut]::after{display:none}}
+@media(pointer:coarse){#toolRail .toolKey :is(input,button){height:44px;width:44px}}
+
+/* Endodontic filling assessment in the sidebar and the detailed editor. */
+.canalSection{grid-column:1/-1;min-width:0;padding:12px;border:1px solid #354d62;border-radius:11px;background:#142332;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px}
+.canalSection>strong,.canalSection>summary,.canalSection>small{grid-column:1/-1;color:var(--a);font-size:14px}
+.canalSection>label,.canalSection select{min-width:0;width:100%}
+details.canalSection{display:block}
+details.canalSection>summary{cursor:pointer;color:#ffcb86}
+details.canalSection[open]>:not(summary){display:block;margin-top:8px}
+.canalSection>small{color:var(--m)}
+@media(max-width:620px){.canalSection{grid-template-columns:minmax(0,1fr)}}

@@ -27,13 +27,13 @@ async function pdfImage(svg){
  canvas.width=canvas.height=1
  return {data,ratio:height/width}
 }
-async function buildReport({entries,figures,meta,prose,title='OSNUTEK · RTG izvid'}){
+async function buildReport({entries,figures,meta,prose,providerHeader=[],title='OSNUTEK · RTG izvid'}){
  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true,putOnlyUsedFonts:true})
  doc.addFileToVFS('Report.ttf',reportFont)
  doc.addFont('Report.ttf','Report','normal')
  doc.setFont('Report')
  doc.setProperties({title:'OrtoPan – RTG izvid'})
- let y=0
+ let y=0,bodyStart=0
  function write(txt,x,dy,size,color='#172b41',align='left'){
   doc.setTextColor(color);doc.setFontSize(size);doc.text(txt,x,dy,{align})
  }
@@ -42,12 +42,16 @@ async function buildReport({entries,figures,meta,prose,title='OSNUTEK · RTG izv
   write('OrtoPan',16,18,19,'#08645e')
   write(title,194,18,10,'#486172','right')
   doc.setDrawColor('#9cbdbd');doc.line(16,23,194,23);y=30
+  for(const field of providerHeader){
+   for(const line of lines(field,10)){write(line,16,y,10);y+=6}
+  }
   if(meta.chart){
    for(const line of lines('Številka kartoteke: '+meta.chart,10)){write(line,16,y,10);y+=6}
   }
   write('Datum analize: '+formatDay(meta.analysis),16,y,10,'#486172')
   if(meta.scan)write('Datum posnetka: '+formatDay(meta.scan),194,y,10,'#486172','right')
   y+=6;write(caseLabel(meta),16,y,10,'#486172');y+=10
+  bodyStart=y
  }
  const ensure=h=>{if(y+h>277)page()}
  function lines(txt,size){doc.setFontSize(size);return doc.splitTextToSize(txt,175)}
@@ -59,7 +63,9 @@ async function buildReport({entries,figures,meta,prose,title='OSNUTEK · RTG izv
    ensure(24);write(entry.trim(),16,y,13,'#08645e');y+=8;continue
   }
   const text=lines(entry.normalize('NFC').replace(/\r\n?/g,'\n'),10.5)
-  ensure(Math.min(220,text.length*5.4+3))
+  // A paragraph taller than a fresh page must flow, even with a long provider header.
+  const blockHeight=text.length*5.4+3
+  if(blockHeight<=277-bodyStart)ensure(blockHeight)
   for(const line of text){ensure(5.4);write(line,16,y,10.5);y+=5.4}
   y+=2.5
  }

@@ -79,31 +79,65 @@ function crestDrawing(t,v={}){
 }
 
 
+// Projected silhouettes use the existing 44 × 78 coordinate system.
+// Root contours are schematic. Only canalDrawing represents recorded canals.
+function panoramicContours(t){
+ const n=+t[1],upper=upperArch(t)
+ const split=upper&&n===4
+ if(molar(t))return {
+  root:upper?
+   'M7 49C8 36 4 22 8 12Q11 5 13 14C16 26 15 35 22 35C29 34 29 18 34 11Q38 6 38 14C36 27 38 39 36 49':
+   'M7 49C9 35 3 21 7 11Q10 6 12 13C15 24 16 34 22 34C29 34 30 18 34 12Q37 7 39 13C38 28 35 36 37 49',
+  crown:'M7 47Q19 50 36 47C41 51 42 65 37 69Q33 73 27 70Q22 73 17 70Q10 73 6 68C2 63 3 52 7 47Z',
+  rim:'M7 56Q6 72 16 66Q22 70 28 66Q37 71 37 55',
+  pulp:'M10 15Q12 38 15 47Q12 57 16 54Q22 52 28 54Q32 57 29 47Q33 35 35 15C30 30 30 43 22 42C14 43 16 33 10 15Z'
+ }
+ if(n>=4)return {
+  root:split?'M10 49Q9 30 15 12Q18 6 19 14L22 32Q24 21 28 12Q31 6 32 17L33 49':'M10 49C12 35 13 23 19 12Q22 6 25 12C30 25 32 37 34 49',
+  crown:'M10 47Q21 50 33 47C39 52 40 65 33 69Q28 72 22 69Q16 73 10 68C5 62 6 53 10 47Z',
+  rim:'M10 55Q10 71 21 65Q34 71 34 55',
+  pulp:split?'M17 15L19 45L16 57Q22 51 28 57L25 45L29 15Q24 34 22 39Z':'M22 14Q21 39 18 55Q22 52 26 55Q23 37 22 14Z'
+ }
+ return {
+  root:'M12 49C14 32 15 20 20 10Q23 5 25 13C28 25 31 38 32 49',
+  crown:n===3?'M12 47Q22 50 32 47C36 51 38 62 33 67L23 73Q21 74 11 67C7 62 8 53 12 47Z':
+   'M12 47Q22 50 32 47C35 53 36 63 35 69Q34 72 10 70C8 66 9 54 12 47Z',
+  rim:n===3?'M12 56Q11 65 22 69Q33 65 32 56':'M12 55L12 67Q22 69 32 67L32 55',
+  pulp:'M22 13Q21 43 18 57Q22 54 26 57Q23 43 22 13Z'
+ }
+}
+
 function symbol(t,ids,d,anatomic=false){
  const has=i=>ids.includes(i),type=+t[1],multi=molar(t)
- const shape=multi?'M8 48C5 33 4 9 9 9S15 36 22 36S29 9 35 9S39 36 36 48':
+ const contour=anatomic?panoramicContours(t):null
+ const shape=contour?contour.root:multi?'M8 48C5 33 4 9 9 9S15 36 22 36S29 9 35 9S39 36 36 48':
  type>=4?'M11 48Q9 33 16 13Q18 7 20 19L22 30L26 13Q29 5 31 25L33 48':
  'M12 48Q12 29 20 10Q22 6 24 11Q31 34 32 48'
- const crown=multi?'M8 47C3 52 3 68 9 70Q14 72 22 69Q30 72 35 70C41 68 41 52 36 47Z':
+ const crown=contour?contour.crown:multi?'M8 47C3 52 3 68 9 70Q14 72 22 69Q30 72 35 70C41 68 41 52 36 47Z':
  type===3?'M12 47Q6 58 11 67L22 73L33 67Q38 58 32 47Z':
  'M12 47Q7 56 10 69Q22 72 34 69Q37 56 32 47Z'
- const draw=(d,color,width=2,fill='none')=>'<path d="'+d+'" stroke="'+color+'" stroke-width="'+width+'" fill="'+fill+'"/>'
+ const draw=(d,color,width=2,fill='none',opacity=1)=>'<path d="'+d+'" stroke="'+color+'" stroke-width="'+width+'" fill="'+fill+'"'+(opacity===1?'':' opacity="'+opacity+'"')+'/>'
  const line=(i,d,w=3,fill)=>draw(d,colors[i],w,fill)
  const circle=(i,x,y,r,fill='none')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" stroke="'+colors[i]+'" stroke-width="3" fill="'+fill+'"/>'
  const edge=has(0)?colors[0]:ids.length?'#cfdeec':'#8299af'
  let art=''
  if(!has(1)&&!has(6)){
- if(has(7))art+=line(7,'M13 44L17 13H27L31 44ZM12 45H32M15 37L30 33M15 30L29 26M16 23L28 19',2.6,'#244860')
+ if(has(7)&&anatomic)art+=line(7,'M13 45L17 14Q22 9 27 14L31 45ZM11 46H33M13 40L31 36M14 34L30 30M15 28L29 24M16 22L28 18',2.4,'#244860')
+ else if(has(7))art+=line(7,'M13 44L17 13H27L31 44ZM12 45H32M15 37L30 33M15 30L29 26M16 23L28 19',2.6,'#244860')
  else art+=draw(shape+'Z',has(13)?colors[13]:edge,2,has(13)?'#754b39':'#304357')
  if(!has(13))art+=draw(crown,edge,2,has(0)?'#205451':'#41576b')
  if(anatomic&&![7,13,5].some(has)){
-  const enamel=multi?'M8 53 Q5 68 13 66 L16 61 Q20 66 25 62 L29 66 Q37 68 36 52':'M13 52 Q13 62 17 64 L22 67 L27 64 Q31 61 31 52'
-  art+=draw(enamel,'#e1ebee',1.25)
-  if(!has(8))art+=draw(multi?'M10 15Q12 36 17 45H27Q32 37 34 15Q34 42 30 55L25 52L22 56L17 52L14 56Z':type>=4?'M16 19L22 45L28 19L26 48L27 57L22 54L17 57L18 46Z':'M21 15Q23 40 27 54L22 60L17 54Z','none',0,'#506b81')
+  if(!has(8))art+=draw(contour.pulp,'none',0,'#506b81',.36)
+  art+=draw(contour.rim,'#e1ebee',1.25)
+  const sheen=multi?'M8 52Q6 58 8 63':type>=4?'M11 52Q9 57 11 62':'M14 52L13 62'
+  art+=draw(sheen,'#ffffff',2.2,'none',.44)
  }
  if(has(8))art+=canalDrawing(t,d?.[8])
  }
- if(has(5))art+=line(5,'M6 48H38V71H6Z',3.5,'#805d28')
+ if(has(5)){
+  art+=line(5,anatomic?crown:'M6 48H38V71H6Z',3.5,'#805d28')
+  if(anatomic)art+=draw(contour.rim,'#ffdb93',1.4,'none',.74)
+ }
  if(has(6))art+=line(6,'M2 57H42M2 64H42',3)+line(6,crown,3,'#765725')+line(6,'M15 53L29 65M29 53L15 65',3)
  if(has(4)&&!d?.[4]?.sides)art+=line(4,'M14 68V59H25V68Z',2,colors[4])
  if(has(3)&&!d?.[3]?.sides)art+=circle(3,31,56,4.7,colors[3])

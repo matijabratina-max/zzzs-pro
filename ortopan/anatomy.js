@@ -14,7 +14,7 @@ function fullJaw(interactive=false,changed=null){
  if(!changed)return result
  for(const {t,paired,art} of result){
   if(paired)updatePair(t,art)
-  else jawNodes.get('tooth'+t).innerHTML='<title>Zob '+t+'</title>'+art
+  else jawNodes.get('tooth'+t).innerHTML=art
  }
 }
 function overviewFigure(){

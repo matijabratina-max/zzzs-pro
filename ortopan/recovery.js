@@ -23,6 +23,9 @@ function readRecovery(raw){
  }
  check(object(data)&&[undefined,1].includes(data.version)&&object(data.meta)&&Array.isArray(data.rows))
  const m=data.meta
+ for(const value of [m.clinic,m.readerName]){
+  check(value===undefined||(string(value)&&value.length<=100&&!/[\r\n]/.test(value)))
+ }
  check(['Stalna','Mešana','Mlečna'].includes(m.mode)&&[m.age,m.chart,m.analysis,m.scan].every(string))
  check(m.chart.length<=48&&(!m.age||Number.isFinite(Number(m.age))))
  for(const date of [m.analysis,m.scan]){

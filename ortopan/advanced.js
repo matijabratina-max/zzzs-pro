@@ -167,9 +167,7 @@ function editFinding(id,field,commit){
   }else{
    const input=add(row,'select')
    input.id='pick-'+f.key;label.htmlFor=input.id
-   input.add(new Option('—',''))
-   for(const k of f.items)input.add(new Option(k,k))
-   input.value=v[f.key]||''
+   fillDetailSelect(input,id,f,v[f.key])
    input.onchange=()=>set(f,input.value)
   }
   controls.set(f.key,row)
@@ -180,16 +178,30 @@ function editFinding(id,field,commit){
   for(const [name,row] of controls)if(!allowed.has(name)){
    row.remove();controls.delete(name)
   }
-  let cursor=form.firstElementChild
+  const order=[]
+  let section
   for(const f of fields){
    const row=controls.get(f.key)||createControl(f)
-   if(row!==cursor)form.insertBefore(row,cursor)
-   cursor=row.nextElementSibling
+   const channel=canalField(id,f)
+   if(channel){
+    row.firstChild.textContent=lengthLabel(channel,v[f.key])
+    row.lastChild.setAttribute('aria-label',channel.name+' · '+row.firstChild.textContent)
+    if(f.key.startsWith('len')){
+     const old=row.closest('.canalSection')
+     const summary=channel.code==='Skupaj'&&!!v.channels?.length
+     section=old&&old.matches('details')===summary?old:canalSection(channel.code,channel.name,v)
+     if(summary)section.firstChild.textContent=sharedCaption(v)
+     order.push(section)
+    }
+    if(row.parentElement!==section)section.append(row)
+   }else order.push(row)
    if(key!==f.key)continue
    if(f.multi){
     for(const chip of row.lastChild.children)pressed(chip,active(f).includes(chip.textContent))
    }else if(row.lastChild.value!==(v[key]||''))row.lastChild.value=v[key]||''
   }
+  for(const child of [...form.children])if(!order.includes(child))child.remove()
+  order.forEach((node,i)=>{if(form.children[i]!==node)form.insertBefore(node,form.children[i]||null)})
   if(!key||key.startsWith('len')||['channels','roots','place','location','angle','type','diam','mes','dist','defect'].includes(key))paint()
   const hidden=Object.keys(v).some(k=>!allowed.has(k))
   alert.textContent=hidden?'Ob potrditvi se odstranijo podatki, ki po spremembi izbire niso več na voljo.':''

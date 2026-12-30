@@ -1,4 +1,5 @@
 const $=id=>document.getElementById(id)
+const hideToothPreview=setupToothPreview()
 const toolLayout=createToolLayout()
 $('legend').innerHTML=legend(names.map((_,i)=>i))
 for(const t of teeth)$('grid').append(createToothButton(t))

@@ -47,13 +47,72 @@ function detailFields(t,id,values){
  default:return []
  }
 }
+// Display each canal once, keeping the original field keys and stored values.
+function canalField(id,f){
+ if(id!==8||!/^(len|hom)/.test(f.key))return null
+ const code=f.key.slice(3)
+ const name=code==='Skupaj'?'Skupna ocena':canalName(code)
+ return {code,name:name[0].toUpperCase()+name.slice(1),label:f.key.startsWith('len')?'Dolžina':'Homogenost'}
+}
+function fillDetailSelect(input,id,f,value){
+ input.add(new Option('—',''))
+ const channel=canalField(id,f)
+ if(channel)input.setAttribute('aria-label',channel.name+' · '+lengthLabel(channel,value))
+ if(channel&&f.key.startsWith('len')&&channel.code!=='Skupaj'){
+  const group=label=>{
+   const el=document.createElement('optgroup')
+   el.label=label;input.append(el);return el
+  }
+  const estimate=group('Opisna ocena'),distance=group('Razdalja pred apeksom')
+  for(const k of f.items){
+   const mm=distanceBeforeApex(k)
+   if(mm===null)estimate.append(new Option(k,k))
+   else distance.append(new Option(k.split(' pred ')[0],k))
+  }
+ }else for(const k of f.items)input.add(new Option(k,k))
+ input.value=value||''
+}
+function lengthLabel(field,value){
+ return distanceBeforeApex(value)!==null?'Razdalja pred apeksom':field.label
+}
+function sharedCaption(v){
+ return 'Skupna ocena · '+[v.lenSkupaj,v.homSkupaj].filter(Boolean).join(' · ')
+}
+function canalSection(code,name,v){
+ const summary=code==='Skupaj'&&v.channels?.length
+ const section=document.createElement(summary?'details':'div')
+ section.className='canalSection'
+ section.dataset.canalGroup=code
+ const head=document.createElement(summary?'summary':'strong')
+ head.textContent=name
+ section.append(head)
+ if(summary){
+  head.textContent=sharedCaption(v)
+  const note=document.createElement('small')
+  note.textContent='Skupna ocena ostane v izvidu. Če želiš le ocene po kanalih, počisti obe polji z izbiro »—«.'
+  section.append(note)
+ }
+ return section
+}
 function detailText(r,tag){
  const id=choices.indexOf(tag),v=r.details?.[id]
  if(!v)return tag
+ if(id===8){
+  const parts=[]
+  for(const code of ['Skupaj',...(v.channels||[])]){
+   const len=v['len'+code],hom=v['hom'+code]
+   if(code==='Skupaj'&&!len&&!hom)continue
+   const label=code==='Skupaj'?'Skupna ocena':canalName(code)
+   const values=[len&&'dolžina – '+len,hom&&'homogenost – '+hom].filter(Boolean)
+   parts.push([label,values.join(', ')].filter(Boolean).join(' '))
+  }
+  if(v.extra?.length)parts.push('Dodatno – '+v.extra.join(', '))
+  return parts.length?tag+' ('+parts.join(' · ')+')':tag
+ }
  const fields=detailFields(r.t,id,v)
  const parts=fields.filter(f=>v[f.key]?.length).map(f=>{
   const value=v[f.key]
-  const text=f.key==='channels'?value.map(c=>canalName(c)).join(', '):Array.isArray(value)?value.join(f.key==='sides'?'':', '):value
+  const text=Array.isArray(value)?value.join(f.key==='sides'?'':', '):value
   return f.key==='sides'?text:f.title.replace(' · ocena',' (ocena)').replace(' · ',' ')+' – '+text
  })
  if(id===4)for(const edge of v.edges||[])parts.push(edge.margin+(edge.place?.length?' – '+edge.place.join(''):''))
@@ -115,11 +174,17 @@ function renderDetails(){
     box.append(summary)
    }
   }
+  let canalBox
   for(const f of items){
    if(id===4&&v.edges?.length&&f.key!=='sides')continue
+   const channel=canalField(id,f)
+   if(channel&&channel.code!==canalBox?.dataset.canalGroup){
+    canalBox=canalSection(channel.code,channel.name,v)
+    box.append(canalBox)
+   }
    const el=document.createElement(f.multi?'div':'label')
    el.dataset.field=f.key;el.dataset.finding=id
-   const label=document.createElement('span');label.textContent=f.title;el.append(label)
+   const label=document.createElement('span');label.textContent=channel?lengthLabel(channel,v[f.key]):f.title;el.append(label)
    if(f.multi){
     el.className='multi'
     const row=document.createElement('div');row.className='row'
@@ -144,18 +209,17 @@ function renderDetails(){
      const preview=document.createElement('div'),desc=document.createElement('small')
      preview.className='canalPreview'
      preview.innerHTML=symbol(tooth,[8],r.details)
-     desc.textContent='Število označenih kanalov: '+v.channels.length+' · '+v.channels.map(c=>canalName(c)).join(', ')+'. Črte prikazujejo kanale shematsko, brez ocene dolžine polnitve. Črtkano označuje vnos »Brez vidne polnitve«.'
+     desc.textContent='Število označenih kanalov: '+v.channels.length+'. Črte prikazujejo kanale shematsko, brez ocene dolžine polnitve. Črtkano označuje vnos »Brez vidne polnitve«.'
      preview.append(desc);el.append(preview)
     }
    }else{
     const s=document.createElement('select')
-    s.add(new Option('—',''))
-    for(const name of f.items)s.add(new Option(name,name))
-    s.value=v[f.key]||''
+    fillDetailSelect(s,id,f,v[f.key])
     s.onchange=()=>changeDetail(id,f,s.value)
     el.append(s)
    }
-   box.append(el)
+   const parent=channel?canalBox:box
+   parent.append(el)
   }
   if(id===10){
    const preview=document.createElement('div'),desc=document.createElement('small')

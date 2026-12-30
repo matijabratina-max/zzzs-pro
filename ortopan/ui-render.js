@@ -12,8 +12,8 @@ function paintTooth(b,t,r,relation=related(t)?.landmarks?.[t[1]]){
  if(b.dataset.marks===key&&b.dataset.detail===extra)return
  b.dataset.detail=extra
  b.dataset.marks=key
- b.title='Zob '+t+' · '+(ids.map(i=>r&&i<choices.length?detailText(r,names[i]):names[i]).join(', ')||(r?.dev?'Razvoj':'Brez vnosa'))+(r?.dev?' · '+devText(r):'')
- b.setAttribute('aria-label',b.title)
+ const label='Zob '+t+' · '+(ids.map(i=>r&&i<choices.length?detailText(r,names[i]):names[i]).join(', ')||(r?.dev?'Razvoj':'Brez vnosa'))+(r?.dev?' · '+devText(r):'')
+ b.setAttribute('aria-label',label)
  b.innerHTML='<span class="marks">'+ids.map(i=>'<i data-code="'+codes[i]+(i===8&&r?.details?.[8]?.channels?.length?r.details[8].channels.length:'')+'" style="color:'+colors[i]+'"></i>').join('')+'</span>'+growthSymbol(t,ids,r)+'<span>'+t+'</span>'
 }
 

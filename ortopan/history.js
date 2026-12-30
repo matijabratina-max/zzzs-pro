@@ -45,6 +45,8 @@ function restore(value){
  try{
   exam.restore(data)
   $('dentitionMode').value=data.meta.mode||'Stalna';$('age').value=data.meta.age||'';syncDentition()
+  $('clinic').value=data.meta.clinic||''
+  $('readerName').value=data.meta.readerName||''
   $('chartNumber').value=data.meta.chart
   $('analysisDate').value=data.meta.analysis
   $('scanDate').value=data.meta.scan
@@ -75,7 +77,7 @@ function initHistory(){
   else clearRecovery()
  }
  window.addEventListener('beforeunload',event=>{
-  if(!$('recover').checked&&(exam.rows.length||written||confirmed.size||childMode()||caseData().age||caseData().chart||caseData().scan||caseData().analysis!==todayLocal())){
+  if(!$('recover').checked&&hasCaseInput()){
    event.preventDefault();event.returnValue=true
   }
  })
