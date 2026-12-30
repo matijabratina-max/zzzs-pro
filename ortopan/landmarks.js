@@ -44,13 +44,7 @@ function buttonField(title,control){
  group.append(control)
  return group
 }
-const jawSide=i=>i===5?4:i===7?3:0
-const levels=['Nad nivojem apeksa','V nivoju apeksa','Pod nivojem apeksa','Ni ocenljivo']
-const course=['Projekcijsko prekrivanje s korenino','V projekciji apeksa','Pod apeksom','Ob spodnjem robu mandibule','Ni ocenljivo']
-const visibility=['Jasno viden','Delno viden','Ni ocenljivo']
-function zones(q){
- return [q+'3',q+'3–'+q+'4',q+'4',q+'4–'+q+'5',q+'5',q+'5–'+q+'6',q+'6','Druga lega (opiši spodaj)','Ni ocenljivo']
-}
+
 function structures(r){
  const a=r.landmarks||{},q=jawSide(fields.indexOf(r.key)),out=[]
  if(!q){
@@ -122,23 +116,7 @@ function landmarks(){
  figure.innerHTML=jawDrawing(q,a)+'<small>'+schemeNote+'</small>'
  panel.append(figure)
 }
-function printLandmarks(box){
- for(const r of rows){
- if(!structures(r).length)continue
- const el=document.createElement('div')
- el.className='projection'
- const i=fields.indexOf(r.key)
- el.innerHTML='<b>'+r.key+'</b>'+(i<2?sinusDrawing(i+1,r.landmarks):jawDrawing(jawSide(i),r.landmarks))+'<small>'+(i<2?sinusNote:schemeNote)+'</small>'
- box.append(el)
- }
-}
-
-const sinusRelation=['Projekcijsko prekrivanje s korenino','Apeks v projekciji dna sinusa','Brez projekcijskega prekrivanja','Ni ocenljivo']
-const sideIndex=[-1,0,1,7,5]
-function related(t){
- if(!t||isMilk(t)||+t[1]<4)return
- return rows.find(r=>r.key===fields[sideIndex[t[0]]])
-}
+function related(t){return relatedRow(exam.rows,t)}
 function relationText(a,n){
  return a[n]+(a['root'+n]?.length?' ('+a['root'+n].join(', ')+')':'')
 }
@@ -148,17 +126,15 @@ function saveRelation(t,value,roots){
  if(value)a[n]=value;else delete a[n]
  if(value===course[0]&&roots?.length)a['root'+n]=roots
  else delete a['root'+n]
- if(r){
- r.landmarks=a
- if(!r.n.trim()&&!r.tags.length&&!r.lesions?.length&&!Object.keys(a).length)rows.splice(rows.indexOf(r),1)
- }else if(value)rows.push({key:k,t:'',n:'',tags:[],landmarks:a})
+ if(examIdentity.locked)return
+ exam.save(k,'',{landmarks:a})
  render()
 }
 function noRoot(t){
- const r=rows.find(r=>r.t===t)
- return r?.dev?.bud==='Ni viden'||r?.tags.some(v=>['Manjka','Člen mostička','Implantat'].includes(v))
+ const r=exam.rows.find(r=>r.t===t)
+ return blocksRootRelation(r)
 }
-function relationRoots(upper,n){return upper&&n>=6?['Meziobukalna','Distobukalna','Palatinalna']:upper?['Bukalna','Palatinalna']:['Mezialna','Distalna']}
+
 function overlapEditor(){
  const el=$('relation'),t=tooth
  const hidden=!t||isMilk(t)||+t[1]<4

@@ -1,56 +1,4 @@
-// Display names and locatives share the same internal channel identifiers.
-const canalNames={
- MB1:['prvi meziobukalni','prvem meziobukalnem'],
- MB2:['drugi meziobukalni','drugem meziobukalnem'],
- MB:['meziobukalni','meziobukalnem'],ML:['meziolingvalni','meziolingvalnem'],
- DB:['distobukalni','distobukalnem'],DL:['distolingvalni','distolingvalnem'],
- P:['palatinalni','palatinalnem'],D:['distalni','distalnem'],
- B:['bukalni','bukalnem'],L:['lingvalni','lingvalnem'],
- 'En kanal':['en','enem'],Drugi:['drug','drugem']
-}
-function canalName(code,locative=false){
- const name=canalNames[code]
- return name?name[+locative]+(locative?' kanalu':' kanal'):code
-}
-function canalDrawing(t,v={}){
- const selected=v.channels||[],molar=+t[1]>=(isMilk(t)?4:6),anterior=+t[1]<4
- if(!selected.length)return '<rect x="14" y="37" width="16" height="9" rx="3" fill="'+colors[8]+'"/>'
- // The paths show selected canals in projection. They do not measure filling length.
- const mesialRight=patientRight(t)
- const lanes=selected.map(c=>{
-  if(anterior)return 0
-  if(!molar)return c==='B'?-1:c==='P'||c==='L'?1:0
-  if(c.startsWith('M'))return mesialRight?1:-1
-  if(c.startsWith('D'))return mesialRight?-1:1
-  return upperArch(t)?0:(mesialRight?-1:1)
- })
- let svg=''
- if(molar&&+t<30)svg+='<path d="M16 43 Q18 12 22 12 Q26 12 28 43" fill="#304357" stroke="#8299af" stroke-width="1.3"/>'
- selected.forEach((c,i)=>{
-  const lane=lanes[i],num=lanes.filter(l=>l===lane).length
-  const offset=lanes.slice(0,i).filter(l=>l===lane).length-(num-1)/2
-  const start=22+lane*(molar?11:6)+offset*(anterior?3.3:3.4)
-  const tip=22+lane*(molar?9:5)+offset*(anterior?3.5:3.6)
-  const finish=22+lane*(molar?8:5)+offset*3.6
-  const y=anterior?26:molar?16:lane?20:32
-  const dash=(v['len'+c]||v.lenSkupaj)==='Brez vidne polnitve'?' stroke-dasharray="3 3"':''
-  svg+='<path data-canal="'+c+'" d="M'+start+' '+y+' Q'+tip+' 34 '+finish+' 48" stroke="'+colors[8]+'" stroke-width="'+(num>2?1.7:anterior?2:2.4)+'" stroke-linecap="round" fill="none"'+dash+'/>'
- })
- return svg
-}
 // Fields are stored with the finding that owns them. Empty fields never enter the report.
-const mm=Array.from({length:20},(_,i)=>((i+1)/2).toLocaleString('sl-SI')+' mm')
-// Keep qualitative ranges separate from distances explicitly entered by the reader.
-const canalDistances=mm.map(value=>value+' pred apeksom')
-function distanceBeforeApex(value){
- const i=canalDistances.indexOf(value)
- return i<0?null:(i+1)/2
-}
-function compatibleLengths(overall,individual){
- if(!overall||!individual||overall===individual)return true
- const distance=distanceBeforeApex(individual)
- return distance!==null&&overall===(distance<=2?'Do 2 mm pred apeksom':'Več kot 2 mm pred apeksom')
-}
 const percent=Array.from({length:21},(_,i)=>(i*5)+' %')
 function detailFields(t,id,values){
  const top=upperArch(t),n=isMilk(t)&&+t[1]>=4?6:+t[1],front=n<=3
@@ -112,7 +60,8 @@ function detailText(r,tag){
  return parts.length?tag+' ('+parts.join(', ')+')':tag
 }
 function changeDetail(id,f,value){
- const r=record(),all=r.details??={},v=all[id]??={}
+ if(examIdentity.locked)return
+ const r=record(),v={...r.details?.[id]}
  if(f.multi){
   const current=v[f.key]||[]
   if(f.key==='channels'&&!current.includes(value)&&value!=='Drugi'&&
@@ -130,7 +79,7 @@ function changeDetail(id,f,value){
  else delete v[f.key]
  const available=detailFields(r.t,id,v).map(item=>item.key)
  for(const k in v)if(!(id===4&&k==='edges')&&!available.includes(k))delete v[k]
- if(!Object.keys(v).length)delete all[id]
+ exam.save(r.key,r.t,{finding:[id,v]})
  render()
 }
 function renderDetails(){
@@ -223,94 +172,21 @@ function renderDetails(){
   area.append(box)
  }
 }
-function surfaceDrawing(t,ids,d){
- const left=patientRight(t)
- const x=left?31:13
- const pos={M:[x,59],D:[44-x,59],V:[22,51],L:[22,67],P:[22,67],O:[22,59],I:[22,59]}
- let art=''
- for(const i of [4,3]){
-  if(!ids.includes(i))continue
-  const sides=d?.[i]?.sides
-  if(!sides?.length)continue
-  for(const side of sides){
-   const [cx,cy]=pos[side]
-   art+=i===4?'<rect x="'+(cx-5)+'" y="'+(cy-4)+'" width="10" height="8" rx="1.5" fill="#64bbff" stroke="#17385d"/>':'<circle cx="'+cx+'" cy="'+cy+'" r="3.7" fill="'+(d?.[3]?.type==='Sekundarni'?'#ff9b49':'#ff667d')+'" stroke="#6b192e"/>'
-  }
- }
- if(ids.includes(4)&&d?.[4]){
-  const margins=[d[4],...(d[4].edges||[])]
-  for(const s of new Set(margins.flatMap(edge=>edge.place||[]))){
-   if(!pos[s])continue
-   const [cx,cy]=pos[s]
-   art+='<path d="M'+(cx-4)+' '+(cy+5)+'h8" stroke="#f6c471" stroke-width="2.4" stroke-linecap="round"/>'
-  }
- }
- return art
-}
-
-// Separate findings within one jaw region. Unselected features stay unspecified.
-function lesionFields(i){
- const upper=i<5
- return [
-  ['density','Radiološki videz',[...boneTags.slice(2,5),'Kostna sprememba neopredeljenega videza']],
-  ['site','Natančnejša lega ali regija FDI'],
-  ['chambers','Zgradba',['Unilokularna','Multilokularna','Ni ocenljivo']],
-  ['border','Omejenost',['Jasno omejena','Nejasno omejena','Ni ocenljivo']],
-  ['rim','Rob',['Kortificiran','Delno kortificiran','Nekortificiran','Ni ocenljivo']],
-  ['shape','Oblika',['Okrogla','Ovalna','Nepravilna','Lobulirana','Ni ocenljivo']],
-  ['width','Ocenjena širina (mm)'],['height','Ocenjena višina (mm)'],
-  ['teeth','Odnos do sosednjih zob',['Brez vidnega stika','V projekciji apeksov','Med koreninami','Ob kroni zoba','Projekcijsko prekrivanje','Ni ocenljivo']],
-  ['shift','Dislokacija zob',['Vidna','Ni vidna','Ni ocenljivo']],
-  ['rootShift','Dislokacija korenin',['Vidna','Ni vidna','Ni ocenljivo']],
-  ['resorption','Resorpcija korenin',['Vidna','Ni vidna','Ni ocenljivo']],
-  ['relation',upper?'Odnos do dna maksilarnega sinusa':'Odnos do mandibularnega kanala',
-    ['Brez projekcijskega prekrivanja','Projekcijsko prekrivanje','V neposredni bližini','Odmik','Prekinitev konture','Ni ocenljivo']],
-  ['note','Dodatni opis spremembe']
- ]
-}
-function validMeasure(v){
- return !v||(/^\d+(?:[.,]\d+)?$/.test(v)&&Number(v.replace(',','.'))>0)
-}
-function lesionText(v,index,i){
- const parts=[],attrs=[]
- const location=v.site?.trim()
- const place=(i<5?'V zgornji':'V spodnji')+' čeljusti '+['desno','spredaj','levo'][(i-2)%3]
- const size=x=>x.replace('.',',')
- const w=v.width,h=v.height
- if(validMeasure(w)&&validMeasure(h)){
-  if(w&&h)attrs.push('ocenjene velikosti '+size(w)+' × '+size(h)+' mm')
-  else if(w||h)attrs.push('ocenjene '+(w?'širine ':'višine ')+size(w||h)+' mm')
- }else attrs.push('[preveri mere]')
- parts.push(place+(location?' ('+location+')':'')+' je vidna '+v.density.toLowerCase()+(attrs.length?' '+attrs.join(' '):''))
- const features=['shape','chambers','border'].map(k=>v[k]).filter(x=>x&&x!=='Ni ocenljivo').map(x=>x.toLowerCase())
- if(features.length)parts.push('Sprememba je '+(features.length===1?features[0]:features.slice(0,-1).join(', ')+' in '+features.at(-1)))
- for(const [k,label] of lesionFields(i)){
-  if(!v[k]||['site','note','density','width','height'].includes(k))continue
-  if(['shape','chambers','border'].includes(k)&&v[k]!=='Ni ocenljivo')continue
-  parts.push(label+' – '+v[k].toLowerCase())
- }
- if(v.note?.trim())parts.push(v.note.trim())
- return (index===null?'':'Sprememba '+(index+1)+'. ')+parts.map(s=>s+(/[.!?…]$/.test(s)?'':'.')).join(' ')
-}
-function boneLines(r){
- return (r.lesions||[]).map((v,n)=>lesionText(v,r.lesions.length>1?n:null,fields.indexOf(r.key)))
-}
 function addBoneFinding(density,scroll=true){
  if(part()<2||examIdentity.locked)return false
  if(record()?.tags.some(x=>exclusive.has(x))&&!confirm('Odstranim dosedanjo oceno področja in dodam spremembo?'))return false
- const target=record()||{key:key(),t:'',n:'',tags:[],landmarks:{}}
- if(!record())rows.push(target)
- target.tags=target.tags.filter(x=>!exclusive.has(x)&&x!==density)
- target.lesions=[...(target.lesions||[]),{density}]
+ exam.addLesion(key(),density)
  render()
  if(scroll)$('bones').querySelector('fieldset:last-child')?.scrollIntoView?.({block:'nearest'})
  return true
 }
+// Free-text descriptions must not be duplicated in data-* attributes.
+let boneSignature
 function renderBones(){
  const root=$('bones'),i=part(),r=record(),items=r?.lesions||[]
  const sig=i<2?'off':JSON.stringify([i,items])
- if(root.dataset.sig===sig)return
- root.dataset.sig=sig
+ if(boneSignature===sig)return
+ boneSignature=sig
  root.hidden=i<2
  root.replaceChildren()
  if(i<2)return
@@ -339,7 +215,7 @@ function renderBones(){
     if(k!=='density')input.add(new Option('—',''))
     values.forEach(x=>input.add(new Option(x,x)))
    }else{
-    input.autocomplete='off'
+    input.autocomplete='off';input.spellcheck=false
     input.maxLength=measure?10:500
     if(measure)input.inputMode='decimal'
     if(k==='note')label.className='wide'
@@ -349,10 +225,9 @@ function renderBones(){
    if(group)label.replaceWith(group)
    input[values?'onchange':'oninput']=()=>{
     group?.sync()
-    const active=record().lesions
-    if(input.value)active[n][k]=input.value
-    else delete active[n][k]
-    root.dataset.sig=JSON.stringify([i,active])
+    if(examIdentity.locked)return
+    exam.editLesion(key(),n,k,input.value)
+    boneSignature=JSON.stringify([i,record().lesions])
     if(measure)input.setAttribute('aria-invalid',String(!validMeasure(input.value)))
     render()
    }
@@ -361,38 +236,16 @@ function renderBones(){
   remove.className='wide'
   remove.onclick=()=>{
    if(!confirm('Odstranim spremembo '+(n+1)+' in njen opis?'))return
-   const row=record()
-   row.lesions.splice(n,1)
-   if(!row.lesions.length)delete row.lesions
-   update(row.tags)
+   if(examIdentity.locked)return
+   exam.removeLesion(key(),n)
+   render()
   }
  })
 }
 
-// Local tooth coordinates run from the apex towards the crown.
-// The lower jaw is mirrored vertically by symbol().
-function crestDrawing(t,v={}){
- const mesialRight=patientRight(t)
- const ink=colors[10]
- if(!v.mes&&!v.dist)return '<path d="M2 42V23M1 27L3 22L6 27" fill="none" stroke="'+ink+'" stroke-width="2.4"/>'
- return ['mes','dist'].map(side=>{
-  const value=v[side]
-  if(!value)return ''
-  const right=(side==='mes')===mesialRight
-  const transform=right?'translate(44 0) scale(-1 1)':'translate(0 0)'
-  const open='<g data-crest="'+side+'" transform="'+transform+'">'
-  if(value==='Ni ocenljivo')return open+'<path d="M2 26Q2 21 5 21Q10 22 6 27L4 29V31M4 35V36" stroke="#cfb9ff" stroke-width="2.4" fill="none"/></g>'
-  const p=parseInt(value,10),y=45-36*p/100
-  const edge=+t[1]<4?12:+t[1]<6?9:7
-  const defect=v.defect==='Obojestransko'||v.defect===(side==='mes'?'Mezialno':'Distalno')
-  const crest=defect&&p>0?'M1 '+Math.min(45,y+6)+' L'+edge+' '+y:'M1 '+y+' H'+edge
-  return open+'<path d="'+crest+' V6 H1 Z" fill="'+ink+'" opacity=".28"/><path data-loss="'+p+'" d="'+crest+'" stroke="'+ink+'" stroke-width="2.6" fill="none"/></g>'
- }).join('')
-}
-
 // Draw only recorded values. Each half of a tooth has its own observation.
 function periodontalFigure(preview=false){
- const records=new Map(rows.filter(r=>r.t).map(r=>[r.t,r]))
+ const records=new Map(exam.rows.filter(r=>r.t).map(r=>[r.t,r]))
  if(!preview&&![...records.values()].some(r=>[10,11,16].some(i=>r.tags.includes(choices[i]))))return null
  const legend='Mezialna ocena je bližje sredini sheme, distalna je na zunanji strani zoba. Odstotki označujejo ocenjeno izgubo kosti. Rumena črta povezuje sosednje ocene. Vprašaj pomeni, da ocena ni mogoča, prazno mesto pa pomeni manjkajoč podatek. V – vertikalni defekt, F – vnos o furkaciji, MO – mineralizirane obloge.'
  const text=(x,y,value,color='#d2e3ef',size=16)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+color+'">'+value+'</text>'
@@ -430,11 +283,11 @@ function periodontalFigure(preview=false){
  return ['Parodontalna shema',svg,legend]
 }
 function renderPeriodontium(){
- const status=rows.find(r=>r.key===regions[2])
+ const status=exam.rows.find(r=>r.key===regions[2])
  putText($('perioStatus'),status?.tags[0]||'')
  const panel=$('perioPanel')
  const graph=$('perioGraph')
- if(!panel.open){if(graph.firstChild)graph.replaceChildren();return}
+ if(!panel.open){if(graph.firstChild)graph.replaceChildren();graph.lastDrawing='';return}
  const [,svg,legend]=periodontalFigure(true)
  if(graph.firstChild&&graph.lastDrawing===svg)return
  graph.lastDrawing=svg

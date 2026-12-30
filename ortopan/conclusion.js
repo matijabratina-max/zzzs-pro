@@ -1,51 +1,3 @@
-// The proposal is computed on demand. Only the approved text becomes a normal report row.
-function conclusionInputs(data){
- const selected=[]
- const abnormalEdge=value=>['Previs','Robna špranja','Fraktura zalivke','Vidna špranja','Kratek rob'].includes(value)
- const shortOrLong=l=>l==='Preko apeksa'||l==='Brez vidne polnitve'||l?.endsWith('pred apeksom')
- for(const r of data){
-  if(r.key===regions[6])continue
-  if(r.t){
-   const d=r.details||{},v=d[8]||{},dev=r.dev||{}
-   const tags=r.tags.filter(tag=>{
-    const i=choices.indexOf(tag)
-    if(i===4)return [d[4],...d[4]?.edges||[]].some(e=>abnormalEdge(e?.margin))
-    if(i===5)return abnormalEdge(d[5]?.fit)
-    if(i===7)return d[7]?.luc==='Vidna'||[d[7]?.mes,d[7]?.dist].some(x=>x&&x!=='0 mm'&&x!=='Ni ocenljivo')
-    if(i===8)return v.extra?.length||['Skupaj',...v.channels||[]].some(c=>shortOrLong(v['len'+c])||v['hom'+c]==='Nehomogena')
-    return [3,9,10,11,12,13,14,15].includes(i)
-   })
-   const development=dev.position||dev.resorption==='Patološka'||dev.bud==='Ni viden'||
-    ['Perzistentni mlečni zob','Prezgodnja izguba'].includes(dev.presence)||
-    dev.findings?.some(x=>x!=='Kovinska pediatrična prevleka')
-   if(tags.length||development){
-    // Omit only explicitly homogeneous fillings reaching the apex from the proposal.
-    // Keep unassessed channels and the original channel list in the full report.
-    let details=d
-    if(tags.includes(choices[8])&&v.channels?.length){
-     const channels=v.channels.filter(c=>v['len'+c]!=='Do apeksa'||v['hom'+c]!=='Homogena')
-     if(channels.length&&channels.length<v.channels.length)details={...d,8:{...v,channels}}
-    }
-    selected.push({...r,n:'',tags,details,treatedContext:r.tags.includes(choices[8]),dev:development?r.dev:undefined})
-   }
-   continue
-  }
-  const tags=r.tags.filter(t=>!['Brez posebnosti','Brez vidnih kalcinacij','Ustrezna'].includes(t))
-  const landmarks={}
-  for(const n of [4,5,6,7,8]){
-   const a=r.landmarks||{}
-   if(a[n]===course[0]){
-    landmarks[n]=a[n]
-    if(a['root'+n])landmarks['root'+n]=a['root'+n]
-   }
-  }
-  for(const k of ['fm','canal'])if(r.landmarks?.[k]==='Ni ocenljivo')landmarks[k]='Ni ocenljivo'
-  const lesions=r.lesions?.map(v=>({...v,note:''}))
-  if(tags.length||lesions?.length||Object.keys(landmarks).length)selected.push({...r,n:'',tags,landmarks,lesions})
- }
- return selected
-}
-
 // Compare only recognisable terms. A freely reworded conclusion can be valid.
 function conclusionIssues(proposal,text){
  if(!text.trim())return []
@@ -92,8 +44,8 @@ function conclusionIssues(proposal,text){
 }
 
 const conclusionReview=(()=>{
- const current=()=>rows.find(r=>r.key===regions[6])
- const basis=(text=current()?.n||'')=>JSON.stringify([mode(),caseData().scan,rows.filter(r=>r.key!==regions[6]),text])
+ const current=()=>exam.rows.find(r=>r.key===regions[6])
+ const basis=(text=current()?.n||'')=>JSON.stringify([mode(),caseData().scan,exam.rows.filter(r=>r.key!==regions[6]),text])
  function stale(){
   const row=current()
   return row?.approvedFor!==undefined&&row.approvedFor!==basis()
@@ -137,7 +89,7 @@ const conclusionReview=(()=>{
    openedFor=basis()
    $('proposalCompare').hidden=!row||!suggested
    $('removeConclusion').hidden=!row
-   const {errors,warn}=warningsFor(rows.filter(r=>r.key!==regions[6]))
+   const {errors,warn}=warningsFor(exam.rows.filter(r=>r.key!==regions[6]))
    status.textContent=[...errors,...warn,stale()?'Prikazan je prejšnji zaključek. Preveri ga glede na nove vnose.':'',
     !suggested?'Za samodejni povzetek ni izbranih ugotovitev. Zaključek lahko napišeš sam.':'',
     written?'Ročni zapis ostane ohranjen. Po potrditvi preveri, ali se ujema z vnosom.':''].filter(Boolean).join('\n')
@@ -176,9 +128,7 @@ const conclusionReview=(()=>{
    const previous=old?.n||''
    const keepManual=written&&sourceVersion===reportState
    const original=draft.value
-   const next={key,t:'',n:value,tags:[],landmarks:{},approvedFor:basis(value)}
-   if(old)rows.splice(rows.indexOf(old),1)
-   if(value)rows.push(next)
+   exam.conclusion(key,value,basis(value))
    // Only replace an exact, previously generated suffix. Never parse an author's free text.
    if(keepManual){
     const suffix='\n\n'+key+'\n'+previous
@@ -186,7 +136,7 @@ const conclusionReview=(()=>{
     if(replace||(!previous&&!/^\s*zaključek\b/im.test(original))){
      const body=replace?original.slice(0,-suffix.length):original
      draft.value=body+(value?'\n\n'+key+'\n'+value:'')
-     sourceVersion=JSON.stringify([mode(),rows])
+     sourceVersion=JSON.stringify([mode(),exam.rows])
     }
    }
    if(!tooth&&$('region').value===key)$('note').value=value

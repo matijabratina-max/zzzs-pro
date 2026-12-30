@@ -10,9 +10,9 @@ function formatDay(iso){
 function caseData(){
  return {mode:mode(),age:$('age').value,chart:examIdentity.value('chartNumber'),analysis:$('analysisDate').value,scan:examIdentity.value('scanDate')}
 }
-function caseLines(){
- const {chart,analysis,scan}=caseData()
- return [caseLabel(caseData()),chart&&'Številka kartoteke: '+chart,'Datum analize: '+formatDay(analysis),scan&&'Datum posnetka: '+formatDay(scan)].filter(Boolean)
+function caseLines(meta=caseData()){
+ const {chart,analysis,scan}=meta
+ return [caseLabel(meta),chart&&'Številka kartoteke: '+chart,'Datum analize: '+formatDay(analysis),scan&&'Datum posnetka: '+formatDay(scan)].filter(Boolean)
 }
 function dateIssue(analysis,scan){
  const today=todayLocal()
@@ -209,7 +209,7 @@ function initCaseData(){
   function edit(id,final){
    if(pending&&pending!==id){$(id).value=saved[id];return}
    const value=read(id),date=id==='scanDate'
-   const inUse=rows.length||written||confirmed.size||read('age')||(!date&&(read('scanDate')||childMode()||read('analysisDate')!==todayLocal()))
+   const inUse=exam.rows.length||written||confirmed.size||read('age')||(!date&&(read('scanDate')||childMode()||read('analysisDate')!==todayLocal()))
    if(saved[id]&&value!==saved[id]&&inUse){
     lock(id)
     $('chartMessage').textContent=date?
@@ -249,7 +249,7 @@ function initCaseData(){
    const problem=date&&dateIssue(read('analysisDate'),read(pending))
    if(problem){$('dateProblem').textContent=problem;return}
    commitAll()
-   if(date){$('age').value='';confirmed.clear();syncReview()}
+   if(date){$('age').value='';exam.clearChecks();syncReview()}
    updateCaseData();remember()
   }
   $('chartNew').onclick=()=>{
@@ -271,13 +271,14 @@ function initCaseData(){
  }
  resetCaseData()
  $('newCase').onclick=()=>{
-  if((rows.length||written||confirmed.size||childMode()||caseData().age||caseData().chart||caseData().scan||caseData().analysis!==todayLocal())&&!confirm('Izbrišem vse vnose in začnem nov pregled?'))return
+  if((exam.rows.length||written||confirmed.size||childMode()||caseData().age||caseData().chart||caseData().scan||caseData().analysis!==todayLocal())&&!confirm('Izbrišem vse vnose in začnem nov pregled?'))return
   startCase('')
  }
 }
 function startCase(chart,scan=''){
  showAllJawLayers()
- stopHistory();resetCaseData()
- $('chartNumber').value=chart;$('scanDate').value=scan;examIdentity.commitAll();updateCaseData();resetTimer();confirmed.clear();setBrush(-1);$('reviewPanel').open=false;
- written=false;useProse(true);sourceVersion='';$('draft').value='';rows=[];previousArea=0;lastJoint=jointNames[0];$('region').selectedIndex=0;select('');refreshProse();syncReview();startHistory();examPage(false)
+ clearDetailEditors()
+ clearPrintCopy();stopHistory();resetCaseData()
+ $('chartNumber').value=chart;$('scanDate').value=scan;examIdentity.commitAll();updateCaseData();resetTimer();exam.reset();setBrush(-1);$('reviewPanel').open=false;
+ written=false;useProse(true);sourceVersion='';$('draft').value='';previousArea=0;lastJoint=jointNames[0];$('region').selectedIndex=0;select('');refreshProse();syncReview();startHistory();examPage(false)
 }

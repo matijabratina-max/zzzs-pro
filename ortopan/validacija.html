@@ -1,10 +1,22 @@
-<!doctype html><html lang="sl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OrtoPan 4.0.1 | Programska validacija</title>
+<!doctype html><html lang="sl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OrtoPan 4.9.9 | Programska validacija</title>
 <style>
 *{box-sizing:border-box}body{background:#0d141e;color:#eef4fc;font:16px/1.6 system-ui;margin:0}main{max-width:780px;padding:24px;margin:auto}h1{font-size:clamp(25px,5vw,36px);line-height:1.2}h2{font-size:20px;margin-top:30px}small,p{color:#c3cede}b{color:#65e4cc}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}section div{background:#172737;border:1px solid #334455;padding:14px;border-radius:12px}section b{display:block;font-size:26px}li{margin:8px 0}aside{border-left:3px solid #ffcc80;padding:10px 15px;background:#282722;color:#ffdfaa} @media print{body,main,aside,small,p,b,section div{color:black;background:white}}
 table{border-collapse:collapse;width:100%;font-size:clamp(13px,3vw,16px)}th,td{text-align:right;border-bottom:1px solid #334455;padding:6px 3px}th:first-child{text-align:left}td{white-space:nowrap}</style>
-<main><small>OrtoPan 4.0.1 · Testna različica · 28. 12. 2026</small>
+<main><small>OrtoPan 4.9.9 · Preizkusna različica · 30. 12. 2026</small>
 <h1>Programska validacija</h1>
-<p>Končni preizkusi na simuliranih podatkih so uspeli. V pregled niso bili vključeni posnetki ali podatki pacientov.</p>
+<p>Uporabili smo simulirane vnose brez podatkov pacientov ali rentgenskih posnetkov. Programska primerjava preverja skladnost različic. Klinična validacija še ni izvedena.</p>
+<section><div><b>1.000</b>primerjalnih pregledov</div><div><b>34.664</b>zob v primerjavi</div><div><b>27.002</b>preverjanji generatorja</div></section>
+<h2>Primerjava z različico 4.9.8</h2>
+<p>Izvidi, panoramske sheme in opozorila so se pri vseh primerjalnih pregledih ujemali. V ločenem preizkusu generatorja smo preverili besedila izvidov in predloge zaključkov. Pri 5.556 namernih spremembah pomena ni bilo zgrešenih opozoril. Pri 1.361 enakovrednih preoblikovanjih ni bilo napačnih opozoril.</p>
+<h2>Čas odziva</h2>
+<table><thead><tr><th scope="col">Postopek</th><th scope="col">4.9.8</th><th scope="col">4.9.9</th></tr></thead>
+<tbody><tr><th scope="row">Ena oznaka</th><td>8,24 ms</td><td>7,15 ms</td></tr>
+<tr><th scope="row">Vrnitev na zobe</th><td>30,22 ms</td><td>27,96 ms</td></tr>
+<tr><th scope="row">Celoten postopek z osmimi oznakami</th><td>140,90 ms</td><td>125,08 ms</td></tr></tbody></table>
+<p>Prikazane so mediane 20 izmeničnih ponovitev na različico v okolju Node.js z jsdom. Meritev zajema 160 oznak na različico in ne vključuje izrisa zaslona na napravi. Po petih simuliranih pregledih in ponastavitvah je pomnilnik JavaScript znašal 39,38 MiB oziroma 39,55 MiB. Prihranka pomnilnika nismo izmerili.</p>
+<h2>Prehod na nov pregled</h2>
+<p>Preverili smo privzeto delo brez začasne kopije, vklop obnovitve, odstranitev kopije ob novem pregledu in čiščenje skritih urejevalnikov. Preizkus vključuje ponovno odpiranje obeh oken za drug zob. Deljenje PDF na iPhonu smo preizkusili v simulaciji.</p>
+<hr><h2>Arhiv rezultatov do različice 4.0.1</h2>
 <section><div><b>30.000</b>simuliranih statusov</div><div><b>1.040.000</b>zobnih zapisov</div><div><b>289</b>parov oznak</div><div><b>340</b>preverjanj povezav s koreninami</div></section>
 <h2>Izvoz in zgodovina v različici 4.0.1</h2>
 <p>Preverili smo dostop do potrditve PDF-ja pri odpiranju in zapiranju izvida, pripenjanju in prehodu na ožji zaslon. Preizkusili smo tudi nadomestni izvoz brez shem, opozorilo ob spremembi vnosov in ponovitev razveljavljenega datuma ter ugotovitve. V namiznem Chromu smo potrdili pripravo besedilnega PDF-ja iz nepripetega izvida in obnovitev datuma. Deljenje na iPhonu je bilo simulirano.</p>

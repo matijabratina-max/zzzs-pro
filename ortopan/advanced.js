@@ -238,8 +238,7 @@ function editSinus(side){
      if(current===k){tags=tags.filter(a=>a!==k);current=tags[0]}
      else current=k
     }else{
-     const shades=['Delna zasenčitev','Popolna zasenčitev']
-     tags=[...tags.filter(a=>!exclusive.has(a)&&!(shades.includes(a)&&shades.includes(k))),k]
+     tags=[...tags.filter(a=>!exclusive.has(a)&&!(sinusShades.has(a)&&sinusShades.has(k))),k]
      current=k
     }
     paint()
@@ -256,3 +255,5 @@ function editSinus(side){
 ;['sinusRight','sinusLeft'].forEach((id,side)=>{
  $(id).onclick=()=>{activeArea(side);editSinus(side)}
 })
+
+registerDetailEditor('findingDialog')
