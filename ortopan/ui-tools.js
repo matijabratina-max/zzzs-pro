@@ -157,8 +157,8 @@ function setupToothTools(){
  $('editTools').append(symbol('M4 5H20M4 12H20M4 19H20M8 3V7M16 10V14M10 17V21'))
  for(const [id,path] of Object.entries({
   teethTab:'M12 4C3-1 1 7 4 12C6 15 5 22 8 22S9 13 12 13S13 22 16 22S18 15 20 12C23 5 20 0 12 4Z',
-  areaTab:'M3 5L6 4L8 14Q12 18 16 14L18 4L21 5L19 17Q12 24 5 17Z',
-  showJoints:'M4 20L5 12Q5 8 9 9L12 11Q16 14 12 16L11 21M3 5Q8 1 15 7L21 9',
+  areaTab:'M2 5Q6 1 7 6L8 12Q12 16 16 12L17 6Q18 1 22 5L20 16Q12 24 4 16ZM10 7V9M14 7V9',
+  showJoints:'M4 21L5 15C1 7 9 6 13 10Q16 13 11 15L10 21M2 6Q8 0 15 6L22 8M18 12L21 13M16 16L18 19',
   showNeck:'M6 2Q17 3 15 11Q14 17 21 20M7 7L12 8L11 12L6 11ZM5 14L10 15L9 20L4 19Z',
  }))$(id).prepend(symbol(path))
  const groupColors={0:'#67dfb2',3:'#70b8ff',5:'#f5c565',8:'#ff9e65',10:'#c19bff',12:'#ff858e'}

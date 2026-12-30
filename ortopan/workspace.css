@@ -1,6 +1,6 @@
 @font-face{font-family:Inter;src:url(Inter_400Regular.woff);font-display:swap}
 @font-face{font-family:Inter;src:url(Inter_700Bold.woff);font-weight:700;font-display:swap}
-body{--panel:#131e2d;--a:#54dbc5;--l:#2a3849;--m:#adbecf;background:#0a111d;font-family:Inter,system-ui,sans-serif}
+body{font-family:Inter,system-ui,sans-serif}
 header,#entryCard,#reportDrawer{background:var(--panel)}
 header{padding-inline:2%}
 header .release{background:#153938;color:var(--a);border-radius:5px;font:700 12px Inter;padding:4px 6px;vertical-align:middle;letter-spacing:0}
@@ -57,7 +57,7 @@ header .release{background:#153938;color:var(--a);border-radius:5px;font:700 12p
 }
 
 /* Analysis chrome and collapsible tools */
-body{--panel:#131d2b;--a:#52dcc3;--l:#263548;--m:#94a8bc;background:#0b111b;color:#e8eef5}
+body{--panel:#131d28;--a:#40d6be;--l:#2a3c4b;--m:#a0b3c5;background:#0b1118;color:#e8eef4}
 body:has(#analysis:not([hidden])){padding-bottom:calc(58px + env(safe-area-inset-bottom))}
 header{padding-block:10px;background:var(--panel)}
 header:has(#shortcuts:not([hidden])){gap:7px;flex-wrap:nowrap}
@@ -344,7 +344,7 @@ body:has(#multiBar:not([hidden])){padding-bottom:calc(180px + env(safe-area-inse
 #toolRail #editTools{border:1px solid var(--l);border-radius:9px;padding:0;width:36px;height:36px;flex:none;justify-content:center;color:var(--a);background:#192d3c}
 #toolRail #editTools:is(:hover,[aria-expanded=true]),#toolRail #doneTools{color:#082522;background:var(--a);border-color:var(--a)}
 #toolRail #doneTools{font-size:13px;font-weight:700;margin-left:auto;padding:8px 11px}
-#toolRail.editing :is(#railHeading,#brushes,#mapTools,#structureTools,#foldRail){display:none}
+#toolRail.editing :is(#findTool,#railHeading,#brushes,#mapTools,#structureTools,#foldRail){display:none}
 #toolRail.editing h2:after{content:none}
 #toolRail:not(.folded) #brushes button,#toolRail #mapTools button,#toolRail #structureTools button[data-option]{font-size:var(--tool-size,13px);overflow-wrap:anywhere}
 #toolRail #structureTools>button:not([data-option]){font-size:var(--tool-size,14px);overflow-wrap:anywhere}
@@ -415,3 +415,58 @@ details.canalSection>summary{cursor:pointer;color:#ffcb86}
 details.canalSection[open]>:not(summary){display:block;margin-top:8px}
 .canalSection>small{color:var(--m)}
 @media(max-width:620px){.canalSection{grid-template-columns:minmax(0,1fr)}}
+
+/* 5.0 – delovna površina in izbira opisov */
+header{border-bottom:1px solid var(--l)}
+header .release{background:#123a38;border:1px solid #265651;border-radius:7px}
+body:has(#intake:not([hidden])){background:radial-gradient(ellipse at 50% 20%,#132932,transparent 65%),#0b1118;min-height:100vh}
+#entryCard{border-color:#304656;box-shadow:0 24px 70px #02070c66}
+#entryHead{background:linear-gradient(112deg,#18313c,#123638);border-bottom:1px solid #255052}
+#entryHead h1{letter-spacing:-.03em}
+#caseData label{font-size:14px;font-weight:700}
+#caseData :is(input,select){background:#0d1620;border-color:#374d5d;font-family:inherit;font-weight:400;padding-inline:12px}
+#caseData :is(input,select):hover{border-color:#668798}
+#caseData :is(input,select):focus{outline:2px solid var(--a);outline-offset:1px}
+#beginAnalysis{background:var(--a);color:#082923;font-weight:700;border-radius:10px}
+#beginAnalysis:hover{background:#68e4ce}
+#analysis nav{gap:4px;background:#111b26;border-radius:12px;padding:4px}
+#analysis nav button{border:0;border-radius:8px;color:var(--m);font-family:inherit}
+#analysis nav button:hover{background:#1b2b39;color:#edf6ff}
+#analysis nav button.on{background:#163b3e;color:#73ead5;box-shadow:inset 0 0 0 1px #255656}
+@media(min-width:651px){#analysis nav button{padding-inline:13px}}
+@media(max-width:650px){#analysis nav{gap:0;padding:2px}}
+#toolRail{background:#15212e}
+#toolRail h2{gap:5px;font-size:15px}
+#toolRail #findTool,#toolRail #dismissFinder{justify-content:center;padding:0;width:33px;height:36px;color:var(--m);background:transparent;border:1px solid transparent;border-radius:8px}
+#toolRail #findTool{margin-left:auto}
+#toolRail #findTool:is(:hover,[aria-expanded=true]),#toolRail #dismissFinder:hover{color:var(--a);border-color:#325564;background:#192d3c}
+#toolRail:not(.folded) #foldRail{margin-left:0}
+#toolFinder{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:8px;min-width:0;flex:1}
+#toolQuery{width:100%;min-width:0;height:36px;margin:0;padding:0 8px;color:inherit;background:#0c1620;border:1px solid #425969;border-radius:7px;font:16px Inter,system-ui;color-scheme:dark}
+#toolEmpty{grid-column:1/-1;color:var(--m);padding:5px}
+#toolRail .toolCategory{display:flex;align-items:center;gap:6px;cursor:pointer;text-transform:uppercase;letter-spacing:1px;font-size:10px;font-weight:700;color:var(--m);padding:12px 9px 7px;user-select:none}
+#toolRail .toolCategory:after{content:'';margin-left:auto;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#toolRail .toolCategory[aria-expanded=false]:after{transform:rotate(-45deg)}
+#toolRail .toolCategory[aria-disabled=true]{cursor:default}
+#toolRail .toolCategory[aria-disabled=true]:after{display:none}
+#toolRail .toolCategory:hover{color:#fff}
+#toolRail .favoriteGroup,#toolRail .toolKey .favoriteTool[aria-pressed=true]{color:#ffcb70}
+#toolRail .toolKey .favoriteTool[aria-pressed=true] svg{fill:currentColor}
+#toolRail .favoriteGroup:before{content:'★';font-size:13px}
+#toolRail .groupClosed:not(.on){display:none}
+#toolRail.folded:not(.structure) .toolCategory{display:none}
+#toolRail.folded:not(.structure) #findTool{margin:auto}
+#toolRail.folded:not(.structure) #brushes .groupClosed:not([hidden]){display:flex}
+#toolRail :is(.toolCategory,input):focus-visible,#analysis nav button:focus-visible{outline:2px solid var(--a);outline-offset:-2px}
+@media(max-width:940px){
+ #analysis #toolRail:not(.editing){flex-wrap:wrap}
+ #analysis #toolRail:has(#toolFinder:not([hidden]))>div[role=group]{flex:0 0 100%}
+ #analysis #toolRail .toolCategory{display:none}
+ #analysis #toolRail .groupClosed:not([hidden]){display:flex}
+}
+@media(max-width:1210px){
+ #analysis.pinned #toolRail:not(.editing){flex-wrap:wrap}
+ #analysis.pinned #toolRail:has(#toolFinder:not([hidden]))>div[role=group]{flex:0 0 100%}
+ #analysis.pinned #toolRail .toolCategory{display:none}
+ #analysis.pinned #toolRail .groupClosed:not([hidden]){display:flex}
+}
