@@ -105,6 +105,7 @@ function setupReportDrawer(){
  })
 }
 function examPage(analysis){
+ toolLayout.close()
  clearMulti()
  displayReport(false,false,false)
  $('shortcuts').hidden=$('caseShortcut').hidden=!analysis

@@ -54,7 +54,7 @@ function bindPanorama(box,panel,full){
   }else activeArea(n)
   const field=id.startsWith('fm')?$('lmfm'):id.startsWith('canal')?$('lmcanal'):null
   if(!$('structureTools').hidden){
-   if(field)$('structureTools').querySelector('button:not(:disabled)')?.focus({preventScroll:true})
+   if(field)$('structureTools').querySelector('button:not(:disabled):not([hidden])')?.focus({preventScroll:true})
    return
   }
   if(fromStructure&&tooth)return

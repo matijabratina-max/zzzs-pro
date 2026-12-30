@@ -1,6 +1,15 @@
 const mode=()=>$('dentitionMode').value
 const childMode=()=>mode()!=='Stalna'
-const retained=()=>primary.filter(t=>exam.rows.some(r=>r.t===t))
+// Each edit replaces the immutable row list, including undo and recovery.
+const milkByRows=new WeakMap()
+function retained(){
+ const rows=exam.rows
+ if(!milkByRows.has(rows)){
+  const present=new Set(rows.map(r=>r.t))
+  milkByRows.set(rows,Object.freeze(primary.filter(t=>present.has(t))))
+ }
+ return milkByRows.get(rows)
+}
 const visibleMilk=()=>childMode()?primary:retained()
 const activeTeeth=()=>[...teeth,...visibleMilk()]
 const growthChecks=['Mlečni zobje','Zobni zametki','Razvoj korenin','Resorpcija mlečnih zob','Izraščanje in razvojne nepravilnosti']

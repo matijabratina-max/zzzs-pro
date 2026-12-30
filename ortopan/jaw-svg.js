@@ -105,7 +105,7 @@ function regionArt(i,r,mirror){
  return '<svg x="0" y="0" width="640" height="305" class="regionArt" pointer-events="none" aria-hidden="true" transform="'+mirror+'">'+art+'</svg>'
 }
 
-function quadrantSvg(q,a,focus,uid,rows){
+function quadrantSvg(q,a,focus,uid,rows,interactive=false){
  const up=q<3,right=q===1||q===4
  const ns=[8,7,6,5,4,3], x={8:119,7:226,6:340,5:440,4:522,3:605}
  const color=up?'#c3a2ff':'#53ccff',mirror=t=>right?t:720-t
@@ -156,8 +156,10 @@ function quadrantSvg(q,a,focus,uid,rows){
  for(const d of teethData){
  const {n,y,w,roots,scale,selected,index,px,multi,closed}=d
  const hue=index===0?'#ffbf6a':n===+focus?'#65e4cc':d.known?color:'#c6d9e9'
+ if(interactive)labels+='<g data-position="'+n+'" data-ink="'+hue+'">'
  labels+=text(px,up?316:30,String(q)+n,hue,21)
- if(n===+focus)labels+=path('M'+(mirror(px)-19)+' '+(up?326:39)+'h38','#65e4cc',3)
+ if(interactive||n===+focus)labels+=path('M'+(mirror(px)-19)+' '+(up?326:39)+'h38','#65e4cc',3)
+ if(interactive)labels+='</g>'
  if(d.value==='Ni ocenljivo')labels+=text(px,up?69:266,'?','#cfbddf',23)
  if(closed)continue
  art+='<g transform="'+(up?'':'translate(0 320) scale(1 -1) ')+'translate('+px+' '+y+')">'
@@ -173,7 +175,7 @@ function quadrantSvg(q,a,focus,uid,rows){
 
  art+='<g transform="scale('+(w/(multi?50:34))+' '+(n===8?.84:1)+')">'
  const edge=multi?'M-39 1 Q0 -11 39 1 C48 17 57 41 40 56':'M-24 0Q0 -7 24 0C31 19 39 36 27 54'
- art+=path(edge+(multi?' C25 75 14 64 7 62 Q-2 72 -12 61 Q-30 75 -41 55 C-56 39 -48 14 -39 1Z':'Q14 70 0 74 Q-16 67 -27 54 Q-40 29 -24 0Z'),n===+focus?'#65e4cc':'#e0e9ec',2,paint('crown'))
+ art+=path(edge+(multi?' C25 75 14 64 7 62 Q-2 72 -12 61 Q-30 75 -41 55 C-56 39 -48 14 -39 1Z':'Q14 70 0 74 Q-16 67 -27 54 Q-40 29 -24 0Z'),n===+focus?'#65e4cc':'#e0e9ec',2,paint('crown'),interactive?'data-crown="'+n+'"':'')
  art+=path(multi?'M-35 9 Q-47 34 -35 47 Q-27 56 -14 48 L-11 60 M-14 48Q7 39 16 48 L23 57 M16 48Q40 56 36 17':'M-20 11 Q-29 44 0 57 Q24 44 20 12','#8ca1af',2)
  art+=path(multi?'M-25 5Q-4 0 24 5L29 37Q18 22 3 35Q-11 24 -26 38Z':'M-8 3H8L10 28L1 41L-10 27Z','none',0,'#768b9c')
  art+='</g></g>'

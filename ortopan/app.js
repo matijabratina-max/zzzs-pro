@@ -1,4 +1,5 @@
 const $=id=>document.getElementById(id)
+const toolLayout=createToolLayout()
 $('legend').innerHTML=legend(names.map((_,i)=>i))
 for(const t of teeth)$('grid').append(createToothButton(t))
 for(const name of regions)$('region').add(new Option(['Maksilarna sinusa','Čeljustnici'].includes(name)?name+' · splošna opomba':name,name))

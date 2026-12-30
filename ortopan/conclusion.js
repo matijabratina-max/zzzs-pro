@@ -18,7 +18,7 @@ function conclusionIssues(proposal,text){
   [/periapikal/i,'periapikalna sprememba'],[/fraktur/i,'fraktura'],
   [/resorpcij/i,'resorpcija'],[/karies/i,'karies'],[/furkacij/i,'furkacija'],
   [/izgub\w* (?:alveolarne )?kosti/i,'izguba kosti'],[/vertikaln\w* defekt/i,'vertikalni defekt'],
-  [/prekriv/i,'prekrivanje'],[/previs/i,'previs'],[/perforacij/i,'perforacija'],
+  [/robna špranja|robno špranjo/i,'robna špranja'],[/prekriv/i,'prekrivanje'],[/previs/i,'previs'],[/perforacij/i,'perforacija'],
   [/kalcinacij/i,'kalcinacija'],[/neobdelan/i,'neobdelan kanal'],[/retiniran/i,'retencija']]
  const ids=s=>s.match(/\b(?:[1-4][1-8]|[5-8][1-5])\b(?!\s*(?:mm|%|×|[.,]\d))/g)||[]
  for(const source of proposal.split('\n')){
@@ -90,7 +90,10 @@ const conclusionReview=(()=>{
    $('proposalCompare').hidden=!row||!suggested
    $('removeConclusion').hidden=!row
    const {errors,warn}=warningsFor(exam.rows.filter(r=>r.key!==regions[6]))
-   status.textContent=[...errors,...warn,stale()?'Prikazan je prejšnji zaključek. Preveri ga glede na nove vnose.':'',
+   const notes=exam.rows.filter(r=>r.key!==regions[6]&&(r.n?.trim()||r.lesions?.some(v=>v.note?.trim())))
+    .map(r=>r.t?'zob '+r.t:r.key)
+   const reminder=notes.length?'Preveri opombe, ki niso vključene v predlog ('+notes.join(', ')+').':''
+   status.textContent=[...errors,...warn,reminder,stale()?'Prikazan je prejšnji zaključek. Preveri ga glede na nove vnose.':'',
     !suggested?'Za samodejni povzetek ni izbranih ugotovitev. Zaključek lahko napišeš sam.':'',
     written?'Ročni zapis ostane ohranjen. Po potrditvi preveri, ali se ujema z vnosom.':''].filter(Boolean).join('\n')
    status.hidden=!status.textContent

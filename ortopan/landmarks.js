@@ -135,14 +135,27 @@ function noRoot(t){
  return blocksRootRelation(r)
 }
 
+// Reuse only the current quadrant. Exported SVG remains self-contained.
+function focusProjection(fig,n){
+ for(const group of fig.querySelectorAll('[data-position]')){
+  const active=group.dataset.position===n,ink=group.dataset.ink
+  group.firstElementChild.style.fill=active&&ink!=='#ffbf6a'?'#65e4cc':ink
+  group.lastElementChild.style.display=active?'':'none'
+ }
+ for(const crown of fig.querySelectorAll('[data-crown]')){
+  crown.setAttribute('stroke',crown.dataset.crown===n?'#65e4cc':'#e0e9ec')
+ }
+}
 function overlapEditor(){
  const el=$('relation'),t=tooth
  const hidden=!t||isMilk(t)||+t[1]<4
  const a=related(t)?.landmarks||{}
- const signature=hidden?'hidden':JSON.stringify([t,a,!!noRoot(t)])
+ const quadrant=hidden?'':JSON.stringify([t[0],a,[8,7,6,5,4,3].map(n=>!!noRoot(t[0]+n))])
+ const signature=hidden?'hidden':t+quadrant
  if(el.dataset.signature===signature)return
  el.dataset.signature=signature
  el.hidden=hidden
+ const previous=el.lastElementChild
  el.replaceChildren()
  if(hidden)return
  const upper=+t<30,n=t[1]
@@ -178,8 +191,13 @@ function overlapEditor(){
  const detail=document.createElement('small')
  detail.textContent=noRoot(t)?'Pri tem statusu ni vnosa za korenino.':select.disabled?'Vidnost kanala je označena kot »Ni ocenljivo«.': 'Vnos se sproti prenese v izvid za izbrano stran. Prikaz je projekcijski.'
  el.append(detail)
- const fig=document.createElement('div')
- fig.className='projection'
- fig.innerHTML=panorama(+t[0],a,+n)+'<small>'+(upper?sinusNote:schemeNote)+'</small>'
+ const reuse=previous?.dataset.quadrant===quadrant
+ const fig=reuse?previous:document.createElement('div')
+ if(!reuse){
+  fig.className='projection'
+  fig.dataset.quadrant=quadrant
+  fig.innerHTML=quadrantSvg(+t[0],a,0,'relationView',exam.rows,true)+'<small>'+(upper?sinusNote:schemeNote)+'</small>'
+ }
+ focusProjection(fig,n)
  el.append(fig)
 }

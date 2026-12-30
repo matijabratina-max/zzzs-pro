@@ -336,3 +336,50 @@ body:has(#multiBar:not([hidden])){padding-bottom:calc(180px + env(safe-area-inse
  #mapHint{flex:1 1 155px}
  #extraButtons button{font-size:14px}
 }
+
+/* Per-browser tool layout. The sliders remain reachable above a scrolled list. */
+#toolRail h2{position:sticky;top:0;z-index:2;background:var(--panel);padding:7px 10px 7px 7px;gap:7px}
+#toolRail #editTools{border:1px solid var(--l);border-radius:9px;padding:0;width:36px;height:36px;flex:none;justify-content:center;color:var(--a);background:#192d3c}
+#toolRail #editTools:is(:hover,[aria-expanded=true]),#toolRail #doneTools{color:#082522;background:var(--a);border-color:var(--a)}
+#toolRail #doneTools{font-size:13px;font-weight:700;margin-left:auto;padding:8px 11px}
+#toolRail.editing :is(#railHeading,#brushes,#mapTools,#structureTools,#foldRail){display:none}
+#toolRail.editing h2:after{content:none}
+#toolRail:not(.folded) #brushes button,#toolRail #mapTools button,#toolRail #structureTools button[data-option]{font-size:var(--tool-size,13px);overflow-wrap:anywhere}
+#toolRail #structureTools>button:not([data-option]){font-size:var(--tool-size,14px);overflow-wrap:anywhere}
+#toolEditor{padding:9px}
+#toolGuide,#toolSave{display:block;color:var(--m);line-height:1.45;font-size:12px;padding:3px 4px 8px}
+#toolSave{padding-top:10px}
+.toolRow{padding:10px 1px;border-top:1px solid var(--l);scroll-margin-top:55px}
+.toolRow>div:first-child{display:flex;align-items:center;gap:7px;line-height:1.3;overflow-wrap:anywhere;padding:0 3px 8px}
+.toolRow>div:first-child:before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.toolRow output{font-size:11px;white-space:nowrap;margin-left:auto;color:var(--m);font-variant-numeric:tabular-nums}
+.toolButtons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#toolRail .toolButtons button{justify-content:center;padding:0;height:35px;font-size:14px;letter-spacing:-.4px}
+#toolRail .toolButtons button:nth-child(n+3){font-size:19px}
+#toolRail .toolButtons button:last-child{color:var(--a)}
+#toolRail .toolRow.isHidden button:last-child{color:#ffcb86;background:#342d26;border-color:#805933}
+.toolRow.isHidden>div:first-child{color:var(--m);text-decoration:line-through}
+#toolRail #resetTools{width:100%;font-size:13px;justify-content:center;margin-top:8px}
+#toolRail button:focus-visible{outline:2px solid var(--a);outline-offset:-2px}
+@media(min-width:941px){
+ #toolRail.folded:not(.structure) h2{flex-direction:column;padding:6px}
+}
+@media(max-width:940px){
+ #analysis #toolRail:not(.editing){display:flex;align-items:center}
+ #analysis #toolRail:not(.editing) h2{display:flex;flex:none;position:static;border:0;padding:5px}
+ #analysis #toolRail:not(.editing) h2:has(#editTools[hidden]),#analysis #toolRail h2 :is(#railHeading,#foldRail){display:none}
+ #analysis #toolRail.editing{max-height:62dvh;overscroll-behavior:contain}
+ #analysis #toolRail.editing h2{display:flex}
+ #analysis #toolRail .toolButtons button{height:44px}
+ #analysis #toolRail .toolRow{padding-inline:6px}
+ #analysis #toolRail>div[role=group]{min-width:0;flex:1}
+}
+@media(min-width:941px) and (max-width:1210px){
+ #analysis.pinned #toolRail:not(.editing){display:flex;align-items:center}
+ #analysis.pinned #toolRail h2{display:flex;flex-direction:row}
+ #analysis.pinned #toolRail:not(.editing) h2{position:static;border:0;padding:5px}
+ #analysis.pinned #toolRail:not(.editing) h2:has(#editTools[hidden]),#analysis.pinned #toolRail h2 :is(#railHeading,#foldRail){display:none}
+ #analysis.pinned #toolRail.folded #brushes button{font-size:var(--tool-size,13px)}
+ #analysis.pinned #toolRail.editing{max-height:55dvh}
+}
+#toolRail.editing h2 #railHeading{display:none!important}

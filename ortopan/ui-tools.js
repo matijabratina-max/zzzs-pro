@@ -19,9 +19,11 @@ function syncStructureTools(){
   $('brushes').hidden=panel.hidden=true
   rail.classList.add('structure')
   putText($('railHeading'),'Oznake')
+  toolLayout.show($('mapTools'),'map-'+paletteKind)
   return
  }
  const active=!tooth&&key()!==regions[0]&&key()!==regions[6]
+ if(!active)toolLayout.show($('brushes'),'teeth')
  if(!active&&panel.hidden&&!rail.classList.contains('structure'))return
  const side=area===5||area===0?'desno':'levo'
  const title=structureFocus?(structureFocus==='fm'?'Foramen mentale':structureFocus==='roots'?'Dno sinusa':'Mandibularni kanal')+' · '+side:key()
@@ -57,7 +59,7 @@ function syncStructureTools(){
   function show(focus){
    structureFocus=focus
    syncStructureTools();renderJaw()
-   panel.querySelector('button:not(:disabled)')?.focus({preventScroll:true})
+   panel.querySelector('button:not(:disabled):not([hidden])')?.focus({preventScroll:true})
   }
   if(structureFocus){
    const ids=structureFocus==='fm'?['fm','site','height']:structureFocus==='canal'?['canal']:[]
@@ -130,6 +132,7 @@ function syncStructureTools(){
    ;(el.querySelector('button:not(:disabled),select:not(:disabled)')||el).focus({preventScroll:true})
   }
  }
+ toolLayout.show(panel,structureFocus?'':'structure-'+key())
  for(const button of panel.querySelectorAll('[data-option]')){
   const source=tags[button.dataset.option],on=source.classList.contains('on')
   pressed(button,on)
@@ -151,7 +154,7 @@ function setupToothTools(){
   svg.append(line)
   return svg
  }
- $('toolRail').querySelector('h2').prepend(symbol('M4 5H20M4 12H20M4 19H20M8 3V7M16 10V14M10 17V21'))
+ $('editTools').append(symbol('M4 5H20M4 12H20M4 19H20M8 3V7M16 10V14M10 17V21'))
  for(const [id,path] of Object.entries({
   teethTab:'M12 4C3-1 1 7 4 12C6 15 5 22 8 22S9 13 12 13S13 22 16 22S18 15 20 12C23 5 20 0 12 4Z',
   areaTab:'M3 5L6 4L8 14Q12 18 16 14L18 4L21 5L19 17Q12 24 5 17Z',

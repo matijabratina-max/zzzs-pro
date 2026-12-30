@@ -2,7 +2,7 @@
 const reportComposer=(()=>{
  const {low,end,join,phrase,toothText}=reportLanguage
  const {planRelations,region}=reportRegions
- const {normalSummary,missingGroups,groupTeeth,cariesGroup,sharedCaries,groupedText,boneSummary,pairedAreas}=reportGroups
+ const {normalSummary,missingGroups,groupTeeth,cariesGroup,sharedCaries,groupedText,boneSummary,periodontalFindings,pairedAreas}=reportGroups
  function compose(input,brief=false){
   const blocks=[]
   const priorities=new Map()
@@ -77,21 +77,11 @@ const reportComposer=(()=>{
   const overall=input.find(r=>r.key===regions[2])
   if(overall)summary.push(region(overall))
   for(const q of ['1','2','4','3','5','6','8','7']){
-   const parts=new Map()
    const quadrant=perioRows.filter(r=>r.t[0]===q).sort((a,b)=>a.t-b.t)
    if(!quadrant.length)continue
-   summary.push(...boneSummary(quadrant))
-   for(const r of quadrant){
-    for(const tag of perioTags.filter(tag=>tag!==choices[10]&&r.tags.includes(tag))){
-     const sentence=toothText({...r,t:'FDI',n:'',tags:[tag]})
-     if(!parts.has(sentence))parts.set(sentence,[])
-     parts.get(sentence).push(r.t)
-    }
-   }
-   for(const [sentence,ids] of parts){
-    const template=ids.length===1?sentence:sentence.replace('Ob zobu FDI','Ob zobeh FDI').replace('furkaciji zoba FDI','furkacijah zob FDI').replace('Regija FDI','Regije FDI').replace('Zob FDI',ids.length===2?'Zoba FDI':'Zobje FDI')
-    summary.push(template.replace('FDI',join(ids)))
-   }
+   const combined=brief&&reportGroups.periodontalProposal(quadrant)
+   if(combined)summary.push(combined)
+   else summary.push(...boneSummary(quadrant),...periodontalFindings(quadrant))
   }
   add('Parodontalni status',summary)
   areas('Čeljustni kosti',[regions[5],...fields.slice(2)])

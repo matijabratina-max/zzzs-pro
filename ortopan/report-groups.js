@@ -1,6 +1,6 @@
 // Grouping operates on copies. Keep individual notes, root relations and measurements.
 const reportGroups=(()=>{
- const {low,end,join,phrase,unknown,surfaces,site,cariesText}=reportLanguage
+ const {low,end,join,phrase,unknown,surfaces,site,cariesText,restorationFacts}=reportLanguage
  // A summary is scoped to one complete arch and one dentition.
  // Developmental records and findings listed only in other sections
  // must never be silently included in 'preostali'.
@@ -87,7 +87,7 @@ const reportGroups=(()=>{
    return JSON.stringify(['simple',isMilk(row.t),ids,!!row.treatedContext,row.n.trim()])
   }
   if(ids.some(i=>![3,4,5,7,8].includes(i)))return null
-  if(Object.keys(d).some(k=>k!=='4'||Object.keys(d[k]).some(f=>f!=='sides')))return null
+  if(Object.keys(d).some(k=>Object.keys(d[k]).some(f=>k!=='4'||f!=='sides')))return null
   if(ids.includes(4)&&ids.includes(5))return null
   const signature=[isMilk(row.t)?'milk':'adult',ids.join(','),d[4]?.sides?.join('')||'']
   return row.n.trim()?JSON.stringify([...signature,row.n.trim()]):signature.join('|')
@@ -102,8 +102,30 @@ const reportGroups=(()=>{
   }
   return sentences.join(separator)
  }
+ // Pair plain restorations only. Detailed findings, notes and root relations
+ // have distinct keys and remain independent report entries.
+ function combineNeighbours(groups,kind){
+  const simple=[...groups].filter(([key])=>key.startsWith(kind+'|4|')||key===kind+'|5|')
+  if(simple.length!==2)return
+  const sorted=simple.map(([key,g])=>({key,group:g,ts:g.items.map(r=>r.t).sort()}))
+   .sort((a,b)=>a.ts[0]-b.ts[0])
+  const [a,b]=sorted,all=[...a.ts,...b.ts]
+  if(all.length<3||all.length>4||!all.every((t,i)=>t[0]===all[0][0]&&+t===+all[0]+i))return
+  const clause=({ts,group},first)=>{
+   const n=Math.min(2,ts.length-1)
+   const crown=group.ids[0]===5
+   const noun=(crown?['prevleka','prevleki','prevleke']:['zalivka','zalivki','zalivke'])[n]
+   const code=group.items[0].details?.[4]?.sides?.join('')
+   const verb=first?[' je vidna ',' sta vidni ',' so vidne '][n]:' pa '
+   return (first?'Na ':'na ')+(n?'zobeh ':'zobu ')+join(ts)+verb+noun+(code?' '+code:'')
+  }
+  simple[0][1].summary=end(clause(a,true)+', '+clause(b,false))
+  groups.delete(simple[1][0])
+  return true
+ }
  function combineFillings(groups){
   for(const kind of ['adult','milk']){
+   if(combineNeighbours(groups,kind))continue
    const batch=[...groups].filter(([key,g])=>key.startsWith(kind+'|4|')&&g.items.length===1&&g.items[0].details?.[4]?.sides?.length)
    if(batch.length===1){
     const crownKey=kind+'|5|',crowns=groups.get(crownKey)?.items
@@ -127,7 +149,43 @@ const reportGroups=(()=>{
   if(d.sides?.length!==1||!surfaces[d.sides[0]]||d.type===unknown||d.depth===unknown)return null
   return ['sites',isMilk(r.t),d.type||'',d.depth||''].join('|')
  }
+ // Only merge localized defects when each tooth has the same complete description.
+ function restorationKey(r,ids){
+  if(r.dev||r.n.trim()||!ids.includes(4)||ids.some(i=>i!==3&&i!==4))return null
+  const {filling,caries,margins,linked}=restorationFacts(r)
+  if(!filling.sides?.length||!margins.length||caries&&!linked)return null
+  if(Object.keys(r.details).some(k=>!ids.includes(+k)))return null
+  if(Object.keys(filling).some(k=>!['sides','margin','place','edges'].includes(k)))return null
+  if(caries&&Object.keys(caries).some(k=>!['type','sides','depth'].includes(k)))return null
+  const defects=[]
+  for(const edge of margins){
+   if(edge!==filling&&Object.keys(edge).some(k=>!['margin','place'].includes(k)))return null
+   if(!['Previs','Robna špranja','Fraktura zalivke'].includes(edge.margin)||edge.place?.length!==1)return null
+   const side=edge.place[0]
+   if(!surfaces[side]||!filling.sides.includes(side))return null
+   defects.push([side,edge.margin])
+  }
+  return JSON.stringify(['restoration',isMilk(r.t),filling.sides,defects.sort(),caries?.type,caries?.sides,caries?.depth])
+ }
+ function sharedRestorations(items,ts,two){
+  const {filling,caries,margins}=restorationFacts(items[0])
+  const lead='Na zobeh '+ts+(two?' sta vidni zalivki ':' so vidne zalivke ')+filling.sides.join('')
+  const defects=margins.map(e=>{
+   const adj=surfaces[e.place[0]]
+   if(e.margin==='Previs')return adj+' previs'
+   return adj.slice(0,-1)+'o '+(e.margin==='Robna špranja'?'robno špranjo':'frakturo')
+  })
+  const detail=(two?'Obe imata ':'Vse navedene zalivke imajo ')+join(defects)
+  const decay=caries?cariesText(caries,null,true,undefined,two?'obeh zalivk':'vseh navedenih zalivk'):''
+  return phrase([lead,detail,decay])
+ }
  function sharedCaries(items,brief){
+  const first=items[0].details[3],side=first.sides[0]
+  if(items.every(r=>r.details[3].sides[0]===side)){
+   const where='na '+surfaces[side]+'h ploskvah zob '+join(items.map(r=>r.t).sort())
+   if(brief&&!first.depth)return end('Sum na '+(first.type?low(first.type)+' ':'')+'karies '+where)
+   return cariesText(first,null,false,where)
+  }
   return shortSeries(items,group=>{
    const places=group.map(r=>site(r.details[3].sides)+' zoba '+r.t)
    const where=join(places)
@@ -149,6 +207,7 @@ const reportGroups=(()=>{
    const what={9:'periapikalna sprememba',14:'resorpcija',15:'fraktura'}[ids[0]]
    return end('Pri vsakem od '+treated+'zob '+ts+' je vidna '+what)
   }
+  if(ids.includes(4)&&restorationKey(items[0],ids))return sharedRestorations(items,ts,two)
   if(ids.includes(6))return ponticGroup(items,ts,two)
   if(ids.includes(5)&&ids.every(id=>[5,7,8].includes(id)))return crownGroup(ids,items,ts,two)
   const predicates=[]
@@ -170,14 +229,17 @@ const reportGroups=(()=>{
   return phrase(lines)
  }
  // Summarise only identical measured sites. Extent comes from the explicit regional assessment.
+ function boneAmount(v){
+  if(v.mes&&v.mes===v.dist)return 'mezialno in distalno '+v.mes
+  return join([v.mes&&v.mes!==unknown&&'mezialno '+v.mes,v.dist&&v.dist!==unknown&&'distalno '+v.dist].filter(Boolean))
+ }
  function boneDescription(v,ids){
   const at=(ids.length===1?'Ob zobu ':'Ob zobeh ')+join(ids)
   const sides=[['mes','mezialno'],['dist','distalno']]
   const values=sides.filter(([k])=>v[k]&&v[k]!==unknown)
   const missing=sides.filter(([k])=>v[k]===unknown).map(([,side])=>side)
   const shape=v.shape&&v.shape!==unknown?low(v.shape)+' ':''
-  const amount=values.length===2&&v.mes===v.dist?'mezialno in distalno '+v.mes:
-   join(values.map(([k,side])=>side+' '+v[k]))
+  const amount=boneAmount(v)
   const lines=[]
   if(missing.length===2){
    lines.push(at+' izgube alveolarne kosti mezialno in distalno ni mogoče oceniti')
@@ -191,10 +253,10 @@ const reportGroups=(()=>{
   else if(shape&&!values.length&&missing.length)lines.push('Označeni vzorec izgube kosti je '+low(v.shape).replace(/a$/,'i'))
   return phrase(lines)
  }
- function defectDescription(v,ids){
+ function defectDescription(v,ids,context=false){
   if(!v.defect)return ''
-  const at=(ids.length===1?'ob zobu ':'ob zobeh ')+join(ids)
-  if(v.defect===unknown)return end('Vertikalnega defekta '+at+' ni mogoče oceniti')
+  const at=context?'':(ids.length===1?'ob zobu ':'ob zobeh ')+join(ids)
+  if(v.defect===unknown)return end('Vertikalnega defekta'+(at?' '+at:'')+' ni mogoče oceniti')
   const depth=value=>value.replace('> ','več kot ')
   const sides=[['Mezialno',v.depthM],['Distalno',v.depthD]]
   const both=v.defect==='Obojestransko'
@@ -205,7 +267,7 @@ const reportGroups=(()=>{
     value===unknown&&'Globine defektov ni mogoče oceniti'])
   }
   return phrase(sides.filter(([side])=>both||v.defect===side).flatMap(([side,value])=>[
-   side+' '+at+(ids.length===1?' je viden vertikalni defekt':ids.length===2?' sta vidna vertikalna defekta':' so vidni vertikalni defekti')+(value&&value!==unknown?' z ocenjeno globino '+(ids.length>1?'po ':'')+depth(value):''),
+   side+(at?' '+at:'')+(ids.length===1?' je viden vertikalni defekt':ids.length===2?' sta vidna vertikalna defekta':' so vidni vertikalni defekti')+(value&&value!==unknown?' z ocenjeno globino '+(ids.length>1?'po ':'')+depth(value):''),
    value===unknown&&'Globine defekta '+low(side)+' ni mogoče oceniti'
   ]))
  }
@@ -221,8 +283,61 @@ const reportGroups=(()=>{
     map.get(key).ids.push(r.t)
    }
   }
-  return [...Array.from(groups.values(),g=>boneDescription(g.v,g.ids)),
-   ...Array.from(defects.values(),g=>defectDescription(g.v,g.ids))]
+  // Compare only two adjacent teeth with the same known pattern and measured sites.
+  const entries=[...groups.values()],lines=[]
+  for(let i=0;i<entries.length;i++){
+   const {v,ids}=entries[i],next=entries[i+1]
+   const comparable=ids.length===1&&next?.ids.length===1&&+ids[0]+1===+next.ids[0]&&
+    v.shape&&v.shape!==unknown&&v.shape===next.v.shape&&(v.mes||v.dist)&&
+    !v.defect&&!next.v.defect&&['mes','dist'].every(k=>
+     v[k]!==unknown&&next.v[k]!==unknown&&Boolean(v[k])===Boolean(next.v[k]))
+   if(comparable){
+    lines.push(end('Ob zobu '+ids[0]+' znaša ocenjena '+low(v.shape)+' izguba alveolarne kosti '+
+     boneAmount(v)+', ob zobu '+next.ids[0]+' pa '+boneAmount(next.v)))
+    i++
+   }else lines.push(boneDescription(v,ids))
+  }
+  return [...lines,...Array.from(defects.values(),g=>defectDescription(g.v,g.ids))]
+ }
+ // Keep location, certainty and tooth numbers together, without editing generated prose.
+ function periodontalFindings(records,context=false){
+  const groups=new Map()
+  for(const r of records)for(const id of [11,16]){
+   if(!r.tags.includes(choices[id]))continue
+   const data=r.details?.[id]||{},look=data.look
+   const sites=[...data.location||[]].map(low)
+   const key=JSON.stringify([id,look,[...sites].sort()])
+   if(!groups.has(key))groups.set(key,{id,look,sites,ids:[]})
+   groups.get(key).ids.push(r.t)
+  }
+  return Array.from(groups.values(),({id,look,sites,ids})=>{
+   const one=ids.length===1,ts=join(ids),where=join(sites)
+   if(id===16)return end((one?'Ob zobu ':'Ob zobeh ')+ts+' so '+(where?where+' ':'')+'vidne mineralizirane obloge')
+   const at=context?(one?'V furkaciji':'V furkacijah'):(one?'V furkaciji zoba ':'V furkacijah zob ')+ts
+   const location=where?where[0].toUpperCase()+where.slice(1)+' '+low(at):at
+   if(look===unknown)return end(location+' radiolucence ni mogoče oceniti')
+   if(look==='Sumljiva')return end(location+' je sum na radiolucenco')
+   if(look==='Vidna')return end(location+' je vidna radiolucenca')
+   const label=one?'Označena je furkacija zoba ':ids.length===2?'Označeni sta furkaciji zob ':'Označene so furkacije zob '
+   return end(label+ts+(where?' '+where:''))
+  })
+ }
+ // A single subject may be shared only when every recorded site agrees.
+ function periodontalProposal(records){
+  const first=records[0],v=first.details?.[10],f=first.details?.[11]
+  if(!v||!first.tags.includes(choices[10])||(!v.defect&&!first.tags.includes(choices[11])))return ''
+  const signature=r=>JSON.stringify([r.tags.includes(choices[10]),r.details?.[10],
+   r.tags.includes(choices[11]),r.details?.[11]])
+  const key=signature(first)
+  if(records.some(r=>signature(r)!==key))return ''
+  const ids=records.map(r=>r.t)
+  // Use the independent descriptions whenever the scope of a measurement is uncertain.
+  if(!v.shape||v.shape===unknown||!v.mes||!v.dist||[v.mes,v.dist].includes(unknown))return ''
+  if(first.tags.includes(choices[11])&&!f?.look)return ''
+  if(ids.length===1&&v.defect==='Obojestransko')return ''
+  const subject=(ids.length===1?'Zob ':ids.length===2?'Zoba ':'Zobje ')+join(ids)
+  const amount=subject+' – ocenjena '+low(v.shape)+' izguba alveolarne kosti '+boneAmount(v)
+  return phrase([amount,defectDescription(v,ids,true),...periodontalFindings(records,true)])
  }
  // Compare sides by coded location, independently of selection order. Strip only
  // facts already rendered together; retain all side-specific relations and measurements.
@@ -308,12 +423,12 @@ const reportGroups=(()=>{
     if(!r.tags.length&&!r.n.trim())continue
     if(!r.n.trim()&&r.tags.length===1&&simple.includes(r.tags[0]))continue
     const ids=r.tags.map(x=>choices.indexOf(x)).sort((a,b)=>a-b)
-    const key=(!dental.has(r.t)&&(prostheticKey(r,ids)||(r.tags.length===source.tags.length&&(cariesGroup(source)||groupKey(source,ids)))))||'tooth'+r.t
+    const key=(!dental.has(r.t)&&(prostheticKey(r,ids)||(r.tags.length===source.tags.length&&(cariesGroup(source)||restorationKey(source,ids)||groupKey(source,ids)))))||'tooth'+r.t
     if(!groups.has(key))groups.set(key,{ids,items:[]})
     groups.get(key).items.push(r)
    }
    if(!brief)combineFillings(groups)
    return groups
  }
- return Object.freeze({normalSummary,missingGroups,groupTeeth,cariesGroup,sharedCaries,groupedText,boneSummary,pairedAreas})
+ return Object.freeze({normalSummary,missingGroups,groupTeeth,cariesGroup,sharedCaries,groupedText,boneSummary,periodontalFindings,periodontalProposal,pairedAreas})
 })()

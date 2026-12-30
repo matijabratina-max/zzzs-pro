@@ -1,22 +1,31 @@
 let pdfURL,revision=0,cachedPDF=null
 const pendingScripts=new Map()
 function loadPDFScript(src){
- if(!pendingScripts.has(src)){
-  pendingScripts.set(src,new Promise((resolve,reject)=>{
-   const script=document.createElement('script')
-   script.src=src
-   script.onload=resolve
-   script.onerror=()=>{pendingScripts.delete(src);script.remove();reject(Error('PDF'))}
-   document.head.append(script)
-  }))
- }
- return pendingScripts.get(src)
+ if(pendingScripts.has(src))return pendingScripts.get(src)
+ // Share only in-flight requests. A failed or stalled script must be retryable.
+ const task=new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  script.src=src
+  const timer=setTimeout(()=>finish(Error('PDF timeout')),30000)
+  function finish(error){
+   clearTimeout(timer)
+   script.onload=script.onerror=null
+   if(error){script.remove();reject(error)}
+   else resolve()
+  }
+  script.onload=()=>finish()
+  script.onerror=()=>finish(Error('PDF'))
+  try{document.head.append(script)}catch(error){finish(error)}
+ }).finally(()=>pendingScripts.delete(src))
+ pendingScripts.set(src,task)
+ return task
 }
 async function loadPDFTools(){
  const tasks=[]
  if(!window.jspdf?.jsPDF)tasks.push(loadPDFScript('jspdf.umd.min.js'))
  if(typeof reportFont==='undefined')tasks.push(loadPDFScript('report-font.js'))
  if(tasks.length)await Promise.all(tasks)
+ if(!window.jspdf?.jsPDF||typeof reportFont==='undefined')throw Error('PDF')
 }
 const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
 const pdfLabel=appleMobile?'Pripravi PDF':'Prenesi PDF'

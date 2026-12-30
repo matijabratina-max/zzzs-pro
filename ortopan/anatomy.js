@@ -41,6 +41,12 @@ function updatePair(t,art){
 function jawCaption(){
  return (visibleMilk().length?'Vijolične številke – mlečni zobje. Modre številke – stalni nasledniki. NV – zametek ni viden. Črtkane prazne obrobe prikazujejo neocenjena mesta. ':'')+overviewCaption
 }
+// Reuse signatures on selection and for untouched teeth after an edit.
+const toothSignatures=new WeakMap()
+function toothSignature(row){
+ if(!toothSignatures.has(row))toothSignatures.set(row,JSON.stringify([row.tags,row.details,row.dev]))
+ return toothSignatures.get(row)
+}
 function renderJaw(){
  // Returning to the panorama reconciles its signature. Export uses fullJaw(false).
  if($('jawBlock').hidden)return
@@ -49,7 +55,7 @@ function renderJaw(){
  if(!panel.open){lastJaw='';lastTeeth.clear();resetJawIndex();if(box.firstChild)box.replaceChildren();return}
  const milk=visibleMilk()
  const sig=JSON.stringify([mode(),milk,exam.rows.filter(r=>!r.t).map(r=>[r.key,r.tags,r.landmarks,r.lesions?.length,r.sinusSites])])
- const next=new Map(exam.rows.filter(r=>r.t).map(r=>[r.t,JSON.stringify([r.tags,r.details,r.dev])]))
+ const next=new Map(exam.rows.filter(r=>r.t).map(r=>[r.t,toothSignature(r)]))
  if(lastJaw!==sig||!box.firstChild){
   box.innerHTML=fullJaw(true)
   lastJaw=sig

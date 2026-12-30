@@ -72,7 +72,7 @@ function reportDifferences(original,edited){
   ['številke zob',/\b(?:[1-4][1-8]|[5-8][1-5])\b(?!\s*(?:mm|%|×))/g],
   ['mere',/(?:več kot |manj kot |približno |[<>]\s*)?\d+(?:[.,]\d+)?(?:\s*×\s*\d+(?:[.,]\d+)?)?\s*(?:mm|%)/gi],
   ['stran',/\b(?:lev|desn)\p{L}*/giu],
-  ['ploskve in korenine',/\b(?!V\s+\p{Ll})[MODIVPLB]{1,8}\b|\b(?:mezial|distal|okluzal|incizal|vestibular|lingval|palatinal|bukal|meziobukal|distobukal|meziolingval|distolingval)\p{L}*/gu],
+  ['ploskve in korenine',/\b(?!V\s+\p{Ll})[MODIVPLB]{1,8}\b|\b(?:[Mm]ezial|[Dd]istal|[Oo]kluzal|[Ii]ncizal|[Vv]estibular|[Ll]ingval|[Pp]alatinal|[Bb]ukal|[Mm]eziobukal|[Dd]istobukal|[Mm]eziolingval|[Dd]istolingval)\p{L}*/gu],
   ['stopnja gotovosti',/\b(?:sum|sumljiv\p{L}*|možen|možna|verjet\p{L}*)\b/giu],
   ['zanikanje',/\b(?:ne|ni|nista|niso|brez)\b/gi],
   ['ugotovitve',/\b(?:karies|zalivk|plomb|prevlek|protetičn|implantat|vsad|vrš|previs|fraktur|radiolucen|periapikal|kanal|apeks|retiniran|manjka|resorpcij|polnit|homogen|nehomogen|sekundarn|primarn|prvem|drugem|pred|prek)\p{L}*|špranj\p{L}*/giu]
