@@ -32,9 +32,26 @@ function setupPrint(){
   try{printing=true;window.print()}finally{printing=false}
  }
  window.onbeforeprint=()=>{
-  const box=$('report')
-  if(!printing){box.textContent='Pred tiskanjem preveri izvid z gumbom »Natisni« v OrtoPanu.';return}
-  box.textContent=summary()
+  const report=$('report')
+  if(!printing){report.textContent='Pred tiskanjem preveri izvid z gumbom »Natisni« v OrtoPanu.';return}
+  clearPrintCopy()
+  const format=$('pdfFormat').value
+  const data=exportSnapshot()
+  if(format!=='figures'){
+   const body=document.createElement('div')
+   body.textContent=summary(data)
+   const signature=document.createElement('div')
+   signature.className='printSignature'
+   signature.textContent='Podpis zdravnika'+(data.meta.readerName?'\n'+data.meta.readerName:'')
+   report.append(body,signature)
+  }
+  if(format==='report')return
+  const box=document.createElement('div')
+  box.className='printAppendix'
+  const header=document.createElement('div')
+  header.textContent=['Grafična priloga · '+data.title,...caseLines(data.meta)].join('\n')
+  box.append(header)
+  report.append(box)
   const {overview,perio,landmarks,joint}=exportFigures()
   appendPrintFigure(box,overview,'jawPrint')
   appendPrintFigure(box,perio,'periodontalPrint')

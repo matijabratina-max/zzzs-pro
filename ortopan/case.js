@@ -43,6 +43,7 @@ function checkDates(required=false){
  return !problem
 }
 function resetCaseData(){
+ $('pdfFormat').value='both'
  window.resetClinicMark?.()
  $('clinic').value=$('readerName').value=''
  $('age').value='';$('dentitionMode').value='Stalna'
