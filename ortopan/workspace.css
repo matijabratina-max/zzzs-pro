@@ -470,3 +470,12 @@ body:has(#intake:not([hidden])){background:radial-gradient(ellipse at 50% 20%,#1
  #analysis.pinned #toolRail .toolCategory{display:none}
  #analysis.pinned #toolRail .groupClosed:not([hidden]){display:flex}
 }
+#markPanel{grid-column:1/-1;font-size:14px;color:var(--m)}
+#markPanel summary{color:var(--a);cursor:pointer;padding:5px 0}
+#markPanel .row{margin:8px 0;flex-wrap:wrap}
+#markPreview{width:88px;height:44px;background:white center/contain no-repeat;border-radius:6px}
+#markStatus{display:block;line-height:1.5}
+#exportTools{flex-wrap:wrap}
+#exportTools label{display:flex;flex:1 0 100%;min-width:0;gap:8px;align-items:center;font-size:13px;color:var(--m);flex-wrap:wrap}
+#exportTools select{flex:1;min-width:min(100%,205px);min-height:42px;font:inherit;color:#e8eef4;background:#0d1620;border:1px solid #405265;border-radius:8px;padding:8px}
+@media(pointer:coarse){#exportTools select{font-size:16px}}

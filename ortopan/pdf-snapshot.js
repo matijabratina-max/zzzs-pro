@@ -1,6 +1,7 @@
 // Resolve every figure synchronously before loading fonts or decoding images.
 function pdfSnapshot(plain=false){
  const data=exportSnapshot()
+ data.logo=clinicMark.get()
  data.providerHeader=providerLines(data.meta)
  if(plain)return {...data,figures:[]}
  const byKey=new Map(exam.rows.map(r=>[r.key,r]))
@@ -44,3 +45,65 @@ function pdfSnapshot(plain=false){
  if(joint)figures.push(joint)
  return {...data,figures}
 }
+
+// A clinic mark is transient and deliberately excluded from exam history.
+const clinicMark=(()=>{
+ const choose=$('chooseMark'),remove=$('removeMark'),preview=$('markPreview'),status=$('markStatus')
+ let mark=null,version=0
+ function reset(message='PNG ali JPG do 5 MB. Samo za trenutni pregled.'){
+  version++;mark=null
+  window.invalidatePDF?.()
+  preview.style.backgroundImage='';preview.hidden=remove.hidden=true
+  status.textContent=message
+  $('beginAnalysis').disabled=false
+  choose.textContent='Dodaj logotip'
+ }
+ async function load(file){
+  if(!file)return
+  reset()
+  if(!['image/png','image/jpeg'].includes(file.type)||file.size>5242880){
+   reset('Izberi sliko PNG ali JPG do 5 MB.');return
+  }
+  const id=version
+  $('beginAnalysis').disabled=true
+  status.textContent='Pripravljam logotip …';remove.hidden=false
+  let url
+  try{
+   url=URL.createObjectURL(file)
+   const image=new Image()
+   await new Promise((ok,fail)=>{
+    const timer=setTimeout(fail,10000)
+    image.onload=()=>{clearTimeout(timer);ok()}
+    image.onerror=()=>{clearTimeout(timer);fail()}
+    image.src=url
+   })
+   if(version!==id)return
+   const w=image.naturalWidth,h=image.naturalHeight
+   if(!w||!h||w*h>16000000)throw Error('Size')
+   const scale=Math.min(1,640/w,320/h)
+   const canvas=document.createElement('canvas')
+   canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale))
+   const ctx=canvas.getContext('2d')
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)
+   ctx.drawImage(image,0,0,canvas.width,canvas.height)
+   const data=canvas.toDataURL('image/jpeg',.96)
+   if(!data.startsWith('data:image/jpeg'))throw Error('JPEG')
+   mark={data,ratio:w/h}
+   preview.style.backgroundImage='url("'+data+'")';preview.hidden=false
+   status.textContent='Logotip bo na vseh straneh PDF do novega pregleda ali osvežitve.'
+   choose.textContent='Zamenjaj'
+   $('beginAnalysis').disabled=false
+  }catch{
+   if(version===id)reset('Logotip ni dodan. Preveri sliko PNG ali JPG do 16 milijonov pik.')
+  }finally{if(url)URL.revokeObjectURL(url)}
+ }
+ choose.onclick=()=>{
+  const input=document.createElement('input')
+  input.type='file';input.accept='image/png,image/jpeg'
+  input.onchange=()=>load(input.files[0])
+  input.click()
+ }
+ remove.onclick=()=>reset()
+ window.resetClinicMark=()=>reset()
+ return {get:()=>mark,load}
+})()

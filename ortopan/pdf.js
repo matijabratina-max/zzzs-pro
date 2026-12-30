@@ -38,11 +38,11 @@ function clearPDF(){
  pdfURL=null;$('pdfNotice').replaceChildren();$('pdfNotice').hidden=true
  }
 }
-function presentReport(blob,analysis,plain){
+function presentReport(blob,analysis,plain,attachment){
  const box=$('pdfNotice')
- const filename='OrtoPan-'+analysis+(plain?'-besedilo':'')+'.pdf'
+ const filename='OrtoPan-'+analysis+ (attachment?'-priloga':plain?'-besedilo':'')+'.pdf'
  const heading=document.createElement('strong'),actions=document.createElement('div'),tip=document.createElement('div')
- heading.textContent=plain?'PDF brez shem je pripravljen.':'PDF je pripravljen.'
+ heading.textContent=attachment?'Grafična priloga je pripravljena.':plain?'PDF brez shem je pripravljen.':'PDF je pripravljen.'
  actions.className='row'
  box.replaceChildren(heading,actions,tip);box.hidden=false
  let payload
@@ -84,7 +84,7 @@ window.syncPDFNotice=()=>{
  const box=$('pdfNotice')
  if(!box.hidden)placePDFNotice(box.dataset.plain==='true')
 }
-function showPDFReview(plain,messages,draft,signature){
+function showPDFReview(plain,messages,draft,signature,attachment=false){
  clearPDF()
  const id=revision,box=placePDFNotice(plain)
  const title=document.createElement('strong'),actions=document.createElement('div')
@@ -110,7 +110,7 @@ function showPDFReview(plain,messages,draft,signature){
   const next=document.createElement('button')
   next.id='confirmPDF';next.className='primary'
   next.textContent=draft?'Izvozi kot osnutek':'Izvozi PDF'
-  next.onclick=()=>{if(id===revision)return prepareReport(plain,signature)}
+  next.onclick=()=>{if(id===revision)return prepareReport(plain,signature,attachment)}
   actions.append(next)
  }
  actions.append(back)
@@ -124,13 +124,13 @@ function showPDFReview(plain,messages,draft,signature){
  box.hidden=false
  box.scrollIntoView?.({block:'center'})
 }
-async function prepareReport(plain=false,approval=null){
+async function prepareReport(plain=false,approval=null,attachment=false){
  if($('downloadPDF').disabled)return
- const reuse=cachedPDF&&cachedPDF.plain===plain&&cachedPDF.signature===JSON.stringify(caseData())
+ const reuse=cachedPDF&&cachedPDF.plain===plain&&cachedPDF.attachment===attachment&&cachedPDF.signature===JSON.stringify(caseData())
  const ok=ready(message=>showPDFReview(plain,message.split('\n')), (warnings,draft)=>{
-  const signature=JSON.stringify([plain,warnings])
+  const signature=JSON.stringify([plain,attachment,warnings])
   if(reuse||approval===signature)return true
-  showPDFReview(plain,warnings,draft,signature)
+  showPDFReview(plain,warnings,draft,signature,attachment)
   return false
  })
  if(!ok)return
@@ -144,16 +144,16 @@ async function prepareReport(plain=false,approval=null){
  const inline=plain&&textMode&&!$('reportDrawer').hidden
  const trigger=inline?textButton:btn
  placePDFNotice(plain)
- btn.disabled=textButton.disabled=true;trigger.textContent='Pripravljam …'
+ $('pdfFormat').disabled=btn.disabled=textButton.disabled=true;trigger.textContent='Pripravljam …'
  box.hidden=false;box.textContent='Pripravljam izvid …'
  try{
   const snapshot=pdfSnapshot(plain)
   await loadPDFTools()
   if(id!==revision)return
-  const file=await buildReport(snapshot)
+  const file=await buildReport({...snapshot,attachment})
   if(id===revision){
-   presentReport(file,snapshot.meta.analysis,plain)
-   cachedPDF={signature:JSON.stringify(snapshot.meta),plain}
+   presentReport(file,snapshot.meta.analysis,plain,attachment)
+   cachedPDF={signature:JSON.stringify(snapshot.meta),plain,attachment}
   }
  }catch(e){
   if(id!==revision)return
@@ -165,11 +165,15 @@ async function prepareReport(plain=false,approval=null){
   }
   box.hidden=false
  }finally{
-  btn.disabled=textButton.disabled=false
+  $('pdfFormat').disabled=btn.disabled=textButton.disabled=false
   btn.textContent=pdfLabel;textButton.textContent='PDF samo z besedilom'
   if(revision===id&&!box.hidden)box.scrollIntoView?.({block:'nearest'})
  }
 }
-$('downloadPDF').onclick=()=>prepareReport()
+$('pdfFormat').onchange=clearPDF
+$('downloadPDF').onclick=()=>{
+ const format=$('pdfFormat').value
+ return prepareReport(format==='report',null,format==='figures')
+}
 $('textPDF').onclick=()=>prepareReport(true)
 window.invalidatePDF=clearPDF
