@@ -25,6 +25,12 @@ function lesionSummary(v){
 function putText(el,value){
  if(el.textContent!==value)el.textContent=value
 }
+function setHidden(el,value){
+ if(el.hidden!==value)el.hidden=value
+}
+function setDisabled(el,value){
+ if(el.disabled!==value)el.disabled=value
+}
 function pressed(el,on){
  const value=String(on)
  if(el.getAttribute('aria-pressed')!==value)el.setAttribute('aria-pressed',value)
@@ -89,7 +95,7 @@ function badges(){
 }
 function milkChart(byTooth,dentition){
  const ids=visibleMilk(),grid=$('milkGrid')
- $('milkBox').hidden=!ids.length
+ setHidden($('milkBox'),!ids.length)
  if(grid.dataset.ids!==ids.join()){
   grid.replaceChildren()
   grid.dataset.ids=ids.join()
@@ -104,13 +110,15 @@ function milkChart(byTooth,dentition){
 }
 const extraState=[]
 function updateExtras(){
+ const selected=key(),mapMode=$('jawBlock').hidden
  extras.forEach((k,i)=>{
-  const b=$('extra'+i),r=exam.rows.find(x=>x.key===k),sel=key()===k
-  if(!$('jawBlock').hidden)pressed(b,sel)
-  b.classList.toggle('on',sel&&!areaTool)
-  const signature=JSON.stringify([!!r,r?.tags])
-  if(extraState[i]===signature)return
-  extraState[i]=signature
+  const b=$('extra'+i),r=exam.get(k),sel=selected===k
+  if(!mapMode){
+   pressed(b,sel)
+   b.classList.toggle('on',sel)
+  }
+  if(extraState[i]&&extraState[i].row===r)return
+  extraState[i]={row:r}
   const state=r?.tags[0]
   b.lastChild.textContent=r?r.tags.join(' · ')||'Opis':'Brez vnosa'
   b.lastChild.style.color=!r?'':state==='Ni ocenljivo'?'#ccbaff':['Brez posebnosti','Brez vidnih kalcinacij'].includes(state)?'#65e4cc':'#ffc076'
@@ -171,10 +179,12 @@ function renderReportList(){
  if(reportState===state)return
  invalidateReport(state)
  const list=$('list')
- $('count').textContent=exam.rows.length
- $('reportBadge').hidden=!exam.rows.length
- $('reportBadge').textContent=exam.rows.length
- $('reportToggle').setAttribute('aria-label','Izvid · število vnosov '+exam.rows.length)
+ const count=String(exam.rows.length)
+ putText($('count'),count)
+ setHidden($('reportBadge'),!exam.rows.length)
+ putText($('reportBadge'),count)
+ const label='Izvid · število vnosov '+count
+ if($('reportToggle').getAttribute('aria-label')!==label)$('reportToggle').setAttribute('aria-label',label)
  if(!exam.rows.length){
   list.innerHTML='<p>Izberi zob ali področje. Vsak vnos se sproti doda v izvid.</p>'
   return

@@ -46,9 +46,16 @@ initCaseData()
 setupPrint()
 $('copy').onclick=async()=>{
  if(!ready())return
- const text=summary()
- try{await navigator.clipboard.writeText(text);$('hint').textContent='Izvid kopiran.';setTimeout(()=>$('hint').textContent='',2400)}
- catch{prompt('Kopiraj besedilo',text)}
+ const text=summary(),request=++copyRevision
+ // Never reopen an earlier report when the clipboard responds after an edit.
+ try{await navigator.clipboard.writeText(text)}
+ catch{
+  if(request===copyRevision)prompt('Kopiraj besedilo',text)
+  return
+ }
+ if(request!==copyRevision)return
+ putText($('hint'),'Izvid kopiran.')
+ setTimeout(()=>{if(request===copyRevision)putText($('hint'),'')},2400)
 }
 $('perioEdit').onclick=()=>{
  $('region').value=regions[2];select('')

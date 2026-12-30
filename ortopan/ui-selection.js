@@ -5,12 +5,12 @@ let structureFocus=''
 const activeArea=i=>{ $('region').value=fields[i];select('') }
 let previousArea=0
 function view(area){
- const joint=jointKeys.includes(key()),neck=otherRegions.includes(key())
+ const selected=key(),joint=jointKeys.includes(selected),neck=otherRegions.includes(selected)
  const anatomy=area||neck
- if(!area&&!joint&&!neck)$('jawBlock').hidden=false
- $('jointSection').hidden=!joint
- $('anatomy').hidden=!anatomy;$('dentition').hidden=anatomy||joint
- $('adjacent').hidden=!neck;$('mapPane').hidden=neck
+ if(!area&&!joint&&!neck)setHidden($('jawBlock'),false)
+ setHidden($('jointSection'),!joint)
+ setHidden($('anatomy'),!anatomy);setHidden($('dentition'),anatomy||joint)
+ setHidden($('adjacent'),!neck);setHidden($('mapPane'),neck)
  for(const [id,on] of [['teethTab',!anatomy&&!joint],['areaTab',area],['showJoints',joint],['showNeck',neck]]){
  $(id).classList.toggle('on',on);pressed($(id),on)
  }
@@ -28,7 +28,7 @@ function record(){return exam.get(key())}
 function prepareSelection(t,focus=''){
  structureFocus=focus
  clearMulti()
- $('conflict').textContent=''
+ putText($('conflict'),'')
  if(!t)setBrush(-1)
  tooth=t
  const i=part()
@@ -37,8 +37,9 @@ function prepareSelection(t,focus=''){
  if(jointKeys.includes(key()))lastJoint=key()
  view(i>=0)
  $('selected').textContent=extra?key():i>=0?fields[i]:t?'Zob '+t:'Splošni pregled'
- $('regions').hidden=!!t||i>=0||extra
- $('prev').hidden=$('next').hidden=!t&&i<0&&!extra
+ setHidden($('regions'),!!t||i>=0||extra)
+ const hideNav=!t&&i<0&&!extra
+ setHidden($('prev'),hideNav);setHidden($('next'),hideNav)
  $('general').classList.toggle('on',!t)
  $('note').value=record()?.n||''
  $('noteLabel').textContent=t?'Opis za zob '+t:'Opis · '+key()
@@ -78,8 +79,8 @@ function paintMulti(t){
 }
 // Pair the grid with the indexed SVG targets on entry and after a redraw.
 function syncMulti(){
- $('multiBar').hidden=!multiActive
- $('formBox').hidden=multiActive
+ setHidden($('multiBar'),!multiActive)
+ setHidden($('formBox'),multiActive)
  pressed($('multiToggle'),multiActive)
  if(multiActive){
   multiNodes.clear()
@@ -92,7 +93,7 @@ function syncMulti(){
  syncMultiControls()
 }
 function syncMultiControls(){
- $('multiProblem').hidden=true
+ setHidden($('multiProblem'),true)
  $('multiTool').value=String(brush)
  $('multiCount').textContent='Izbor ('+multiTeeth.size+')'
  $('multiNumbers').textContent=multiTeeth.size?[...multiTeeth].sort().join(', '):'Klikni ali tapni zobe'
@@ -103,7 +104,7 @@ function applyMulti(){
  const {name,errors,updates}=chartActions.batch(exam.rows,activeTeeth(),multiTeeth,brush)
  if(errors.length||!updates.length){
   $('multiProblem').textContent=errors.length?'Brez sprememb. '+errors.join(' '):'Vsi izbrani zobje že imajo to oznako.'
-  $('multiProblem').hidden=false
+  setHidden($('multiProblem'),false)
   return
  }
  exam.batch(updates)

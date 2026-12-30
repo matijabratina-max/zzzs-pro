@@ -60,7 +60,7 @@ function setupReview(){
   box.onchange=()=>{
    exam.check(i,box.checked&&!gaps()[i].length)
    syncReview();remember()
-   if(window.invalidatePDF)window.invalidatePDF()
+   clearTextExport()
   }
   state.id='progress'+i
   label.append(box,i===1&&childMode()?(mode()==='Mlečna'?'Status mlečnih zob':'Stalni zobje in zametki'):s,state)
@@ -84,8 +84,8 @@ function syncReview(toothNoteOnly=false){
  next.forEach((sig,i)=>{
   if(missing[i].length||sig!==fingerprints[i])exam.check(i,false)
   const done=confirmed.has(i),state=$('progress'+i)
-  $('review'+i).checked=done
   const box=$('review'+i),locked=missing[i].length>0
+  if(box.checked!==done)box.checked=done
   if(box.disabled!==locked)box.disabled=locked
   const total=i===13?visibleMilk().length:mode()==='Mlečna'?20:32
   const label=locked?(i===1||i===13?(total-missing[i].length)+'/'+total+' · manjka '+missing[i].slice(0,4).join(', ')+(missing[i].length>4?' …':''):'Manjka · '+missing[i].join(', ')):done?'Pregledano':sig==='[]'?'Nepotrjeno':'V obdelavi'
@@ -100,11 +100,12 @@ function syncReview(toothNoteOnly=false){
  const total=mode()==='Mlečna'?primary.length:teeth.length+visibleMilk().length
  putText($('teethDone'),(total-missing[1].length-missing[13].length)+'/'+total)
  putText($('checksDone'),confirmed.size+'/'+sections.length)
- $('smallProgress').max=sections.length
- $('smallProgress').value=confirmed.size
+ const progress=$('smallProgress')
+ if(progress.max!==sections.length)progress.max=sections.length
+ if(progress.value!==confirmed.size)progress.value=confirmed.size
  putText($('entryTotal'),String(exam.rows.length))
  putText($('issueTotal'),String(errors.length+warn.length))
- $('jumpIssues').disabled=!(errors.length+warn.length)
+ setDisabled($('jumpIssues'),!(errors.length+warn.length))
  const message=[...errors,...warn].join('\n')
  if($('issues').textContent!==message){
   $('issues').textContent=message

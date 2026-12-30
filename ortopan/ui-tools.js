@@ -1,23 +1,28 @@
 // Dental toolbar, structural findings and compatible anatomical targets.
 let brush=-1,detailOnNext=false
+const brushButtons=new Map()
 function setBrush(i){
+ const previous=brush
  brush=i
  detailOnNext=false
  if(multiActive)syncMultiControls()
- for(const btn of $('brushes').querySelectorAll('button')) {
-  const active=+btn.dataset.id===i
-  btn.classList.toggle('on',active)
-  btn.setAttribute('aria-pressed',String(active))
+ if(previous!==i){
+  for(const id of [previous,i]){
+   const btn=brushButtons.get(id)
+   if(!btn)continue
+   btn.classList.toggle('on',id===i)
+   pressed(btn,id===i)
+  }
  }
- $('action').textContent=i<0?'Izberi oznako ali zob. Za več zob uporabi Ctrl + klik, ⌘ + klik ali gumb »Več zob«.':'Označuješ • '+choices[i]+'. Ponovni dotik odstrani oznako.'
+ putText($('action'),i<0?'Izberi oznako ali zob. Za več zob uporabi Ctrl + klik, ⌘ + klik ali gumb »Več zob«.':'Označuješ • '+choices[i]+'. Ponovni dotik odstrani oznako.')
  $('grid').classList.toggle('painting',i>=0)
 }
 // The side panel shares the original form controls and their validation.
 function syncStructureTools(){
  const rail=$('toolRail'),panel=$('structureTools'),area=part()
  if($('jawBlock').hidden){
-  $('brushes').hidden=panel.hidden=true
-  rail.classList.add('structure')
+  setHidden($('brushes'),true);setHidden(panel,true)
+  rail.classList.toggle('structure',true)
   putText($('railHeading'),'Oznake')
   toolLayout.show($('mapTools'),'map-'+paletteKind)
   return
@@ -173,6 +178,9 @@ function setupToothTools(){
   }
   const btn=document.createElement('button')
   btn.dataset.id=i
+  brushButtons.set(i,btn)
+  btn.classList.toggle('on',i===brush)
+  pressed(btn,i===brush)
   if(i>=3)btn.dataset.surface=i
   btn.textContent=i<0?'Izberi zob':choices[i]
   btn.title=btn.textContent
@@ -216,8 +224,9 @@ function areaMarked(r,name){
 }
 function syncAreaPalette(){
  const mapMode=$('jawBlock').hidden
- $('mapTools').hidden=$('mapAction').hidden=!mapMode
- const kind=!mapMode?'':jointKeys.includes(key())?'joint':otherRegions.includes(key())?'neck':'jaw'
+ setHidden($('mapTools'),!mapMode);setHidden($('mapAction'),!mapMode)
+ const selected=key(),selectedArea=fields.indexOf(selected)
+ const kind=!mapMode?'':jointKeys.includes(selected)?'joint':otherRegions.includes(selected)?'neck':'jaw'
  if(kind!==paletteKind){
   paletteKind=kind
   areaTool=''
@@ -228,10 +237,10 @@ function syncAreaPalette(){
  extras.forEach((k,i)=>{
   const button=$('extra'+i),tool=targets?.includes(k)?areaTool:''
   const marked=areaMarked(exam.get(k),tool)
-  button.disabled=!!tool&&!extraOptions(k).includes(tool)
+  setDisabled(button,!!tool&&!extraOptions(k).includes(tool))
   button.classList.toggle('applied',marked)
-  button.classList.toggle('on',!tool&&key()===k)
-  pressed(button,tool?marked:key()===k)
+  button.classList.toggle('on',!tool&&selected===k)
+  pressed(button,tool?marked:selected===k)
  })
  if(targets){
   const count=targets.filter(k=>exam.rows.some(r=>r.key===k)).length
@@ -246,11 +255,11 @@ function syncAreaPalette(){
   const blocked=!areaAllows(i,jawTool)
   const marked=areaMarked(exam.get(key),jawTool)
   const shape=$('shape'+i),button=$('area'+i)
-  button.disabled=blocked
-  shape.setAttribute('aria-disabled',String(blocked))
+  setDisabled(button,blocked)
+  if(shape.getAttribute('aria-disabled')!==String(blocked))shape.setAttribute('aria-disabled',String(blocked))
   for(const node of [shape,button]){
    node.classList.toggle('applied',marked)
-   pressed(node,jawTool?marked:part()===i)
+   pressed(node,jawTool?marked:selectedArea===i)
   }
  })
  if(mapMode){
@@ -260,7 +269,7 @@ function syncAreaPalette(){
    scope=valid.length===targets.length?'vsa področja':valid.map(k=>k===regions[4]?'Primerjava obeh sklepov':k===septum?'Nosni pretin':k).join(' · ')
   }else scope=areaAllows(0,areaTool)&&areaAllows(2,areaTool)?'sinusa in čeljusti':areaAllows(0,areaTool)?'samo sinusa':'samo čeljusti'
   putText($('mapHint'),areaTool?areaTool+' · '+scope:'Izberi oznako ali klikni področje za podrobnosti.')
-  $('stopAreaTool').hidden=!areaTool
+  setHidden($('stopAreaTool'),!areaTool)
  }
 }
 function buildPalette(kind){
@@ -397,7 +406,7 @@ function options(){
   btn.classList.toggle('on',checked)
  }
  putText($('saved'),r?'Vpisano v izvid':'Brez vnosa')
- $('erase').hidden=!r
+ setHidden($('erase'),!r)
 }
 function changeTooth(id,fast=false,advanced=false){
  if(examIdentity.locked||multiActive)return false

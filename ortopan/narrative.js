@@ -124,9 +124,11 @@ function refreshProse(){
  putText($('textState'),stale?'Vnosi so se spremenili. Primerjaj besedili.':written?'Ročno urejen zapis':'Besedilo se sproti posodablja iz vnosov.')
  $('textState').classList.toggle('warn',stale)
 }
+let copyRevision=0
 function clearTextExport(){
- $('report').replaceChildren()
- $('hint').textContent=''
+ copyRevision++
+ if($('report').firstChild)clearPrintCopy()
+ putText($('hint'),'')
  if(window.invalidatePDF)window.invalidatePDF()
 }
 function useProse(on){
