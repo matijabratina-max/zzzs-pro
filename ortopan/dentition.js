@@ -85,6 +85,11 @@ function renderDevelopment(force=false){
 }
 function initDentition(){
  $('region').add(new Option(growthKey,growthKey))
+ $('switchMixed').onclick=()=>{
+  if(examIdentity.locked||mode()!=='Mlečna')return
+  $('dentitionMode').value='Mešana'
+  $('dentitionMode').onchange()
+ }
  $('growth').onclick=()=>chooseRegion(growthKey)
  $('dentitionMode').onchange=()=>{
   exam.clearChecks();setBrush(-1);updateCaseData()
@@ -119,3 +124,4 @@ function milkFigure(){
  }).join('')
  return ['Mlečni zobje','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 258" font-family="sans-serif" text-anchor="middle">'+cells+'</svg>','Vijolične številke označujejo mlečne zobe. Črtkana rumena črta označuje oceno resorpcije.']
 }
+

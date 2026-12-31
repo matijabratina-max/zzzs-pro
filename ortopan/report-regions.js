@@ -148,7 +148,9 @@ const reportRegions=(()=>{
    const first=r.tags[0],plural=['Čeljustnici','Maksilarna sinusa','Čeljustna sklepa'].includes(name)
    if(r.key===regions[2]&&first.includes('izguba kosti'))out.push('Prisotna je '+low(first.replace('izguba kosti','izguba alveolarne kosti')))
    else if(r.key===regions[2]&&first.startsWith('Razširjenosti'))out.push('Razširjenosti izgube alveolarne kosti ni mogoče oceniti')
-   else if(first==='Brez posebnosti')out.push(['Splošno','Zaključek'].includes(name)?'Brez posebnosti':name+(plural?' sta':' je')+' brez posebnosti')
+   else if(r.key===regions[0]&&first==='Brez posebnosti')out.push('Drugih radioloških posebnosti ni videti')
+   else if(r.key===regions[0]&&first===unknown)out.push('Drugih radioloških ugotovitev ni mogoče oceniti')
+   else if(first==='Brez posebnosti')out.push(name==='Zaključek'?'Brez posebnosti':name+(plural?' sta':' je')+' brez posebnosti')
    else if(first===unknown)out.push(name+' – področja ni mogoče oceniti')
    else if((i===0||i===1)&&r.tags.length===1&&first==='Zadebeljena sluznica'&&r.sinusSites?.[first]?.length===1&&r.sinusSites[first][0]==='ob dnu'){
     out.push('Ob dnu '+(i===0?'desnega':'levega')+' maksilarnega sinusa je vidna zadebelitev sluznice')
@@ -171,3 +173,4 @@ const reportRegions=(()=>{
  }
  return Object.freeze({planRelations,region})
 })()
+

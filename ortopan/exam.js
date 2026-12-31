@@ -32,6 +32,15 @@ function createExam(catalog){
   next[i<0?next.length:i]=immutable(row)
   entries=Object.freeze(next)
  }
+ // A new specific assessment supersedes only a conflicting group tag.
+ // Keep independent notes and opposite-side findings in the same undo step.
+ function reconcile(row){
+  for(const general of entries){
+   if(!catalog.clashes(general.key,general.tags[0],row))continue
+   if(general.n.trim())put({...general,tags:[]})
+   else remove(general.key)
+  }
+ }
  function save(key,t,patch){
   const old=get(key)
   const row=old?{...old}:{key,t,n:'',tags:[],landmarks:{}}
@@ -65,6 +74,7 @@ function createExam(catalog){
    row.sinusSites=Object.fromEntries(Object.entries(sites||row.sinusSites).filter(([k,a])=>row.tags.includes(k)&&a.length))
    if(!Object.keys(row.sinusSites).length)delete row.sinusSites
   }
+  if(patch.tags||patch.lesions)reconcile(row)
   put(row)
  }
  function batch(updates){
@@ -75,6 +85,7 @@ function createExam(catalog){
    next[i<0?next.length:i]=immutable(row)
   }
   entries=Object.freeze(next)
+  for(const {t} of updates)reconcile(get(t))
  }
  function addLesion(key,density){
   const row=get(key)
@@ -106,10 +117,11 @@ function createExam(catalog){
   for(const i of nextChecks)check(i,true)
  }
  function serialize(meta,edit){
-  return JSON.stringify({version:1,rows:entries,meta,checks:[...checks],edit})
+  return JSON.stringify({version:1,reviewVersion:2,rows:entries,meta,checks:[...checks],edit})
  }
  function reset(){restore({rows:[],checks:[]})}
  return Object.freeze({get rows(){return entries},get,save,remove,replace,batch,
   addLesion,editLesion,removeLesion,conclusion,checks:review,check,clearChecks,restore,serialize,reset})
 }
 const exam=createExam(findingCatalog)
+

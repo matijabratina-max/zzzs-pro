@@ -89,5 +89,8 @@ function readRecovery(raw){
    else check(q&&({canal:visibility,fm:visibility,height:levels,site:zones(q)})[k]?.includes(v))
   }
  }
+ // Older checklists accepted arbitrary notes. Preserve the findings for review.
+ if(data.reviewVersion!==2)data.checks=[]
  return data
 }
+

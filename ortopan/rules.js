@@ -171,11 +171,8 @@ function warningsFor(data){
   if(ids.includes(8)&&(v.channels?.length?v.channels.some(c=>!v['len'+c]):!v.lenSkupaj))warn.push('Zob '+t+' · manjka ocena dolžine polnitve.')
   if(ids.includes(9)&&!r.details?.[9]?.diam)warn.push('Zob '+t+' · manjka ocena premera periapikalne spremembe.')
  }
- for(const [k,parts] of [[regions[4],jointNames],[regions[3],fields.slice(0,2)],[regions[5],fields.slice(2)]]){
-  const general=data.find(r=>r.key===k)?.tags[0]
-  if(general&&exclusive.has(general)&&data.some(r=>parts.includes(r.key)&&(r.lesions?.length||r.tags.some(x=>x!==general))))warn.push(k+' · primerjaj splošno oceno in posamezna področja.')
- }
- if(data.some(r=>r.key===regions[2]&&r.tags.includes(choices[0]))&&data.some(r=>r.tags.includes(choices[10])||r.tags.includes(choices[11])))warn.push('Preveri splošno oceno alveolarne kosti in označeno izgubo kosti.')
+ for(const issue of findingCatalog.conflictsWithSummary(data))errors.push(issue.message)
  if(data.some(r=>r.key===regions[6]&&/brez posebnosti|brez sprememb/i.test(r.n))&&data.some(r=>r.lesions?.length||r.key===regions[2]&&r.tags[0]?.includes('izguba kosti')||r.tags.some(x=>[3,9,10,14,15].includes(choices.indexOf(x)))))warn.push('Primerjaj zaključek z označenimi spremembami.')
  return {warn,errors}
 }
+

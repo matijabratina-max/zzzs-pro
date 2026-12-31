@@ -30,9 +30,20 @@ function scopeData(data){
  }
  return out.map(x=>JSON.stringify(x))
 }
+function permanentFindings(){
+ if(mode()!=='Mlečna')return []
+ // A developmental assessment alone never implies eruption.
+ return exam.rows.filter(r=>r.t&&!isMilk(r.t)&&(r.dev?.eruption==='Izrasel'||
+  r.tags.some(t=>[3,4,5,6,7,8,10,11,16].includes(choices.indexOf(t))))).map(r=>r.t)
+}
 function gaps(){
  const byKey=new Map(exam.rows.map(r=>[r.key,r]))
- const filled=k=>byKey.get(k)?.lesions?.length||byKey.get(k)?.tags.length||byKey.get(k)?.n.trim()
+ const filled=k=>{
+  const r=byKey.get(k)
+  if(!r)return false
+  if(k===regions[1])return !!r.tags.length
+  return r.lesions?.length||r.tags.length||/\p{L}{2}/u.test(r.n)
+ }
  const absent=keys=>keys.filter(k=>!filled(k))
  const both=(all,keys)=>byKey.get(all)?.tags.length?[]:absent(keys)
  const unchecked=t=>!byKey.get(t)?.tags.length&&!hasDevelopment(byKey.get(t)?.dev)
@@ -42,14 +53,16 @@ function gaps(){
  const marks=k=>byKey.get(k)?.landmarks||{}
  // Only a bilateral assessment covers both sides. Asymmetry alone is comparative.
  const jointAssessment=byKey.get(regions[4])?.tags.some(x=>x==='Brez posebnosti'||x==='Ni ocenljivo')
- return [
+ const missing=[
   absent([regions[1]]),incomplete,
   incomplete.length||missingMilk.length?['zobni status']:[],absent([regions[2]]),both(regions[3],fields.slice(0,2)),
   mandible.filter(k=>!marks(k).canal),
   mandible.filter(k=>!marks(k).fm&&!marks(k).site),
-  both(regions[5],fields.slice(2)),jointAssessment?[]:absent(jointNames),exam.rows.length?[]:['prvi vnos'],
+  both(regions[5],fields.slice(2)),jointAssessment?[]:absent(jointNames),filled(regions[0])||filled(growthKey)?[]:['ocena v razdelku Splošno'],
   ...[0,2,4].map(i=>absent(otherRegions.slice(i,i+2))),mode()==='Mlečna'?[]:missingMilk,[],[],[],[]
  ]
+ for(const issue of findingCatalog.conflictsWithSummary(exam.rows))missing[issue.section].push('uskladitev ocen')
+ return missing
 }
 function setupReview(){
  $('bar').max=sections.length
@@ -58,7 +71,9 @@ function setupReview(){
   const box=document.createElement('input'),state=document.createElement('small')
   box.type='checkbox';box.id='review'+i
   box.onchange=()=>{
-   exam.check(i,box.checked&&!gaps()[i].length)
+   const notes=exam.rows.filter(r=>!r.t&&!r.tags.length&&!r.lesions?.length&&r.n.trim()&&scopeData([r])[i]!=='[]')
+   const approved=!box.checked||!notes.length||confirm('Potrjujem, da opis zadostuje za oceno področja »'+s+'«.\n'+notes.map(r=>r.key+' – '+r.n.trim()).join('\n'))
+   exam.check(i,box.checked&&approved&&!gaps()[i].length)
    syncReview();remember()
    clearTextExport()
   }
@@ -80,6 +95,9 @@ function syncReview(toothNoteOnly=false){
   fingerprints=next
   return
  }
+ const permanent=permanentFindings()
+ $('modeAlert').hidden=!permanent.length
+ putText($('modeMessage'),permanent.length?'Mlečna denticija · preveri ugotovitve pri stalnih zobeh '+permanent.join(', ')+'. ':'')
  const missing=gaps()
  next.forEach((sig,i)=>{
   if(missing[i].length||sig!==fingerprints[i])exam.check(i,false)
@@ -128,7 +146,9 @@ function checkExport(notify=message=>alert(message),approve){
  const {warn,errors}=warningsFor(exam.rows)
  if(errors.length){notify(errors.join('\n'));return false}
  const changed=chartDifferences()
- if(changed.length)warn.push('Preveri neskladje med oznakami na shemi in vnosi – '+changed.join(', ')+'.')
+ if(changed.length){notify('Neskladje med shemo in vnosi – '+changed.join(', ')+'. Pred izvozom preveri shemo.');return false}
+ const permanent=permanentFindings()
+ if(permanent.length)warn.push('Izbrana je mlečna denticija. Preveri stalne zobe '+permanent.join(', ')+' in po potrebi preklopi na mešano denticijo.')
  const stored=exam.rows.find(r=>r.key===regions[6])?.n
  const manual=textMode&&written
  const conclusion=manual?$('draft').value.split(/^\s*Zaključek\s*:?\s*$/im)[1]:stored
@@ -210,3 +230,4 @@ function jointFigure(){
  })
  return ['Čeljustna sklepa','<svg viewBox="0 0 600 180" font-size="16" font-family="sans-serif" text-anchor="middle"><rect width="600" height="180" fill="#141e2b"/>'+halves.join('')+'</svg>','Orientacijska shema kondilov. Ugotovitve so navedene v opisu.']
 }
+

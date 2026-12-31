@@ -213,7 +213,7 @@ function extraTarget(k){
     !confirm(k+' · Zamenjam dosedanje ugotovitve z oznako »'+tool+'«?'))return
  $('region').value=k
  prepareSelection('')
- applyOption(tool)
+ if(applyOption(tool)===false)return
  putText($('mapHint'),k+' · '+tool+(areaMarked(record(),tool)?' · oznaka dodana':' · oznaka odstranjena'))
 }
 function areaAllows(i,name){
@@ -372,6 +372,14 @@ function applyOption(name){
  const active=record()?.tags||[],k=key()
  const single=findingCatalog.singleChoice(k)
  if(active.includes(name))return update(active.filter(x=>x!==name))
+ const conflictRow=exam.rows.find(row=>findingCatalog.clashes(k,name,row))
+ if(conflictRow){
+  const message=k+' · oznaka »'+name+'« ni dodana. Najprej preveri vnos za '+conflictRow.key+'.'
+  putText($('conflict'),message)
+  putText($('mapHint'),message)
+  return false
+ }
+ putText($('conflict'),'')
  if(exclusive.has(name)&&record()?.lesions?.length){
   exam.save(k,tooth,{tags:[name],lesions:[]})
   return render()
@@ -442,3 +450,4 @@ function changeTooth(id,fast=false,advanced=false){
  $('action').textContent='Zob '+t+' · '+(remove?'odstranjeno':'dodano')+' · '+name+(brush>=0?'  /  Orodje: '+choices[brush]:'')
  return true
 }
+

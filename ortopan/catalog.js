@@ -85,7 +85,29 @@ const findingCatalog=(()=>{
   return k===regions[6]?[]:normal
  }
  extraTags.forEach(Object.freeze)
- const api={dental,jointFindings,choices,names,codes,colors,allowsPrimary,exclusive,sinusShades,
+ // Central rule for edits, recovery, checklist and every export path.
+ const assessmentGroups=[
+  [regions[3],fields.slice(0,2),4],[regions[4],jointNames,8],
+  [regions[5],fields.slice(2),7],[regions[2],[],3]
+ ]
+ function clashes(key,tag,row){
+  if(!normal.includes(tag))return false
+  if(key===regions[2])return !!row.t&&row.tags.some(t=>t===choices[10]||t===choices[11])
+  const group=assessmentGroups.find(g=>g[0]===key)
+  return !!group&&group[1].includes(row.key)&&
+   (!!row.lesions?.length||row.tags.some(t=>t!==tag))
+ }
+ function conflictsWithSummary(rows){
+  const found=[]
+  for(const [key,,section] of assessmentGroups){
+   const tag=rows.find(r=>r.key===key)?.tags[0]
+   if(!tag)continue
+   const parts=rows.filter(r=>clashes(key,tag,r)).map(r=>r.key)
+   if(parts.length)found.push({key,section,message:key+' · ocena »'+tag+'« se ne ujema z vnosom za '+parts.join(', ')+'. Popravi skupno ali posamezno oceno.'})
+  }
+  return found
+ }
+ const api={clashes,conflictsWithSummary,dental,jointFindings,choices,names,codes,colors,allowsPrimary,exclusive,sinusShades,
   densities,sinusTags,boneTags,regions,fields,labels,growthKey,anomalies,jointTags,jointText,
   septum,jointNames,carotids,otherRegions,jointKeys,extras,extraTags,extraHeading,
   extraOptions,singleExtra,singleChoice,areaOptions,statusOptions}
@@ -143,3 +165,4 @@ function lesionFields(i){
   ['note','Dodatni opis spremembe']
  ]
 }
+
