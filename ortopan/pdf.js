@@ -132,7 +132,7 @@ async function prepareReport(plain=false,approval=null,attachment=false){
   if(reuse||approval===signature)return true
   showPDFReview(plain,warnings,draft,signature,attachment)
   return false
- })
+ },()=>prepareReport(plain,null,attachment))
  if(!ok)return
  if(reuse){
   $('pdfNotice').scrollIntoView?.({block:'nearest'})

@@ -49,8 +49,9 @@ $('note').oninput=()=>{
 $('erase').onclick=()=>{if(!examIdentity.locked&&record()&&confirm('Počistim vnos za '+key()+'?')){exam.remove(key());$('note').value='';render()}}
 initCaseData()
 setupPrint()
-$('copy').onclick=async()=>{
- if(!ready())return
+exportReview.setup()
+$('copy').onclick=async function copyReport(){
+ if(!ready(undefined,undefined,copyReport))return
  const text=summary(),request=++copyRevision
  // Never reopen an earlier report when the clipboard responds after an edit.
  try{await navigator.clipboard.writeText(text)}

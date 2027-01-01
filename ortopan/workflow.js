@@ -160,31 +160,23 @@ function chartDifferences(){
  }
  return changed
 }
-function checkExport(notify=message=>alert(message),approve){
- const {warn,errors}=reviewIssues()
+function checkExport(notify=message=>alert(message),approve,resume){
+ const {warn,errors,discrepancies}=reviewIssues()
  if(errors.length){notify(errors.join('\n'));return false}
  const changed=chartDifferences()
  if(changed.length){notify('Neskladje med shemo in vnosi – '+changed.join(', ')+'. Pred izvozom preveri shemo.');return false}
- const permanent=permanentFindings()
- if(permanent.length)warn.push('Izbrana je mlečna denticija. Preveri stalne zobe '+permanent.join(', ')+' in po potrebi preklopi na mešano denticijo.')
- const stored=exam.rows.find(r=>r.key===regions[6])?.n
- const manual=textMode&&written
- const conclusion=manual?$('draft').value.split(/^\s*Zaključek\s*:?\s*$/im)[1]:stored
- if(manual&&stored&&!conclusion?.trim())warn.push('V ročnem izvidu preveri, ali je zaključek še vključen.')
- if(conclusion)warn.push(...conclusionIssues(narrative.proposal(),conclusion))
+ // A written justification can never override an error or stale report.
+ const conflicts=exportReview.collect(discrepancies)
+ if(!exportReview.verify(conflicts,resume))return false
+ const reminders=warn.filter(message=>!discrepancies.includes(message))
  const missing=pendingSections()
- if(missing.length)warn.unshift('Nepotrjena področja – '+missing.join(', ')+'.')
- const generated=textMode&&written?narrative():null
- if(generated!==null&&$('draft').value!==generated){
-  warn.push('Ročno urejen izvid. Preveri ujemanje s shemo, stran telesa in morebitna zanikanja.')
-  const terms=s=>s.toLowerCase().split(/[^a-zčšž]+/).filter(t=>/^(lev|desn|odsot|prisot|mezial|distal|palatinal|bukal|lingval|vidn|nakaz|sum|možn|verjetn|nejas|neocen)|^(brez|ni|niso|ne|nista|negre)$/.test(t)).join('|')
-  if(terms($('draft').value)!==terms(generated))warn.push('Spremenjeni so izrazi za lego, prisotnost ali negotovost ugotovitve.')
-  const numbers=s=>(s.match(/\d+(?:[.,]\d+)?/g)||[]).join('|')
-  if(numbers($('draft').value)!==numbers(generated))warn.push('Številke ali meritve v urejenem besedilu se razlikujejo od vnosov. Primerjaj izvid in shemo.')
+ if(missing.length)reminders.unshift('Izvoz bo označen kot OSNUTEK.','Nepotrjena področja – '+missing.join(', ')+'.')
+ if(!conflicts.length&&textMode&&written&&$('draft').value!==narrative()){
+  reminders.push('Ročno urejen izvid. Preveri ujemanje s shemo, stran telesa in morebitna zanikanja.')
  }
- if(missing.length)warn.unshift('Izvoz bo označen kot OSNUTEK.')
- if(approve&&warn.length)return approve(warn,missing.length>0)
- return !warn.length||confirm(warn.join('\n')+'\n\nKljub opozorilom nadaljujem z izvozom?')
+ if(!reminders.length)return true
+ if(approve)return approve(reminders,missing.length>0)
+ return confirm(reminders.join('\n')+'\n\nKljub opozorilom nadaljujem z izvozom?')
 }
 
 let clock=null,started=0,elapsed=0

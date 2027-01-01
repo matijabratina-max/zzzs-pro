@@ -27,8 +27,8 @@ function clearPrintCopy(){$('report').replaceChildren()}
 function setupPrint(){
  window.addEventListener('afterprint',clearPrintCopy)
  let printing=false
- $('printBtn').onclick=()=>{
-  if(!ready())return
+ $('printBtn').onclick=function printReport(){
+  if(!ready(undefined,undefined,printReport))return
   try{printing=true;window.print()}finally{printing=false}
  }
  window.onbeforeprint=()=>{
@@ -49,7 +49,7 @@ function setupPrint(){
   const box=document.createElement('div')
   box.className='printAppendix'
   const header=document.createElement('div')
-  header.textContent=['Grafična priloga · '+data.title,...caseLines(data.meta)].join('\n')
+  header.textContent=['Grafična priloga · '+data.title,...caseLines(data.meta),...(format==='figures'?data.documentation:[])].join('\n')
   box.append(header)
   report.append(box)
   const {overview,perio,landmarks,joint}=exportFigures()

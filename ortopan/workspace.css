@@ -479,3 +479,24 @@ body:has(#intake:not([hidden])){background:radial-gradient(ellipse at 50% 20%,#1
 #exportTools label{display:flex;flex:1 0 100%;min-width:0;gap:8px;align-items:center;font-size:13px;color:var(--m);flex-wrap:wrap}
 #exportTools select{flex:1;min-width:min(100%,205px);min-height:42px;font:inherit;color:#e8eef4;background:#0d1620;border:1px solid #405265;border-radius:8px;padding:8px}
 @media(pointer:coarse){#exportTools select{font-size:16px}}
+
+/* Documented discrepancies share the report drawer's palette. */
+#discrepancyDialog{width:min(94vw,680px);max-height:92dvh;background:#141e2b;color:var(--fg,#eef4fc);border:1px solid #406070;padding:0;border-radius:16px;overscroll-behavior:contain}
+#discrepancyDialog::backdrop{background:#030b16d6}
+#discrepancyForm{padding:clamp(16px,4vw,24px);line-height:1.5;overflow-wrap:anywhere}
+#discrepancyTitle{margin:0;font-size:1.35rem;outline:none}
+#discrepancyForm p{margin:6px 0}
+#discrepancyList>div,#reviewReceipt{margin:14px 0;padding:12px 14px;background:#282722;border-left:3px solid #ffc076;border-radius:6px;overflow-wrap:anywhere}
+#discrepancyList p,#reviewReceipt strong{color:#ffcf8d;font-size:.95rem}
+.reviewPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.reviewPair>div{border:1px solid #374857;border-radius:8px;padding:10px;background:#111c29;white-space:pre-wrap}
+.reviewPair strong{font-size:.875rem;color:var(--a);display:block;margin-bottom:4px}
+#discrepancyForm label{font-size:1rem;color:inherit}
+#discrepancyReason{background:#0d1826;font-size:1rem;margin-bottom:0}
+#discrepancyTip{display:block;color:#b9c9d8;font-size:.875rem}
+#discrepancyConsent{display:flex;align-items:flex-start;gap:12px;cursor:pointer;margin:18px 0}
+#discrepancyCheck{flex:none;accent-color:var(--a);width:20px;height:20px;margin:2px 0}
+#discrepancyForm button{min-height:44px}
+#discrepancyConfirm:disabled{opacity:.5;cursor:not-allowed}
+#reviewRecord{white-space:pre-line;font-size:.9rem;line-height:1.5;margin:6px 0}
+@media(max-width:540px){.reviewPair{grid-template-columns:1fr}#discrepancyForm button{width:100%}}

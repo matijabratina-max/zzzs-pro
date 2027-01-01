@@ -1,19 +1,21 @@
 // Capture the same identifiers, draft status and approved text for every export.
 function reportTitle(){return !pendingSections().length?'RTG izvid':'OSNUTEK · RTG izvid'}
 function exportSnapshot(){
- return {title:reportTitle(),meta:caseData(),entries:exportLines(),prose:textMode}
+ const review=exportReview.record()
+ const documentation=review.length?['','Potrjeno neskladje',...review]:[]
+ return {title:reportTitle(),meta:caseData(),entries:exportLines(),prose:textMode,documentation}
 }
 function summary(data=exportSnapshot()){
- return [data.title+' · ROČNI PREGLED',...caseLines(data.meta),'',...data.entries].join('\n')
+ return [data.title+' · ROČNI PREGLED',...caseLines(data.meta),'',...data.entries,...data.documentation].join('\n')
 }
-function ready(notify=message=>alert(message),approve){
+function ready(notify=message=>alert(message),approve,resume){
  if(!checkDates(true)){
   if(approve)notify($('dateProblem').textContent)
   else $('dateProblem').scrollIntoView?.({block:'center'})
   return false
  }
  if(!exam.rows.length&&!(textMode&&written)){notify('Dodaj vsaj en zapis.');return false}
- return canExport(notify)&&checkExport(notify,approve)
+ return canExport(notify)&&checkExport(notify,approve,resume)
 }
 
 function landmarkFigures(){

@@ -1,5 +1,5 @@
 // Compare only recognisable terms. A freely reworded conclusion can be valid.
-function conclusionIssues(proposal,text){
+function conclusionIssues(proposal,text,showExcerpts=true){
  if(!text.trim())return []
  const seen=new Map(),warnings=[]
  text.split('\n').forEach((line,i)=>{
@@ -51,7 +51,7 @@ function conclusionIssues(proposal,text){
  if(quality&&!text.toLowerCase().includes(quality.toLowerCase()))warnings.push('Preveri oceno kakovosti posnetka v zaključku.')
  if(missing.size)warnings.push('Preveri morebitne izpuste v zaključku – '+[...missing].join(', ')+'.')
  if(certainty.size)warnings.push('Preveri, ali je ohranjen sum – '+[...certainty].join(', ')+'.')
- if(warnings.length){
+ if(showExcerpts&&warnings.length){
   const excerpt=(rows,fallback)=>rows.map(r=>r.line).join('\n')||fallback.trim()
   warnings.push('Predlog – '+excerpt(before,proposal),'Zaključek – '+excerpt(after,text))
  }

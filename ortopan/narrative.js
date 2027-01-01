@@ -220,6 +220,7 @@ function refreshProse(){
 }
 let copyRevision=0
 function clearTextExport(){
+ exportReview.reset()
  copyRevision++
  if($('report').firstChild)clearPrintCopy()
  putText($('hint'),'')

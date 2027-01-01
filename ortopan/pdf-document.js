@@ -47,7 +47,7 @@ async function pdfImage(svg){
  canvas.width=canvas.height=1
  return {data,ratio:height/width}
 }
-async function buildReport({entries,figures,meta,prose,logo,attachment=false,providerHeader=[],title='OSNUTEK · RTG izvid'}){
+async function buildReport({entries,documentation=[],figures,meta,prose,logo,attachment=false,providerHeader=[],title='OSNUTEK · RTG izvid'}){
  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true,putOnlyUsedFonts:true})
  doc.addFileToVFS('Report.ttf',reportFont)
  doc.addFont('Report.ttf','Report','normal')
@@ -104,7 +104,16 @@ async function buildReport({entries,figures,meta,prose,logo,attachment=false,pro
   write(label,20,y,12.5,teal)
   y+=8
  }
+ function addReview(){
+  if(!documentation.length)return
+  const body=documentation.slice(2).flatMap(note=>lines(note,10))
+  ensure(Math.min(8+body.length*5,limit-bodyStart))
+  heading(documentation[1])
+  for(const line of body){ensure(5);write(line,16,y,10);y+=5}
+  y+=4
+ }
  page()
+ if(attachment)addReview()
  if(!attachment){
   // Use tighter leading only when it keeps the complete report on one A4 page.
   const wrap=size=>entries.map(entry=>{
@@ -143,6 +152,7 @@ async function buildReport({entries,figures,meta,prose,logo,attachment=false,pro
    y+=gap
   }
   if(pending){ensure(8);heading(pending)}
+  addReview()
   // The blank line is for a handwritten signature, never an electronic signature.
   const signer=meta.readerName?lines(meta.readerName,9,175):[]
   doc.setDrawColor('#678291');doc.line(121,266,194,266)

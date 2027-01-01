@@ -197,12 +197,12 @@ function newDevelopmentError(t,tags,dev,previous,relation){
  const old=previous?.dev?developmentErrors(t,previous.tags,previous.dev,relation):[]
  return next.find(message=>!old.includes(message))||''
 }
-function devWarnings(r,errors,warn,relation){
+function devWarnings(r,errors,flag,relation){
  if(!r.dev)return
  const v=r.dev,t=r.t
  for(const message of developmentErrors(t,r.tags,v,relation))errors.push('Zob '+t+' · '+message)
- if(v.root&&['⅓','⅔','½','Začetek razvoja'].includes(v.root)&&v.apex==='Zaprt')warn.push('Zob '+t+' · preveri stopnjo razvoja korenine in zaprt apeks.')
- if(v.presence==='Perzistentni mlečni zob'&&r.tags.includes('Brez posebnosti'))warn.push('Zob '+t+' · preveri splošno oceno perzistentnega zoba.')
+ if(v.root&&['⅓','⅔','½','Začetek razvoja'].includes(v.root)&&v.apex==='Zaprt')flag('Zob '+t+' · preveri stopnjo razvoja korenine in zaprt apeks.')
+ if(v.presence==='Perzistentni mlečni zob'&&r.tags.includes('Brez posebnosti'))flag('Zob '+t+' · preveri splošno oceno perzistentnega zoba.')
 }
 
 // A single FDI position can hold findings about different structures.
@@ -228,20 +228,25 @@ function toothEditIssue(data,t,tags,previous){
 }
 
 function warningsFor(data){
- const warn=[],errors=[]
+ const warn=[],errors=[],discrepancies=[]
+ const flag=message=>{warn.push(message);discrepancies.push(message)}
  const byKey=new Map(data.map(r=>[r.key,r]))
  for(const r of data)for(const [n,v] of (r.lesions||[]).entries()){
   if(!validMeasure(v.width)||!validMeasure(v.height))errors.push(r.key+' · sprememba '+(n+1)+' – vnesi pozitivno mero v mm ali pusti prazno.')
   const site=lesionSiteIssue(fields.indexOf(r.key),v.site)
-  if(site)(site.error?errors:warn).push(r.key+' · sprememba '+(n+1)+' – '+site.message)
+  if(site){
+   const message=r.key+' · sprememba '+(n+1)+' – '+site.message
+   if(site.error)errors.push(message)
+   else flag(message)
+  }
  }
  for(const r of data.filter(r=>r.t)){
   const ids=r.tags.map(x=>choices.indexOf(x)),t=r.t
   for(const id of ids)if(!allowedOnTooth(t,id)&&id>=0)
-   warn.push('Zob '+t+' · preveri oznako »'+choices[id]+'«. Za mlečni zob ni na voljo.')
+   flag('Zob '+t+' · preveri oznako »'+choices[id]+'«. Za mlečni zob ni na voljo.')
   if(r.dev&&!hasDevelopment(r.dev))errors.push('Zob '+t+' · razvojna ocena je prazna.')
   const rel=indexedRelation(byKey,t)
-  devWarnings(r,errors,warn,rel)
+  devWarnings(r,errors,flag,rel)
   const err=conflict(t,ids,rel)
   if(err)errors.push('Zob '+t+' · '+err)
   if(ids.includes(7)&&ids.includes(5)){
@@ -250,13 +255,13 @@ function warningsFor(data){
    if(prost==='Nosilec mostička'&&role==='Samostojna prevleka')
     errors.push('Regija '+t+' · uskladi nadgradnjo implantata »Nosilec mostička« in vlogo »Samostojna prevleka«.')
    if(prost==='Prevleka'&&role==='Nosilec mostička')
-    warn.push('Regija '+t+' · preveri, ali je prevleka na implantatu tudi nosilec mostička.')
+    flag('Regija '+t+' · preveri, ali je prevleka na implantatu tudi nosilec mostička.')
   }
-  for(const message of reviewPairs(r.tags,r.dev))warn.push('Zob '+t+' · '+message)
+  for(const message of reviewPairs(r.tags,r.dev))flag('Zob '+t+' · '+message)
   const bone=r.details?.[10]
-  if(bone?.shape==='Horizontalna'&&bone.defect&&bone.defect!=='Ni ocenljivo')warn.push('Zob '+t+' · preveri horizontalni vzorec ob vpisanem vertikalnem defektu.')
-  if(bone?.defect&&bone.defect!=='Ni ocenljivo'&&[['mes','Mezialno'],['dist','Distalno']].some(([k,s])=>bone[k]==='0 %'&&[s,'Obojestransko'].includes(bone.defect)))warn.push('Zob '+t+' · preveri vertikalni defekt na strani z oceno 0 %.')
-  if(bone?.mes==='0 %'&&bone.dist==='0 %')warn.push('Zob '+t+' · označena je izguba kosti, obe oceni pa sta 0 %. Preveri vnos.')
+  if(bone?.shape==='Horizontalna'&&bone.defect&&bone.defect!=='Ni ocenljivo')flag('Zob '+t+' · preveri horizontalni vzorec ob vpisanem vertikalnem defektu.')
+  if(bone?.defect&&bone.defect!=='Ni ocenljivo'&&[['mes','Mezialno'],['dist','Distalno']].some(([k,s])=>bone[k]==='0 %'&&[s,'Obojestransko'].includes(bone.defect)))flag('Zob '+t+' · preveri vertikalni defekt na strani z oceno 0 %.')
+  if(bone?.mes==='0 %'&&bone.dist==='0 %')flag('Zob '+t+' · označena je izguba kosti, obe oceni pa sta 0 %. Preveri vnos.')
   for(const id of [3,4,8,9,12,13,14,15])if(r.details?.[id]){
    for(const issue of detailProblems(id,r.details[id]))errors.push('Zob '+t+' · '+issue)
   }
@@ -266,22 +271,22 @@ function warningsFor(data){
    const error=referenceError(t,reference,target)
    if(error)errors.push(error)
    else if(!target||target.dev?.presence===choices[2]||target.tags.some(tag=>[choices[2],choices[6],choices[7]].includes(tag)))
-    warn.push('Zob '+t+' · preveri, ali je referenčni zob '+reference+' primeren za oceno višine krone.')
+    flag('Zob '+t+' · preveri, ali je referenčni zob '+reference+' primeren za oceno višine krone.')
   }
   const caries=r.details?.[3],filling=r.details?.[4]?.sides
   if(caries?.type==='Sekundarni'){
    if(!ids.includes(4)&&!ids.includes(5))
-    warn.push('Zob '+t+' · sum na sekundarni karies brez oznake zalivke ali prevleke. Preveri vnos.')
+    flag('Zob '+t+' · sum na sekundarni karies brez oznake zalivke ali prevleke. Preveri vnos.')
    else if(filling?.length&&caries.sides?.some(s=>!filling.includes(s)))
-    warn.push('Zob '+t+' · preveri povezavo suma na sekundarni karies ('+caries.sides.join('')+') z robom zalivke ('+filling.join('')+'). Drugo restavracijo ali omejen prikaz pojasni v opombi.')
+    flag('Zob '+t+' · preveri povezavo suma na sekundarni karies ('+caries.sides.join('')+') z robom zalivke ('+filling.join('')+'). Drugo restavracijo ali omejen prikaz pojasni v opombi.')
   }
   if(ids.includes(11)&&+t[1]<=3)
-   warn.push('Zob '+t+' · pri sprednjem zobu je oznaka furkacije neobičajna. Potrdi anatomijo korenin in številko zoba.')
+   flag('Zob '+t+' · pri sprednjem zobu je oznaka furkacije neobičajna. Potrdi anatomijo korenin in številko zoba.')
   const v=r.details?.[8]||{}
   if(ids.includes(8)&&(v.channels?.length?v.channels.some(c=>!v['len'+c]):!v.lenSkupaj))warn.push('Zob '+t+' · manjka ocena dolžine polnitve.')
   if(ids.includes(9)&&!r.details?.[9]?.diam)warn.push('Zob '+t+' · manjka ocena premera periapikalne spremembe.')
  }
  for(const issue of findingCatalog.conflictsWithSummary(data))errors.push(issue.message)
- if(data.some(r=>r.key===regions[6]&&/brez posebnosti|brez sprememb/i.test(r.n))&&data.some(r=>r.lesions?.length||r.key===regions[2]&&r.tags[0]?.includes('izguba kosti')||r.tags.some(x=>[3,9,10,14,15].includes(choices.indexOf(x)))))warn.push('Primerjaj zaključek z označenimi spremembami.')
- return {warn,errors}
+ if(data.some(r=>r.key===regions[6]&&/brez posebnosti|brez sprememb/i.test(r.n))&&data.some(r=>r.lesions?.length||r.key===regions[2]&&r.tags[0]?.includes('izguba kosti')||r.tags.some(x=>[3,9,10,14,15].includes(choices.indexOf(x)))))flag('Primerjaj zaključek z označenimi spremembami.')
+ return {warn,errors,discrepancies}
 }
