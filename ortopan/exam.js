@@ -44,6 +44,8 @@ function createExam(catalog){
  function save(key,t,patch){
   const old=get(key)
   const row=old?{...old}:{key,t,n:'',tags:[],landmarks:{}}
+  // Keep the original basis when the same manual conclusion is edited later.
+  if(!old&&key===catalog.regions[6]&&patch.writtenFor!==undefined)row.writtenFor=patch.writtenFor
   const {finding,sites}=patch
   for(const field of ['n','tags','landmarks','dev','lesions']){
    if(field in patch)row[field]=patch[field]
@@ -117,11 +119,10 @@ function createExam(catalog){
   for(const i of nextChecks)check(i,true)
  }
  function serialize(meta,edit){
-  return JSON.stringify({version:1,reviewVersion:2,rows:entries,meta,checks:[...checks],edit})
+  return JSON.stringify({version:1,reviewVersion:3,rows:entries,meta,checks:[...checks],edit})
  }
  function reset(){restore({rows:[],checks:[]})}
  return Object.freeze({get rows(){return entries},get,save,remove,replace,batch,
   addLesion,editLesion,removeLesion,conclusion,checks:review,check,clearChecks,restore,serialize,reset})
 }
 const exam=createExam(findingCatalog)
-

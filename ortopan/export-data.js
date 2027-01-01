@@ -1,5 +1,5 @@
 // Capture the same identifiers, draft status and approved text for every export.
-function reportTitle(){return confirmed.size===sections.length?'RTG izvid':'OSNUTEK · RTG izvid'}
+function reportTitle(){return !pendingSections().length?'RTG izvid':'OSNUTEK · RTG izvid'}
 function exportSnapshot(){
  return {title:reportTitle(),meta:caseData(),entries:exportLines(),prose:textMode}
 }

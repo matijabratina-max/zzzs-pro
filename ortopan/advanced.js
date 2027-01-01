@@ -39,13 +39,8 @@ function editFinding(id,field,commit){
  function set(f,value){
   alert.textContent=''
   if(f.multi){
-   const old=active(f)
-   if(f.key==='channels'&&!old.includes(value)&&value!=='Drugi'&&
-    (value==='En kanal'?old.some(c=>c!=='Drugi'):old.includes('En kanal'))){
-    alert.textContent='Najprej odstrani »En kanal« ali posamezne poimenovane kanale.'
-    return
-   }
-   value=f.items.filter(x=>x===value?!old.includes(x):old.includes(x))
+   value=toggleDetailValues(f,active(f),value,alert)
+   if(!value)return
   }
   if(value.length)v[f.key]=value
   else delete v[f.key]
@@ -211,6 +206,10 @@ function editFinding(id,field,commit){
   const result={}
   for(const f of list())if(v[f.key]?.length)result[f.key]=v[f.key]
   const problems=detailProblems(id,result)
+  if(id===12&&result.reference){
+   const issue=referenceError(t,result.reference,exam.get(result.reference))
+   if(issue)problems.push(issue)
+  }
   if(problems.length){alert.textContent=problems.join(' ');return}
   if(!confirmHiddenDetails(t,id,record()?.details?.[id]||{},result))return
   dialog.close();commit(result)

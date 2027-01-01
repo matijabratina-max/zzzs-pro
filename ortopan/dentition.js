@@ -13,6 +13,16 @@ function retained(){
 const visibleMilk=()=>childMode()?primary:retained()
 const activeTeeth=()=>[...teeth,...visibleMilk()]
 const growthChecks=['Mlečni zobje','Zobni zametki','Razvoj korenin','Resorpcija mlečnih zob','Izraščanje in razvojne nepravilnosti']
+// Only an explicit whole-tooth status counts for erupted permanent teeth.
+// In mixed dentition, record a germ separately from its primary predecessor.
+function assessedTooth(r,dentition){
+ if(!r)return false
+ if(r.tags.length)return true
+ const v=r.dev
+ if(isMilk(r.t))return hasDevelopment(v)
+ if(dentition!=='Mešana'||!v||['Izrasel','Delno izrasel'].includes(v.eruption))return false
+ return !!v.bud||v.eruption==='Neizrasel'&&[v.crown,v.root].some(x=>x&&x!==choices[2])
+}
 function devSet(k,val){
  const r=record(),v={...r?.dev}
  if(k==='bud'&&val==='Ni viden'&&related(tooth)?.landmarks?.[tooth[1]]){
@@ -26,13 +36,15 @@ function devSet(k,val){
   if(!confirm('Odstranim tudi vneseni obseg resorpcije?')){renderDevelopment(true);return}
   delete v.extent
  }
- const problem=newDevelopmentError(tooth,r?.tags||[],v,r,toothRelation(exam.rows,tooth))
+ const problem=(k==='presence'&&lostPrimary(val)&&referenceInUse(exam.rows,tooth))||
+  newDevelopmentError(tooth,r?.tags||[],v,r,toothRelation(exam.rows,tooth))
  if(problem){
   $('conflict').textContent='Zob '+tooth+' · '+problem
   renderDevelopment(true)
   return
  }
  if(examIdentity.locked)return
+ if(!approvePairs(newPairWarnings(tooth,r?.tags||[],r,v))){renderDevelopment(true);return}
  exam.save(tooth,tooth,{dev:hasDevelopment(v)?v:null})
  render()
 }
@@ -47,6 +59,7 @@ function renderDevelopment(force=false){
   return
  }
  if(!force&&panel.dataset.state===sig)return
+ const keepOpen=force&&panel.querySelector('details')?.open
  panel.dataset.state=sig;panel.hidden=!tooth
  panel.replaceChildren()
  if(!tooth)return
@@ -56,7 +69,7 @@ function renderDevelopment(force=false){
   btn.onclick=()=>select(partner(tooth));panel.append(btn)
  }
  const card=document.createElement('details'),head=document.createElement('summary')
- card.open=milk||childMode()||!!record()?.dev
+ card.open=keepOpen||milk||childMode()||!!record()?.dev
  head.textContent=(milk?'Mlečni zob ':'Razvoj stalnega zoba ')+tooth
  const grid=document.createElement('div')
  grid.className='devFields'
@@ -124,4 +137,3 @@ function milkFigure(){
  }).join('')
  return ['Mlečni zobje','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 258" font-family="sans-serif" text-anchor="middle">'+cells+'</svg>','Vijolične številke označujejo mlečne zobe. Črtkana rumena črta označuje oceno resorpcije.']
 }
-

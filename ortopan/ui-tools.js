@@ -416,6 +416,9 @@ function options(){
  putText($('saved'),r?'Vpisano v izvid':'Brez vnosa')
  setHidden($('erase'),!r)
 }
+function approvePairs(messages){
+ return !messages.length||confirm(messages.join('\n')+'\n\nČe gre za ločeni najdbi, ju pojasni v opombi. Ohranim kombinacijo?')
+}
 function changeTooth(id,fast=false,advanced=false){
  if(examIdentity.locked||multiActive)return false
  const t=tooth,r=record(),tags=r?.tags||[],name=choices[id],remove=!advanced&&tags.includes(name)
@@ -434,6 +437,7 @@ function changeTooth(id,fast=false,advanced=false){
  if(!remove){
   const error=toothEditIssue(exam.rows,t,next,r)
   if(error)return msg(error)
+  if(!approvePairs(newPairWarnings(t,next,r)))return false
  }
  if(remove&&Object.keys(r?.details?.[id]||{}).length&&!confirm('Zob '+t+' – odstranim »'+name+'« in vnesene podrobnosti?'))return
  $('conflict').textContent=''
@@ -450,4 +454,3 @@ function changeTooth(id,fast=false,advanced=false){
  $('action').textContent='Zob '+t+' · '+(remove?'odstranjeno':'dodano')+' · '+name+(brush>=0?'  /  Orodje: '+choices[brush]:'')
  return true
 }
-

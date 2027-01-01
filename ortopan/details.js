@@ -13,7 +13,10 @@ function detailFields(t,id,values){
  const bone=[f('mes','Mezialno · ocena',[...percent,unknown]),f('dist','Distalno · ocena',[...percent,unknown])]
  const shapes=f('shape','Vzorec',['Horizontalna','Vertikalna','Kombinirana',unknown])
  switch(id){
- case 3:return [sides,f('type','Vrsta',['Primarni','Sekundarni','Koreninski',unknown]),f('depth','Vidni obseg',['Sklenina','Dentin','V bližini pulpe',unknown])]
+ case 3:{
+  const first=values.type==='Koreninski'?crossingDepth:'Sklenina'
+  return [sides,f('type','Vrsta',['Primarni','Sekundarni','Koreninski',unknown]),f('depth','Vidni obseg',[first,'Dentin','V bližini pulpe',unknown])]
+ }
  case 4:return [sides,f('margin','Rob',['Brez vidne nepravilnosti','Previs','Robna špranja','Fraktura zalivke',unknown]),f('place','Mesto spremembe',surfaces,true)]
  case 5:return [f('role','Vloga',['Samostojna prevleka','Nosilec mostička','Spojena prevleka']),f('fit','Robno prileganje',edge),f('place','Mesto spremembe',surfaces,true)]
  case 6:return [f('type','Vrsta člena',['Vmesni člen','Mezialni previsni člen','Distalni previsni člen']),f('fit','Odnos do grebena',['Stik','Razmik',unknown])]
@@ -40,7 +43,18 @@ function detailFields(t,id,values){
  }
  case 16:return [f('location','Vidne obloge',['Mezialno','Distalno'],true)]
  case 11:return [f('look','Radiolucenca v furkaciji',['Vidna','Sumljiva',unknown]),f('location','Mesto',['Mezialno','Distalno','Bukalno',top?'Palatinalno':'Lingvalno'],true)]
- case 12:return [f('angle','Angulacija',['Vertikalna','Mezioangularna','Distoangularna','Horizontalna','Invertirana','Druga',unknown]),f('depth','Višina krone glede na sosednji zob',['V višini okluzalne ravnine ali višje','Med okluzalno ravnino in vratom','Apikalno od vratu',unknown]),f('near','Sosednji zob',['Brez vidnega prekrivanja','Projekcijsko prekrivanje','Sum na resorpcijo','Sosednji zob manjka',unknown])]
+ case 12:{
+  const list=[
+   f('angle','Angulacija',['Vertikalna','Mezioangularna','Distoangularna','Horizontalna','Invertirana','Druga',unknown]),
+   f('depth','Višina krone',['V višini okluzalne ravnine ali višje','Med okluzalno ravnino in vratom','Apikalno od vratu',unknown]),
+   f('near','Sosednji zob',['Brez vidnega prekrivanja','Projekcijsko prekrivanje','Sum na resorpcijo','Sosednji zob manjka',unknown])
+  ]
+  if(values.depth&&values.depth!==unknown){
+   const others=[...teeth,...primary].filter(k=>k!==t&&upperArch(k)===top)
+   list.push(f('reference','Referenčni zob za višino krone',others))
+  }
+  return list
+ }
  case 13:return [root,f('level','Lega',['Nad alveolarnim grebenom','V nivoju grebena','Pod grebenom',unknown])]
  case 14:return [root,f('type','Vrsta',['Notranja','Zunanja',unknown]),f('level','Mesto',['Cervikalno','Srednja tretjina','Apikalno',unknown])]
  case 15:return [root,f('level','Mesto',['Krona','Vrat','Korenina',unknown]),f('direction','Smer',['Prečna','Vzdolžna','Poševna',unknown])]
@@ -70,6 +84,11 @@ function fillDetailSelect(input,id,f,value){
    else distance.append(new Option(k.split(' pred ')[0],k))
   }
  }else for(const k of f.items)input.add(new Option(k,k))
+ // Display an incompatible saved assessment for correction, never as a new choice.
+ if(id===3&&f.key==='depth'&&value&&!f.items.includes(value)){
+  const saved=new Option(value+' · preveri',value)
+  saved.disabled=true;input.add(saved)
+ }
  input.value=value||''
 }
 function lengthLabel(field,value){
@@ -118,22 +137,39 @@ function detailText(r,tag){
  if(id===4)for(const edge of v.edges||[])parts.push(edge.margin+(edge.place?.length?' – '+edge.place.join(''):''))
  return parts.length?tag+' ('+parts.join(', ')+')':tag
 }
+function confirmCariesType(t,v,type){
+ if(!detailProblems(3,{...v,type}).length)return true
+ if(!confirm('Zob '+t+' · izbrana vrsta kariesa ni združljiva z oceno »'+v.depth+'«. Spremenim vrsto in počistim to oceno?'))return false
+ delete v.depth
+ return true
+}
+// Always permit removal, including from an inconsistent recovered selection.
+function toggleDetailValues(f,current,value,alert){
+ const removing=current.includes(value)
+ const next=f.items.filter(x=>x===value?!removing:current.includes(x))
+ const issue=removing?'':f.key==='channels'?channelConflict(next):f.key==='roots'?rootConflict(next):''
+ alert.textContent=issue
+ return issue?null:next
+}
 function changeDetail(id,f,value){
  if(examIdentity.locked)return
  const r=record(),v={...r.details?.[id]}
+ if(id===12&&f.key==='reference'){
+  const issue=referenceError(r.t,value,exam.get(value))
+  $('conflict').textContent=issue
+  if(issue)return false
+ }
+ if(id===3&&f.key==='type'&&!confirmCariesType(r.t,v,value))return false
+ if(id===3&&f.key==='depth'){
+  const issue=detailProblems(3,{...v,depth:value})[0]
+  $('conflict').textContent=issue||''
+  if(issue)return false
+ }
  if(f.multi){
-  const current=v[f.key]||[]
-  if(f.key==='channels'&&!current.includes(value)&&value!=='Drugi'&&
-     ((value==='En kanal'&&current.some(c=>c!=='Drugi'))||(value!=='En kanal'&&current.includes('En kanal')))){
-   $('conflict').textContent='Najprej odstrani oznako »En kanal« ali posamezne poimenovane kanale.'
-   return
-  }
-  $('conflict').textContent=''
-  value=f.items.filter(x=>x===value?!current.includes(x):current.includes(x))
+  value=toggleDetailValues(f,v[f.key]||[],value,$('conflict'))
+  if(!value)return
  }
- if(!confirmHiddenDetails(tooth,id,v,{...v,[f.key]:value})){
-  $('details').dataset.sig='';renderDetails();return
- }
+ if(!confirmHiddenDetails(tooth,id,v,{...v,[f.key]:value}))return false
  if(value.length)v[f.key]=value
  else delete v[f.key]
  const available=detailFields(r.t,id,v).map(item=>item.key)
@@ -215,7 +251,7 @@ function renderDetails(){
    }else{
     const s=document.createElement('select')
     fillDetailSelect(s,id,f,v[f.key])
-    s.onchange=()=>changeDetail(id,f,s.value)
+    s.onchange=()=>{if(changeDetail(id,f,s.value)===false)s.value=v[f.key]||''}
     el.append(s)
    }
    const parent=channel?canalBox:box
@@ -285,6 +321,15 @@ function renderBones(){
     if(k==='note')label.className='wide'
    }
    input.value=v[k]||''
+   const siteHint=k==='site'?make(label,'small'):null
+   function checkLocation(){
+    if(!siteHint)return
+    const issue=lesionSiteIssue(i,input.value)
+    input.setAttribute('aria-invalid',String(!!issue?.error))
+    siteHint.hidden=!issue
+    siteHint.textContent=issue?.message||''
+   }
+   checkLocation()
    const group=values?buttonField(title,input):null
    if(group)label.replaceWith(group)
    input[values?'onchange':'oninput']=()=>{
@@ -293,6 +338,7 @@ function renderBones(){
     exam.editLesion(key(),n,k,input.value)
     boneSignature=JSON.stringify([i,record().lesions])
     if(measure)input.setAttribute('aria-invalid',String(!validMeasure(input.value)))
+    checkLocation()
     render()
    }
   }

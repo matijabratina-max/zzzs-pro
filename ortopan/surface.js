@@ -79,10 +79,10 @@ function editCrown(id,field,save){
   $('crownResult').textContent=(onEdge?'Mesto spremembe':'Ploskve')+' · '+(values().join('')||'neopredeljeno')
   $('crownQuick').hidden=onEdge||codes.includes('I')
   $('crownSelect').hidden=id===4&&!onEdge
-  $('secondaryBox').hidden=!onCaries
+  $('secondaryBox').hidden=id!==3&&!onCaries
   $('secondaryCheck').checked=!!secondary
-  $('secondaryDepth').disabled=!secondary
-  $('secondaryDepth').value=caries.depth||''
+  depth.disabled=id===4&&!secondary
+  depth.value=depthValues.depth||''
   $('crownError').textContent=''
   const list=$('edgeList')
   list.replaceChildren()
@@ -126,16 +126,32 @@ function editCrown(id,field,save){
   }
   select.value=item()[property]||''
   select.onchange=()=>{
+   if(id===3&&!confirmCariesType(t,draft,select.value)){
+    select.value=draft.type||''
+    return
+   }
    if(select.value)item()[property]=select.value
    else delete item()[property]
+   if(id===3)syncDepth()
    paint()
   }
   paint()
  }
- const depth=$('secondaryDepth')
- depth.replaceChildren(new Option('Globina brez opisa',''))
- for(const value of detailFields(t,3,caries).find(f=>f.key==='depth').items)depth.add(new Option(value,value))
- depth.onchange=()=>{changed=true;if(depth.value)caries.depth=depth.value;else delete caries.depth}
+ const depth=$('secondaryDepth'),depthValues=id===3?draft:caries
+ $('secondaryCheck').parentElement.hidden=id===3
+ depth.setAttribute('aria-label',id===3?'Vidni obseg kariesa':'Vidni obseg sekundarnega kariesa')
+ function syncDepth(){
+  depth.replaceChildren()
+  fillDetailSelect(depth,3,detailFields(t,3,depthValues).find(f=>f.key==='depth'),depthValues.depth)
+  depth.options[0].textContent='Vidni obseg brez opisa'
+ }
+ syncDepth()
+ depth.onchange=()=>{
+  if(id===4)changed=true
+  if(depth.value)depthValues.depth=depth.value
+  else delete depthValues.depth
+  $('crownError').textContent=''
+ }
  $('secondaryCheck').onchange=()=>{
   secondary=$('secondaryCheck').checked;changed=true
   if(!secondary){delete caries.sides;delete caries.depth}
@@ -171,9 +187,9 @@ function editCrown(id,field,save){
    if(edges[0].margin)draft.margin=edges[0].margin
    if(edges[0].place?.length)draft.place=edges[0].place
    if(edges.length>1)draft.edges=edges.slice(1)
-   const errors=detailProblems(4,draft)
-   if(errors.length){$('crownError').textContent=errors.join(' ');return}
   }
+  const errors=detailProblems(id,draft)
+  if(errors.length){$('crownError').textContent=errors.join(' ');return}
   dialog.close()
   save(draft,id===4&&changed?(secondary?{...caries,type:'Sekundarni'}:null):undefined)
  }

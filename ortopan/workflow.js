@@ -36,33 +36,51 @@ function permanentFindings(){
  return exam.rows.filter(r=>r.t&&!isMilk(r.t)&&(r.dev?.eruption==='Izrasel'||
   r.tags.some(t=>[3,4,5,6,7,8,10,11,16].includes(choices.indexOf(t))))).map(r=>r.t)
 }
+const hasDescription=r=>/\p{L}{2}/u.test(r.n)
+function reviewIssues(){
+ const issues=warningsFor(exam.rows)
+ const quality=exam.get(regions[1])
+ if(quality?.tags.includes('Neustrezna')){
+  if(!hasDescription(quality))issues.warn.push('Pri »Kakovost posnetka« opiši omejitve in navedi, katera področja je mogoče oceniti.')
+  issues.warn.push('Kakovost posnetka je neustrezna. Preveri obseg presoje, zlasti ocene »Brez posebnosti« in druge splošne negativne trditve.')
+ }
+ return issues
+}
 function gaps(){
  const byKey=new Map(exam.rows.map(r=>[r.key,r]))
+ const quality=byKey.get(regions[1])
+ const qualityGap=!quality?.tags.length?[regions[1]]:
+  quality.tags.includes('Neustrezna')&&!hasDescription(quality)?['opis omejitev in ocenljivih področij']:[]
  const filled=k=>{
   const r=byKey.get(k)
   if(!r)return false
-  if(k===regions[1])return !!r.tags.length
-  return r.lesions?.length||r.tags.length||/\p{L}{2}/u.test(r.n)
+  return r.lesions?.length||r.tags.length||hasDescription(r)
  }
  const absent=keys=>keys.filter(k=>!filled(k))
  const both=(all,keys)=>byKey.get(all)?.tags.length?[]:absent(keys)
- const unchecked=t=>!byKey.get(t)?.tags.length&&!hasDevelopment(byKey.get(t)?.dev)
+ const dentition=mode()
+ const unchecked=t=>!assessedTooth(byKey.get(t),dentition)
  const missingMilk=visibleMilk().filter(unchecked)
- const incomplete=(mode()==='Mlečna'?primary:teeth).filter(unchecked)
+ const incomplete=dentition==='Mlečna'?missingMilk:teeth.filter(unchecked)
  const mandible=[fields[5],fields[7]]
  const marks=k=>byKey.get(k)?.landmarks||{}
  // Only a bilateral assessment covers both sides. Asymmetry alone is comparative.
  const jointAssessment=byKey.get(regions[4])?.tags.some(x=>x==='Brez posebnosti'||x==='Ni ocenljivo')
  const missing=[
-  absent([regions[1]]),incomplete,
+  qualityGap,incomplete,
   incomplete.length||missingMilk.length?['zobni status']:[],absent([regions[2]]),both(regions[3],fields.slice(0,2)),
   mandible.filter(k=>!marks(k).canal),
   mandible.filter(k=>!marks(k).fm&&!marks(k).site),
   both(regions[5],fields.slice(2)),jointAssessment?[]:absent(jointNames),filled(regions[0])||filled(growthKey)?[]:['ocena v razdelku Splošno'],
-  ...[0,2,4].map(i=>absent(otherRegions.slice(i,i+2))),mode()==='Mlečna'?[]:missingMilk,[],[],[],[]
+  ...[0,2,4].map(i=>absent(otherRegions.slice(i,i+2))),dentition==='Mlečna'?[]:missingMilk,[],[],[],[]
  ]
  for(const issue of findingCatalog.conflictsWithSummary(exam.rows))missing[issue.section].push('uskladitev ocen')
  return missing
+}
+// Recheck restored checklists at export, even before the next screen refresh.
+function pendingSections(){
+ const missing=gaps()
+ return sections.filter((s,i)=>!confirmed.has(i)||missing[i].length)
 }
 function setupReview(){
  $('bar').max=sections.length
@@ -83,7 +101,7 @@ function setupReview(){
  })
 }
 function confirmHiddenDetails(t,id,old,next){
- if(id!==8&&id!==10)return true
+ if(id!==8&&id!==10&&id!==12)return true
  const allowed=new Set(detailFields(t,id,next).map(f=>f.key))
  const lost=detailFields(t,id,old).filter(f=>old[f.key]?.length&&!allowed.has(f.key))
  return !lost.length||confirm('Zob '+t+' · Odstranim tudi povezane podatke?\n'+lost.map(f=>f.title+' – '+old[f.key]).join('\n'))
@@ -114,7 +132,7 @@ function syncReview(toothNoteOnly=false){
  fingerprints=next
  putText($('reviewCount'),confirmed.size+' / '+sections.length)
  if($('bar').value!==confirmed.size)$('bar').value=confirmed.size
- const {warn,errors}=warningsFor(exam.rows)
+ const {warn,errors}=reviewIssues()
  const total=mode()==='Mlečna'?primary.length:teeth.length+visibleMilk().length
  putText($('teethDone'),(total-missing[1].length-missing[13].length)+'/'+total)
  putText($('checksDone'),confirmed.size+'/'+sections.length)
@@ -143,7 +161,7 @@ function chartDifferences(){
  return changed
 }
 function checkExport(notify=message=>alert(message),approve){
- const {warn,errors}=warningsFor(exam.rows)
+ const {warn,errors}=reviewIssues()
  if(errors.length){notify(errors.join('\n'));return false}
  const changed=chartDifferences()
  if(changed.length){notify('Neskladje med shemo in vnosi – '+changed.join(', ')+'. Pred izvozom preveri shemo.');return false}
@@ -154,14 +172,15 @@ function checkExport(notify=message=>alert(message),approve){
  const conclusion=manual?$('draft').value.split(/^\s*Zaključek\s*:?\s*$/im)[1]:stored
  if(manual&&stored&&!conclusion?.trim())warn.push('V ročnem izvidu preveri, ali je zaključek še vključen.')
  if(conclusion)warn.push(...conclusionIssues(narrative.proposal(),conclusion))
- const missing=sections.filter((s,i)=>!confirmed.has(i))
+ const missing=pendingSections()
  if(missing.length)warn.unshift('Nepotrjena področja – '+missing.join(', ')+'.')
- if(textMode&&written&&$('draft').value!==narrative()){
+ const generated=textMode&&written?narrative():null
+ if(generated!==null&&$('draft').value!==generated){
   warn.push('Ročno urejen izvid. Preveri ujemanje s shemo, stran telesa in morebitna zanikanja.')
   const terms=s=>s.toLowerCase().split(/[^a-zčšž]+/).filter(t=>/^(lev|desn|odsot|prisot|mezial|distal|palatinal|bukal|lingval|vidn|nakaz|sum|možn|verjetn|nejas|neocen)|^(brez|ni|niso|ne|nista|negre)$/.test(t)).join('|')
-  if(terms($('draft').value)!==terms(narrative()))warn.push('Spremenjeni so izrazi za lego, prisotnost ali negotovost ugotovitve.')
+  if(terms($('draft').value)!==terms(generated))warn.push('Spremenjeni so izrazi za lego, prisotnost ali negotovost ugotovitve.')
   const numbers=s=>(s.match(/\d+(?:[.,]\d+)?/g)||[]).join('|')
-  if(numbers($('draft').value)!==numbers(narrative()))warn.push('Številke ali meritve v urejenem besedilu se razlikujejo od vnosov. Primerjaj izvid in shemo.')
+  if(numbers($('draft').value)!==numbers(generated))warn.push('Številke ali meritve v urejenem besedilu se razlikujejo od vnosov. Primerjaj izvid in shemo.')
  }
  if(missing.length)warn.unshift('Izvoz bo označen kot OSNUTEK.')
  if(approve&&warn.length)return approve(warn,missing.length>0)
@@ -230,4 +249,3 @@ function jointFigure(){
  })
  return ['Čeljustna sklepa','<svg viewBox="0 0 600 180" font-size="16" font-family="sans-serif" text-anchor="middle"><rect width="600" height="180" fill="#141e2b"/>'+halves.join('')+'</svg>','Orientacijska shema kondilov. Ugotovitve so navedene v opisu.']
 }
-

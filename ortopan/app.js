@@ -31,6 +31,11 @@ function update(tags,landmarks=record()?.landmarks||{},finding,sites){
 $('note').oninput=()=>{
  if(examIdentity.locked)return
  const r=record(),n=$('note').value
+ if(!r&&key()===regions[6]){
+  conclusionReview.write(n)
+  render()
+  return
+ }
  // Only the first or last nonblank character changes chart markers.
  if(!r||Boolean(r.n.trim())!==Boolean(n.trim()))return update(r?.tags||[])
  const i=exam.rows.indexOf(r)

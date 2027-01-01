@@ -48,12 +48,22 @@ function select(t,apply=-1,focus=''){
  prepareSelection(t,focus)
  // A successful quick entry already renders the updated selection.
  if(apply<0||!changeTooth(apply,true))render()
- if(isMilk(t))$('milkGrid').querySelector('[data-tooth="'+t+'"]')?.scrollIntoView?.({block:'nearest',inline:'nearest'})
- if(t&&!isMilk(t)&&$('grid').scrollWidth>$('scroll').clientWidth){
- const b=$('grid').children[teeth.indexOf(t)],wrap=$('scroll')
+ if(t&&!selectionFrame)selectionFrame=requestAnimationFrame(revealSelectedTooth)
+}
+// Batch layout reads after rendering. A later selection supersedes pending scrolling.
+let selectionFrame=0
+function revealSelectedTooth(){
+ selectionFrame=0
+ if(!tooth||$('dentition').hidden||$('analysis').hidden)return
+ if(isMilk(tooth)){
+  $('milkGrid').querySelector('[data-tooth="'+tooth+'"]')?.scrollIntoView?.({block:'nearest',inline:'nearest'})
+  return
+ }
+ const wrap=$('scroll'),grid=$('grid')
+ if(grid.scrollWidth<=wrap.clientWidth)return
+ const b=grid.children[teeth.indexOf(tooth)]
  const delta=b.getBoundingClientRect().left-wrap.getBoundingClientRect().left
  if(delta<0||delta+b.offsetWidth>wrap.clientWidth)wrap.scrollLeft+=delta-wrap.clientWidth/2
- }
 }
 // Selection is transient. Only a confirmed batch enters the examination history.
 const multiTeeth=new Set(),multiNodes=new Map()
@@ -107,6 +117,8 @@ function applyMulti(){
   setHidden($('multiProblem'),false)
   return
  }
+ const warnings=updates.flatMap(({t,tags})=>newPairWarnings(t,tags,exam.get(t)))
+ if(!approvePairs(warnings))return
  exam.batch(updates)
  const changed=updates.map(u=>u.t).sort().join(', ')
  clearMulti()

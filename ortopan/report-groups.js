@@ -47,10 +47,8 @@ const reportGroups=(()=>{
  }
  function ponticGroup(items,ts,two){
   const v=items[0].details?.[6]||{}
-  const kind={'Vmesni člen':'vmesn','Mezialni previsni člen':'mezialn','Distalni previsni člen':'distaln'}[v.type]
-  const ending=two?'a':'i'
-  const adjective=kind?kind+ending+' '+(kind==='vmesn'?'':'previsn'+ending+' '):''
-  const lead='V regijah '+ts+(two?' sta vidna ':' so vidni ')+adjective+(two?'člena':'členi')+' mostička'
+  // Findings identify a role at each site, not which sites belong to one bridge.
+  const lead='V vsaki od regij '+ts+' je viden '+low(v.type||'člen')+' mostička'
   const contact={
    Stik:two?'Oba člena se stikata z grebenom':'Vsi navedeni členi se stikajo z grebenom',
    Razmik:'Med '+(two?'obema členoma':'navedenimi členi')+' in grebenom je razmik',
@@ -65,20 +63,20 @@ const reportGroups=(()=>{
   const crowns=prefix+(two?'prevlekama':'prevlekami')
   const subject=(two?'Zoba ':'Zobje ')+ts
   const treated=ids.includes(8)?(two?'endodontsko zdravljena in ':'endodontsko zdravljeni in '):''
-  let lead=implant?'V regijah '+ts+(two?' sta vidna implantata ':' so vidni implantati ')+crowns:
+  const lead=implant?'V regijah '+ts+(two?' sta vidna implantata ':' so vidni implantati ')+crowns:
    subject+(two?' sta ':' so ')+treated+(two?'oskrbljena ':'oskrbljeni ')+crowns
-  if(v.role==='Nosilec mostička')lead+=two?' in služita kot nosilca mostička':' in služijo kot nosilci mostička'
+  const role=v.role==='Nosilec mostička'&&'Vsak '+(implant?'implantat':'zob')+' je nosilec mostička'
   const location=site(v.place)
   const fit={'Brez vidne špranje':'Robne špranje niso vidne','Vidna špranja':two?'Vidni sta robni špranji':'Vidne so robne špranje',
    Previs:two?'Vidna sta previsa prevlek':'Vidni so previsi prevlek','Kratek rob':two?'Robova prevlek sta kratka':'Robovi prevlek so kratki',
    [unknown]:'Robnega prileganja prevlek ni mogoče oceniti'}[v.fit]
   const detail=fit||(location?'Označeno mesto spremembe je':'')
-  return phrase([lead,detail+(location?' '+location:'')])
+  return phrase([lead,role,detail+(location?' '+location:'')])
  }
  // Group only findings whose full meaning can be rendered by the shared template.
  function groupKey(row,ids){
   if(row.dev)return null
-  if(row.n.trim()&&(!ids.length||(ids.length===1&&[0,2].includes(ids[0])))){
+  if(row.n.trim()&&!ids.length){
    return JSON.stringify(['note',isMilk(row.t),ids,row.n.trim()])
   }
   if(!ids.length)return null
@@ -198,8 +196,6 @@ const reportGroups=(()=>{
   const two=items.length===2,ts=join(items.map(r=>r.t).sort())
   const subject=(two?'Zoba ':'Zobje ')+ts
   const be=two?'sta ':'so ',treated=ids.includes(8)
-  if(ids.length===1&&ids[0]===0)return end(subject+' '+be+'brez posebnosti')
-  if(ids.length===1&&ids[0]===2)return end('Ocena zob '+ts+' ni mogoča')
   if(ids.length===1&&ids[0]===12)return end(subject+' '+be+(two?'retinirana':'retinirani'))
   if(ids.length===1&&ids[0]===13)return end('V regijah '+ts+(two?' sta vidni zaostali korenini':' so vidne zaostale korenine'))
   if(ids.length===1&&[9,14,15].includes(ids[0])){
@@ -268,7 +264,7 @@ const reportGroups=(()=>{
   }
   return phrase(sides.filter(([side])=>both||v.defect===side).flatMap(([side,value])=>[
    side+(at?' '+at:'')+(ids.length===1?' je viden vertikalni defekt':ids.length===2?' sta vidna vertikalna defekta':' so vidni vertikalni defekti')+(value&&value!==unknown?' z ocenjeno globino '+(ids.length>1?'po ':'')+depth(value):''),
-   value===unknown&&'Globine defekta '+low(side)+' ni mogoče oceniti'
+   value===unknown&&'Globine '+low(side).slice(0,-1)+(ids.length===1?'ega defekta':'ih defektov')+' ni mogoče oceniti'
   ]))
  }
  function boneSummary(records){
@@ -370,13 +366,18 @@ const reportGroups=(()=>{
    if(tag===normal)return 'Levi in desni maksilarni sinus sta brez posebnosti'
    if(tag===unknown)return 'Levega in desnega maksilarnega sinusa ni mogoče oceniti'
    const where=sites.length?' '+join(sites):''
-   if(tag==='Zadebeljena sluznica')return 'V levem in desnem maksilarnem sinusu so'+where+' vidne zadebelitve sluznice'
+   if(tag==='Zadebeljena sluznica')return 'V obeh maksilarnih sinusih je'+where+' vidna zadebelitev sluznice'
    const verb=['Nivo tekočine','Tujek'].includes(tag)?'viden':'vidna'
-   return 'V levem in desnem maksilarnem sinusu je'+where+' '+verb+' '+low(tag)
-  },'V levem in desnem maksilarnem sinusu',tag=>tag==='Zadebeljena sluznica'?'zadebelitev sluznice':low(tag))
+   return 'V obeh maksilarnih sinusih je'+where+' '+verb+' '+low(tag)
+  },'V obeh maksilarnih sinusih',tag=>tag==='Zadebeljena sluznica'?'zadebelitev sluznice':low(tag))
+  const comparison=copy.get(regions[4])
+  const joints=jointNames.map(key=>copy.get(key))
+  if(comparison?.tags.includes('Asimetrija kondilov')&&joints.every(j=>j?.tags.length===1&&j.tags[0]===normal)){
+   comparison.otherwiseNormal=true
+   for(const joint of joints)joint.tags=[]
+  }
   pair(...jointNames,tag=>{
    if(tag===normal||tag===unknown){
-    const comparison=copy.get(regions[4])
     if(comparison?.tags.includes(tag)&&!comparison.n.trim())comparison.tags=comparison.tags.filter(t=>t!==tag)
     return tag===normal?'Levi in desni TMS sta brez posebnosti':'Levega in desnega TMS ni mogoče oceniti'
    }
@@ -419,7 +420,10 @@ const reportGroups=(()=>{
    const groups=new Map()
    for(const source of records){
     if(source.tags.length===1&&source.tags[0]===choices[1])continue
-    const r={...source,tags:source.tags.filter(tag=>tag!==choices[1]&&!perioTags.includes(tag))}
+    // Simple assessments have already been grouped by arch.
+    if(source.tags.length===1&&simple.includes(source.tags[0]))continue
+    const tags=source.tags.filter(tag=>tag!==choices[1]&&!perioTags.includes(tag))
+    const r=tags.length===source.tags.length?source:{...source,tags}
     if(!r.tags.length&&!r.n.trim())continue
     if(!r.n.trim()&&r.tags.length===1&&simple.includes(r.tags[0]))continue
     const ids=r.tags.map(x=>choices.indexOf(x)).sort((a,b)=>a-b)
@@ -430,5 +434,40 @@ const reportGroups=(()=>{
    if(!brief)combineFillings(groups)
    return groups
  }
- return Object.freeze({normalSummary,missingGroups,groupTeeth,cariesGroup,sharedCaries,groupedText,boneSummary,periodontalFindings,periodontalProposal,pairedAreas})
+ // Combine only identical, uncomplicated permanent-tooth milestones.
+ // Position, anomalies, notes and unassessed data keep their individual wording.
+ function developmentLines(records){
+  const groups=new Map()
+  for(const r of records){
+   if(!r.dev)continue
+   const v=r.dev
+   const shared=!isMilk(r.t)&&!r.n.trim()&&Object.keys(v).every(k=>['root','apex','eruption'].includes(k))
+    &&(!v.root||v.root==='Dokončan')&&(!v.apex||['Odprt','Zaprt','Delno zaprt'].includes(v.apex))
+    &&(!v.eruption||['Izrasel','Neizrasel','Delno izrasel'].includes(v.eruption))
+    &&r.tags.every(t=>t===choices[0])
+   const key=shared?JSON.stringify([v.root,v.apex,v.eruption,r.tags]):r.t
+   if(!groups.has(key))groups.set(key,[])
+   groups.get(key).push(r)
+  }
+  return Array.from(groups.values(),items=>{
+   const r=items[0],v=r.dev
+   if(items.length===1){
+    const label=isMilk(r.t)?'Mlečni zob ':'Stalni zob '
+    return end(label+r.t+' – '+reportLexicon.apply(low(devText(r))))
+   }
+   const two=items.length===2,ts=join(items.map(x=>x.t).sort())
+   const label=(two?'Stalna zoba ':'Stalni zobje ')+ts
+   const parts=[]
+   if(v.eruption){
+    const be=v.eruption==='Neizrasel'?(two?'nista':'niso'):(two?'sta':'so')
+    parts.push(be+(v.eruption==='Delno izrasel'?' delno':'')+(two?' izrasla':' izrasli'))
+   }
+   if(v.root)parts.push('razvoj korenin je zaključen')
+   if(v.apex){
+    parts.push(reportLexicon.apexSubject(two)+(two?' sta ':' so ')+low(v.apex)+(two?'a':'i'))
+   }
+   return end(label+(v.eruption?' ':' – ')+parts.join(', '))
+  })
+ }
+ return Object.freeze({developmentLines,normalSummary,missingGroups,groupTeeth,cariesGroup,sharedCaries,groupedText,boneSummary,periodontalFindings,periodontalProposal,pairedAreas})
 })()

@@ -20,7 +20,7 @@ function fullJaw(interactive=false,changed=null){
 function overviewFigure(){
  return ['Panoramska shema',fullJaw(false),jawCaption()]
 }
-let lastJaw='',lastTeeth=new Map()
+let lastJaw='',lastTeeth=new Map(),jawRows,jawMode
 const jawNodes=new Map(),jawTargets=new Map()
 let highlighted=[]
 function resetJawIndex(){
@@ -52,7 +52,23 @@ function renderJaw(){
  if($('jawBlock').hidden)return
  putText($('jawLegend'),jawCaption())
  const panel=$('jawPanel'),box=$('jawView')
- if(!panel.open){lastJaw='';lastTeeth.clear();resetJawIndex();if(box.firstChild)box.replaceChildren();return}
+ if(!panel.open){jawRows=null;lastJaw='';lastTeeth.clear();resetJawIndex();if(box.firstChild)box.replaceChildren();return}
+ if(jawRows!==exam.rows||jawMode!==mode()||!box.firstChild){
+  drawJawChanges(box)
+  jawRows=exam.rows
+  jawMode=mode()
+ }
+ const current=structureFocus&&structureFocus!=='roots'?structureFocus+part():tooth?'tooth'+tooth:part()>=0?'area'+part():extras.includes(key())?'extra'+extras.indexOf(key()):key()===regions[2]?'overall':key()===regions[5]?'jaws':''
+ const targets=jawTargets.get(current)||[]
+ if(highlighted!==targets){
+  for(const el of highlighted)el.classList.remove('active')
+  for(const el of targets)el.classList.add('active')
+  highlighted=targets
+ }
+ if(multiActive)syncMulti()
+ putText($('jawSelected'),structureFocus?$('structureTools').getAttribute('aria-label'):key()===regions[0]?'Izberi zob ali področje':$('selected').textContent==='Splošni pregled'?key():$('selected').textContent)
+}
+function drawJawChanges(box){
  const milk=visibleMilk()
  const sig=JSON.stringify([mode(),milk,exam.rows.filter(r=>!r.t).map(r=>[r.key,r.tags,r.landmarks,r.lesions?.length,r.sinusSites])])
  const next=new Map(exam.rows.filter(r=>r.t).map(r=>[r.t,toothSignature(r)]))
@@ -75,15 +91,6 @@ function renderJaw(){
   if(changed.size)fullJaw(true,changed)
  }
  lastTeeth=next
- const current=structureFocus&&structureFocus!=='roots'?structureFocus+part():tooth?'tooth'+tooth:part()>=0?'area'+part():extras.includes(key())?'extra'+extras.indexOf(key()):key()===regions[2]?'overall':key()===regions[5]?'jaws':''
- const targets=jawTargets.get(current)||[]
- if(highlighted!==targets){
-  for(const el of highlighted)el.classList.remove('active')
-  for(const el of targets)el.classList.add('active')
-  highlighted=targets
- }
- if(multiActive)syncMulti()
- putText($('jawSelected'),structureFocus?$('structureTools').getAttribute('aria-label'):key()===regions[0]?'Izberi zob ali področje':$('selected').textContent==='Splošni pregled'?key():$('selected').textContent)
 }
 function showAllJawLayers(){
  for(const input of $('layerMenu').querySelectorAll('input'))input.checked=true

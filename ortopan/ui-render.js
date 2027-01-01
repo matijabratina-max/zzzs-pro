@@ -134,10 +134,14 @@ function desc(r,i){
  return (i+1)+'. '+name+' · '+detail
 }
 let reportState=''
+// Selection alone never changes the immutable exam. A restored session resets reportState.
+let lastReportRows,lastReportMode
 function invalidateReport(state=JSON.stringify([mode(),exam.rows]),toothNoteOnly=false){
  syncReview(toothNoteOnly)
  if(!toothNoteOnly)renderPeriodontium()
  reportState=state
+ lastReportRows=exam.rows
+ lastReportMode=mode()
  refreshProse()
  remember(document.activeElement===$('note')?'note'+key():document.activeElement?.matches('#bones input,#bones textarea')?document.activeElement:'')
  clearTextExport()
@@ -175,6 +179,7 @@ function render(){
  renderReportList()
 }
 function renderReportList(){
+ if(reportState&&lastReportRows===exam.rows&&lastReportMode===mode())return
  const state=JSON.stringify([mode(),exam.rows])
  if(reportState===state)return
  invalidateReport(state)

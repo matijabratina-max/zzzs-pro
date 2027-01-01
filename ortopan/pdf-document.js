@@ -55,7 +55,7 @@ async function buildReport({entries,figures,meta,prose,logo,attachment=false,pro
  doc.setProperties({title:'OrtoPan – RTG izvid'})
  const teal='#08685f',ink='#192f41',muted='#465f70'
  let appendix=attachment,limit=attachment?275:254
- const headings=new Set([growthKey,'Kakovost posnetka','Splošne ugotovitve','Zgornja čeljust','Spodnja čeljust','Alveolarna kost','Parodontalni status','Čeljustni kosti','Maksilarna sinusa','Čeljustna sklepa',...extraHeading,'Zaključek'])
+ const headings=new Set([growthKey,'Kakovost posnetka','Splošne ugotovitve','Zobni status','Zgornja čeljust','Spodnja čeljust','Alveolarna kost','Parodontalni status','Čeljustni kosti','Maksilarna sinusa','Čeljustna sklepa',...extraHeading,'Zaključek'])
  let y=0,bodyStart=0
  function write(txt,x,dy,size,color=ink,align='left'){
   doc.setTextColor(color);doc.setFontSize(size);doc.text(txt,x,dy,{align})
@@ -111,7 +111,10 @@ async function buildReport({entries,figures,meta,prose,logo,attachment=false,pro
    const label=entry.trim()
    if(!label)return {space:true}
    if(prose&&headings.has(label))return {heading:label}
-   return {text:lines(entry,size)}
+   // Wrap a measurement and its unit together. Restore ordinary spaces for PDF text extraction.
+   const grouped=entry.replace(/\b\d+(?:[.,]\d+)?(?: × \d+(?:[.,]\d+)?)? (?:mm\b|%)/g,
+    measure=>measure.replaceAll(' ','\u00a0'))
+   return {text:lines(grouped,size).map(line=>line.replaceAll('\u00a0',' '))}
   })
   const estimate=(blocks,leading,gap)=>blocks.reduce((height,b)=>
    height+(b.space?1:b.heading?8:b.text.length*leading+gap),prose?0:8)

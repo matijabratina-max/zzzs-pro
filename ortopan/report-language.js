@@ -4,7 +4,7 @@ const reportLexicon=(()=>{
  const options=[
   ['Zalivka','Plomba',{zalivk:'plomb',zalivkah:'plombah',zalivka:'plomba',zalivke:'plombe',zalivki:'plombi',zalivko:'plombo',zalivkama:'plombama',zalivkami:'plombami'}],
   ['Prevleka','Protetična krona',{prevlek:'protetičnih kron',prevleka:'protetična krona',prevleke:'protetične krone',prevleko:'protetično krono',prevlekama:'protetičnima kronama',prevlekami:'protetičnimi kronami'}],
-  ['Implantat','Vsadek',{implantat:'vsadek',implantata:'vsadka',implantati:'vsadki'}],
+  ['Implantat','Vsadek',{implantat:'vsadek',implantatu:'vsadku',implantata:'vsadka',implantati:'vsadki'}],
   ['Apeks','Vršek korenine',{apeks:'vršek korenine',apeksa:'vrška korenine',apeksom:'vrškom korenine',apeksov:'vrškov korenin',apeksoma:'vrškoma korenin',apeksi:'vrški korenin'}]
  ]
  let forms=new Map()
@@ -20,18 +20,25 @@ const reportLexicon=(()=>{
   })
   return result.replace(/\bz plomb(o|ama|ami)\b/g,'s plomb$1')
  }
- return Object.freeze({apply,rebuild,options})
+ // The nominative dual and genitive singular of »apeks« share the same spelling.
+ const apexSubject=two=>forms.has('apeks')?(two?'vrška korenin':'vrški korenin'):(two?'apeksa':'apeksi')
+ return Object.freeze({apply,rebuild,options,apexSubject})
 })()
 
+const developmentalLimits={
+ presence:'statusa mlečnega zoba',resorption:'resorpcije korenin',extent:'obsega resorpcije',
+ bud:'zametka',crown:'razvoja krone',root:'razvoja korenine',apex:'apeksa',
+ eruption:'izraščanja',direction:'smeri izraščanja',position:'položaja zoba'
+}
 function devText(r){
  if(!r.dev)return ''
- const v=r.dev,out=[]
+ const v=r.dev,out=[],unclear=[]
  for(const [k,name] of isMilk(r.t)?milkFields:adultFields){
   const value=v[k]
   if(!value)continue
   if(k==='findings'){out.push(...value);continue}
-  if(k==='bud'){out.push(value==='Ni ocenljivo'?'Zametka ni mogoče oceniti':'Zametek '+(value==='Viden'?'je viden':'ni viden'));continue}
-  if(value==='Ni ocenljivo'){out.push(name+' – ni ocenljivo');continue}
+  if(value==='Ni ocenljivo'){unclear.push(developmentalLimits[k]);continue}
+  if(k==='bud'){out.push('Zametek '+(value==='Viden'?'je viden':'ni viden'));continue}
   if(k==='root'){
    const description={'⅓':'razvita je približno tretjina korenine','½':'razvita je približno polovica korenine','⅔':'razviti sta približno dve tretjini korenine','Začetek razvoja':'začetni razvoj korenine','Dokončan':'razvoj korenine je zaključen'}
    out.push(description[value]);continue
@@ -43,6 +50,7 @@ function devText(r){
   if(k==='apex'){out.push(value+' apeks');continue}
   out.push(name+' – '+value.toLowerCase())
  }
+ if(unclear.length)out.push(reportLanguage.join(unclear)+' ni mogoče oceniti')
  return out.filter(Boolean).map(x=>x[0].toLowerCase()+x.slice(1)).join(', ')
 }
 
@@ -53,6 +61,11 @@ const reportLanguage=(()=>{
  const phrase=list=>list.filter(Boolean).map(end).join(' ')
  const unknown='Ni ocenljivo'
  const roots=a=>a?.length?join(a.map(x=>low(x).replace(/a$/,'i')))+' korenini':''
+ // A recovered, conflicting selection is a list of labels, not a root count.
+ function rootLabels(names=[]){
+  if(!rootConflict(names))return {names}
+  return {names:[],warning:'Neskladne oznake korenine – '+join(names.map(low))}
+ }
 
  function implantLoss(v){
   const values=[],missing=[]
@@ -184,7 +197,7 @@ const reportLanguage=(()=>{
  }
  function cariesStatement(v,lead){
   const kind=v.type&&v.type!==unknown?low(v.type)+' ':''
-  const depth={'Sklenina':' je viden v sklenini','Dentin':' sega v dentin','V bližini pulpe':' sega v bližino pulpe'}
+  const depth={'Sklenina':' je viden v sklenini','Čez skleninsko-cementno mejo':' sega čez skleninsko-cementno mejo','Dentin':' sega v dentin','V bližini pulpe':' sega v bližino pulpe'}
   return phrase([lead+'sum na '+kind+'karies'+(depth[v.depth]?', ki'+depth[v.depth]:''),
    v.type===unknown&&'Vrste kariesa ni mogoče oceniti',v.depth===unknown&&'Globine spremembe ni mogoče oceniti'])
  }
@@ -223,19 +236,27 @@ const reportLanguage=(()=>{
   // Keep the entire finding on one movable line in the proposal.
   if(brief&&r.tags.length===2&&has(8)&&has(9)){
    const lesion=toothText({...r,tags:[choices[9]],treatedContext:true,n:''},'',true)
-   return phrase([lesion,reportLexicon.apply(endo(d[8]||{})),relation,r.n])
+   return phrase([lesion,reportLexicon.apply(endo(d[8]||{})),reportLexicon.apply(relation),r.n])
   }
   const facts=restorationFacts(r)
   // Only a named, individually described canal can carry the tooth number.
   const canal=d[8],c=canal?.channels?.length===1?canal.channels[0]:''
   const inline=has(8)&&r.tags.length===1&&c&&!['En kanal','Drugi'].includes(c)&&
    !canal.extra?.length&&!canal.lenSkupaj&&!canal.homSkupaj&&(canal['len'+c]||canal['hom'+c])
-  if(brief&&facts.linked&&r.tags.length===2){
+  if(facts.linked&&r.tags.length===2){
    const edge=facts.margins[0],side=edge.place[0]
    const code=facts.filling.sides.join('')
-   const defect=edge.margin==='Fraktura zalivke'?'fraktura zalivke':low(edge.margin)
-   const lead='Zob '+t+' – ob '+surfaces[side].replace(/i$/,'em')+' robu zalivke '+code+' '+defect+' in '
-   return phrase([reportLexicon.apply(cariesStatement(facts.caries,lead)),relation,r.n])
+   const margin=surfaces[side].replace(/i$/,'em')+' robu zalivke '+code
+   if(brief&&edge.margin!=='Fraktura zalivke'){
+    const defect='Zob '+t+' – '+low(edge.margin)+' ob '+margin
+    const decay=cariesStatement(facts.caries,'Na istem mestu ')
+    return phrase([reportLexicon.apply(phrase([defect,decay,relation])),r.n])
+   }
+   const location='Ob '+margin+' na zobu '+t
+   const defect=edge.margin==='Fraktura zalivke'?'Na zobu '+t+' je na '+surfaces[side]+' ploskvi vidna fraktura zalivke '+code:
+    location+(edge.margin==='Previs'?' je viden ':' je vidna ')+low(edge.margin)
+   const decay=cariesStatement(facts.caries,'Na istem mestu je ')
+   return phrase([reportLexicon.apply(phrase([defect,decay,relation])),r.n])
   }
   if(facts.filling){
    text.push(restorationText(facts,has(8)))
@@ -245,6 +266,16 @@ const reportLanguage=(()=>{
     take(5);lead+=' in oskrbljen s prevleko'
    }
    text.push(lead)
+  }
+  if(has(8)){
+   const v=take(8)
+   const canals=endo(v,inline?t:'')
+   // Keep the root explicit. A canal and a root need not correspond one to one.
+   const single=canals.match(/^V ([^.]+? kanalu) (se |sega |)((?:ne)?homogena polnitev|polnitev) (konča |ni vidna|do apeksa|prek apeksa)(.*)$/)
+   if(single&&has(9)&&text.length===1&&text[0]==='Zob '+t+' je endodontsko zdravljen'){
+    const [,site,verb,subject,action,rest]=single
+    text[0]='Pri endodontsko zdravljenem zobu '+t+' '+verb+subject+' v '+site+' '+action+rest
+   }else text.push(canals)
   }
   if(facts.caries){
    const c=facts.caries
@@ -257,31 +288,23 @@ const reportLanguage=(()=>{
     text.push('Sum na '+(c.type?low(c.type)+' ':'')+'karies '+(place?place+' zoba ':'pri zobu ')+t)
    }else text.push(cariesText(c,text.length?'':t,facts.linked))
   }
-  if(has(8)){
-   const v=take(8)
-   const canals=endo(v,inline?t:'')
-   // Keep the root explicit. A canal and a root need not correspond one to one.
-   const single=canals.match(/^V ([^.]+? kanalu) (se |sega |)((?:ne)?homogena polnitev|polnitev) (konča |ni vidna|do apeksa|prek apeksa)(.*)$/)
-   if(single&&has(9)&&text.length===1&&text[0]==='Zob '+t+' je endodontsko zdravljen'){
-    const [,site,verb,subject,action,rest]=single
-    text[0]='Pri endodontsko zdravljenem zobu '+t+' '+verb+subject+' v '+site+' '+action+rest
-   }else text.push(canals)
-  }
   if(has(9)){
    const v=take(9)
-   const place=v.roots?.length?'Ob '+roots(v.roots)+(text.length?'':' zoba '+t):text.length?'':'Pri zobu '+t
+   const {names,warning}=rootLabels(v.roots),rootSite=roots(names)
+   const place=rootSite?'Ob '+rootSite+(text.length?'':' zoba '+t):text.length?'':'Pri zobu '+t
    const attrs=[v.border,v.look].filter(x=>x&&x!==unknown).map(low)
    const size=v.diam&&v.diam!==unknown&&!v.diam.startsWith('> ')?' z ocenjenim največjim premerom '+v.diam:''
    const lesion=[...attrs,'periapikalna sprememba'].join(' ')
    if(brief&&r.tags.length===1){
-    const location=v.roots?.length?'ob '+roots(v.roots)+' zoba ':'pri zobu '
+    const location=rootSite?'ob '+rootSite+' zoba ':'pri zobu '
     const tooth=r.treatedContext?'endodontsko zdravljenem zobu ':null
-    const site=tooth?(v.roots?.length?'ob '+roots(v.roots)+' endodontsko zdravljenega zoba ':'pri '+tooth):location
+    const site=tooth?(rootSite?'ob '+rootSite+' endodontsko zdravljenega zoba ':'pri '+tooth):location
     text.push(lesion[0].toUpperCase()+lesion.slice(1)+' '+site+t+size)
    }else text.push((place?place+' je vidna ':'Vidna je ')+lesion+size)
    if(v.diam?.startsWith('> '))text.push('Ocenjeni največji premer presega '+v.diam.slice(2))
    const unknowns=[['diam','premera'],['border','omejenosti'],['look','videza']].filter(([k])=>v[k]===unknown).map(([,s])=>s)
    if(unknowns.length)text.push('Ocena '+join(unknowns)+' spremembe ni mogoča')
+   if(warning)text.push(warning)
   }
   if(has(16)){
    const sites=take(16).location||[]
@@ -290,7 +313,10 @@ const reportLanguage=(()=>{
   if(has(12)){
    const v=take(12),angle=v.angle&&v.angle!==unknown&&v.angle!=='Druga'?low(v.angle).slice(0,-1)+'o ':''
    let lead='Zob '+t+' je '+angle+'retiniran'
-   if(v.depth&&v.depth!==unknown)lead+=', krona pa leži '+low(v.depth)+' glede na sosednji zob'
+   if(v.depth&&v.depth!==unknown){
+    if(v.reference)lead+=', krona pa leži '+low(v.depth)+' glede na zob '+v.reference
+    else if(v.near!=='Sosednji zob manjka')lead+=', krona pa leži '+low(v.depth)+' glede na sosednji zob'
+   }
    if(relation&&r.tags.length===1&&!v.near&&!v.depth&&v.angle!==unknown&&v.angle!=='Druga'
       &&relation.includes(' korenina se projekcijsko prekriva')){
     lead+=', '+low(relation).replace(' se projekcijsko',' pa se projekcijsko')
@@ -300,10 +326,17 @@ const reportLanguage=(()=>{
   }
   for(const id of [1,0,2,7,5,6,11,13,14,15]){
    if(!has(id)||handled.has(id))continue
-   let detail=d[id]||{}
-   if(id===7&&has(5)&&!d[5]?.role&&!d[5]?.fit&&!d[5]?.place?.length&&(!detail.prost||detail.prost==='Prevleka')){
-    take(5)
-    detail={...detail,prost:'Prevleka'}
+   const detail=d[id]||{}
+   if(id===7&&has(5)&&(!detail.prost||['Prevleka','Nosilec mostička'].includes(detail.prost))){
+    const crown=take(5)
+    const name=crown.role&&crown.role!=='Nosilec mostička'?low(crown.role):'prevleka'
+    const lead='Vidna je '+name+' na implantatu v regiji '+t
+    text.push(crownText(crown,lead,detail.prost),implantFindings(detail))
+    continue
+   }
+   if(id===13){
+    text.push(remnant(t,detail))
+    continue
    }
    let line=finding(id,detail)
    if(!text.length){
@@ -321,34 +354,58 @@ const reportLanguage=(()=>{
   const note=r.n.trim()?(generated?r.n:'Regija '+t+' – '+r.n.trim()):''
   return phrase([generated,note])
  }
- function finding(id,v){
+ function crownText(v,implantLead,prost){
+  const bridge=v.role==='Nosilec mostička'||prost==='Nosilec mostička'
+  const lead=implantLead?(implantLead+(bridge?', ki je nosilec mostička':'')):
+   bridge?'Zob s prevleko je nosilec mostička':'Vidna je '+low(v.role||'prevleka')
+  if(!bridge&&v.place?.length===1&&surfaces[v.place[0]]&&['Previs','Vidna špranja'].includes(v.fit)){
+   return lead+withDefects([localizedDefect(v.place[0],v.fit)])
+  }
   const loc=v.place?.length?' '+site(v.place):''
+  const fit={'Brez vidne špranje':'Robna špranja ni vidna','Vidna špranja':'Vidna je robna špranja','Previs':'Viden je previs prevleke','Kratek rob':'Rob prevleke je kratek',[unknown]:'Robnega prileganja ni mogoče oceniti'}
+  return phrase([lead,v.fit?fit[v.fit]+loc:loc?'Označeno mesto spremembe je'+loc:''])
+ }
+ function implantFindings(v){
+  const luc=v.luc===unknown?'Periimplantatne radiolucence ni mogoče oceniti':
+   v.luc&&'Periimplantatna radiolucenca '+(v.luc==='Vidna'?'je vidna':'ni vidna')
+  return phrase([implantLoss(v),luc])
+ }
+ function remnant(t,v){
+  const {names,warning}=rootLabels(v.roots)
+  const count=Math.max(1,Math.min(3,names.length))
+  const lead='V regiji '+t+['',' je vidna zaostala korenina',' sta vidni zaostali korenini',' so vidne zaostale korenine'][count]
+  const location=v.level&&v.level!==unknown?' '+low(v.level):''
+  const label=names.length?' ('+join(names.map(low))+')':''
+  return phrase([lead+location+label,warning,v.level===unknown&&(count===1?'Lege korenine':'Lege korenin')+' ni mogoče oceniti'])
+ }
+ function affectedRoots(roots){
+  if(!roots?.length)return ''
+  const names=roots.map(low)
+  if(names.length<=2)return (names.length===1?'Prizadeta je ':'Prizadeti sta ')+join(names)+' korenina'
+  return 'Prizadete so '+join(names.map(name=>name+' korenina'))
+ }
+ function finding(id,v){
   const unassessed=(name)=>name+' ni mogoče oceniti'
   switch(id){
    case 0:return 'Zob je brez posebnosti'
    case 1:return 'Zob manjka'
    case 2:return 'Zoba ni mogoče oceniti'
-   case 5:{
-    const bridge=v.role==='Nosilec mostička'
-    const lead=bridge?'Zob s prevleko je nosilec mostička':'Vidna je '+low(v.role||'prevleka')
-    if(!bridge&&v.place?.length===1&&surfaces[v.place[0]]&&['Previs','Vidna špranja'].includes(v.fit)){
-     return lead+withDefects([localizedDefect(v.place[0],v.fit)])
-    }
-    const fit={'Brez vidne špranje':'Robna špranja ni vidna','Vidna špranja':'Vidna je robna špranja','Previs':'Viden je previs prevleke','Kratek rob':'Rob prevleke je kratek',[unknown]:unassessed('Robnega prileganja')}
-    return phrase([lead,v.fit?fit[v.fit]+loc:loc?'Označeno mesto spremembe je'+loc:''])
-   }
+   case 5:return crownText(v)
    case 6:{
     const lead='Viden je '+low(v.type||'člen')+' mostička'
     if(v.fit==='Stik')return lead+', ki se stika z grebenom'
     return phrase([lead,({'Razmik':'Med členom in grebenom je razmik',[unknown]:unassessed('Odnosa člena do grebena')})[v.fit]])
    }
-   case 7:return phrase(['Viden je implantat'+(v.prost==='Prevleka'?' s prevleko':v.prost==='Brez nadgradnje'?' brez nadgradnje':''),v.prost&&!['Prevleka','Brez nadgradnje'].includes(v.prost)&&(v.prost===unknown?unassessed('Nadgradnje'):'Nadgradnja je '+low(v.prost)),implantLoss(v),v.luc&&(v.luc===unknown?unassessed('Periimplantatne radiolucence'):'Periimplantatna radiolucenca '+(v.luc==='Vidna'?'je vidna':'ni vidna'))])
+   case 7:return phrase(['Viden je implantat'+(v.prost==='Prevleka'?' s prevleko':v.prost==='Brez nadgradnje'?' brez nadgradnje':''),v.prost&&!['Prevleka','Brez nadgradnje'].includes(v.prost)&&(v.prost===unknown?unassessed('Nadgradnje'):'Nadgradnja je '+low(v.prost)),implantFindings(v)])
    case 11:return phrase([({'Vidna':'V furkaciji je vidna radiolucenca','Sumljiva':'V furkaciji je sum na radiolucenco',[unknown]:unassessed('Radiolucence v furkaciji')})[v.look]||'Označeno je področje furkacije',v.location?.length?'Mesto v furkaciji je '+join(v.location.map(low)):''])
-   case 13:return phrase(['Vidna je zaostala korenina'+(v.level&&v.level!==unknown?' '+low(v.level):''),v.level===unknown&&unassessed('Lege korenine'),v.roots?.length?'Označena korenina – '+join(v.roots.map(low)):''])
    case 14:case 15:{
     const adj=id===14?v.type:v.direction
-    const location=({'Krona':'na kroni','Korenina':'na korenini','Vrat':'na zobnem vratu','Srednja tretjina':'v srednji tretjini korenine'})[v.level]||low(v.level)
-    return phrase(['Vidna je '+(adj&&adj!==unknown?low(adj)+' ':'')+(id===14?'resorpcija':'fraktura')+(location&&v.level!==unknown?' '+location:''),v.roots?.length?'Prizadeta korenina – '+join(v.roots.map(low)):'',adj===unknown&&unassessed(id===14?'Vrste resorpcije':'Smeri frakture'),v.level===unknown&&unassessed('Mesta spremembe')])
+    const {names,warning}=rootLabels(v.roots)
+    const many=names.length>1
+    const location=({'Krona':'na kroni','Korenina':many?'na koreninah':'na korenini','Vrat':'na zobnem vratu',
+     'Srednja tretjina':'v srednji tretjini '+(many?'korenin':'korenine')})[v.level]||low(v.level)
+    return phrase(['Vidna je '+(adj&&adj!==unknown?low(adj)+' ':'')+(id===14?'resorpcija':'fraktura')+(location&&v.level!==unknown?' '+location:''),
+     warning||affectedRoots(names),adj===unknown&&unassessed(id===14?'Vrste resorpcije':'Smeri frakture'),v.level===unknown&&unassessed('Mesta spremembe')])
    }
    default:return choices[id]
   }

@@ -38,6 +38,7 @@ function readRecovery(raw){
  for(const r of data.rows){
   check(object(r)&&string(r.n)&&unique(r.tags)&&!keys.has(r.key))
   if(r.approvedFor!==undefined)check(r.key===regions[6]&&string(r.approvedFor)&&r.n.trim())
+  if(r.writtenFor!==undefined)check(r.key===regions[6]&&r.approvedFor===undefined&&string(r.writtenFor)&&r.n.trim())
   keys.add(r.key)
   const i=fields.indexOf(r.key)
   check(r.t?r.key===r.t&&(teeth.includes(r.t)||primary.includes(r.t)):
@@ -52,6 +53,9 @@ function readRecovery(raw){
    for(const [id,v] of Object.entries(r.details)){
     check(object(v)&&String(+id)===id&&r.tags.includes(choices[id]))
     const schema=detailFields(r.t,+id,v)
+    // Version 5.0 allowed this combination. Keep both values visible for correction.
+    if(id==='3'&&v.type==='Koreninski'&&v.depth==='Sklenina')
+     schema.find(f=>f.key==='depth').items.push('Sklenina')
     const {edges,...rest}=v
     fieldsMatch(rest,schema)
     if(edges!==undefined){
@@ -89,8 +93,7 @@ function readRecovery(raw){
    else check(q&&({canal:visibility,fm:visibility,height:levels,site:zones(q)})[k]?.includes(v))
   }
  }
- // Older checklists accepted arbitrary notes. Preserve the findings for review.
- if(data.reviewVersion!==2)data.checks=[]
+ // Preserve structurally valid findings for correction without inheriting approvals.
+ if(data.reviewVersion!==3||warningsFor(data.rows).errors.length)data.checks=[]
  return data
 }
-
